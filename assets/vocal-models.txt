@@ -1,0 +1,11 @@
+MDX-Net Inst HQ 5
+Ultimate Vocal Remover and its developers
+https://github.com/Anjok07/ultimatevocalremovergui
+
+BS-RoFormer, checkpoint 317
+Model weights by viperx
+The upstream release does not specify a license for these weights.
+https://github.com/TRvlvr/model_repo/releases/tag/all_public_uvr_models
+
+BS-RoFormer configuration
+https://github.com/nomadkaraoke/python-audio-separator/releases/tag/model-configs

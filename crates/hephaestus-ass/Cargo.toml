@@ -1,0 +1,21 @@
+[package]
+name = "hephaestus-ass"
+version.workspace = true
+edition = "2024"
+publish = false
+authors.workspace = true
+license.workspace = true
+
+[features]
+contours = ["dep:image"]
+gpui = ["dep:gpui", "dep:image"]
+
+[dependencies]
+regex = "1"
+serde = {version="1",features=["derive"]}
+gpui = {workspace=true,optional=true}
+image = {version="0.25",default-features=false,optional=true}
+libloading = "0.9"
+
+[target.'cfg(windows)'.dependencies]
+windows-sys = { version="0.61",features=["Win32_System_LibraryLoader"] }

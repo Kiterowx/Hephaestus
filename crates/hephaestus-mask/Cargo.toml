@@ -1,0 +1,20 @@
+[package]
+name = "hephaestus-mask"
+version.workspace = true
+edition = "2024"
+publish = false
+authors.workspace = true
+license.workspace = true
+
+[dependencies]
+hephaestus-ass = { path = "../hephaestus-ass", features=["contours"] }
+hephaestus-frame = { path = "../hephaestus-frame" }
+hephaestus-ort = { path = "../hephaestus-ort" }
+image = { version = "0.25", default-features = false, features = ["png"] }
+ort = { version = "=2.0.0-rc.12", default-features = false, features = ["load-dynamic", "api-24", "cuda", "directml"] }
+serde = { version = "1", features = ["derive"] }
+serde_json = "1"
+sha2 = "0.10"
+tempfile = "3"
+tiny-skia = "0.11"
+regex = "1"

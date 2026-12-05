@@ -1,0 +1,17 @@
+[package]
+name = "hephaestus-ui"
+version.workspace = true
+edition = "2024"
+publish = false
+authors.workspace = true
+license.workspace = true
+
+[dependencies]
+hephaestus-package = { path = "../hephaestus-package" }
+hephaestus-frame = { path = "../hephaestus-frame", features = ["gpui"] }
+gpui.workspace = true
+hephaestus-muxing = { path = "../hephaestus-muxing" }
+hephaestus-mask = { path = "../hephaestus-mask" }
+hephaestus-drawing = { path = "../hephaestus-drawing" }
+image = { version = "0.25", default-features = false }
+serde_json.workspace = true

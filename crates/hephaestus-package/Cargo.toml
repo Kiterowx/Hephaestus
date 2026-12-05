@@ -1,0 +1,22 @@
+[package]
+name = "hephaestus-package"
+version.workspace = true
+edition = "2024"
+publish = false
+authors.workspace = true
+license.workspace = true
+
+[dependencies]
+blake3 = { version = "1.8", features = ["pure"] }
+flate2 = "1"
+hex = "0.4"
+libloading = "0.9"
+memchr = "2"
+ring = "0.17"
+serde = { version = "1", features = ["derive"] }
+serde_json.workspace = true
+tempfile = "3"
+
+[target.'cfg(windows)'.dependencies]
+windows-registry = "0.5"
+windows-sys = { version = "0.61", features = ["Win32_Storage_FileSystem", "Win32_System_SystemInformation", "Win32_System_SystemServices", "Win32_System_Threading"] }

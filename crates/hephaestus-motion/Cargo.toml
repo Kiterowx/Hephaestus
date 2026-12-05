@@ -1,0 +1,15 @@
+[package]
+name = "hephaestus-motion"
+version.workspace = true
+edition = "2024"
+publish = false
+authors.workspace = true
+license.workspace = true
+
+[dependencies]
+libloading = "0.9"
+gpui.workspace = true
+hephaestus-frame = { path = "../hephaestus-frame", features = ["gpui"] }
+serde = { version = "1", features = ["derive"] }
+serde_json.workspace = true
+tempfile = "3"

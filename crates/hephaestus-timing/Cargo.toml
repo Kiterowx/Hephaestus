@@ -1,0 +1,23 @@
+[package]
+name = "hephaestus-timing"
+version.workspace = true
+edition = "2024"
+publish = false
+authors.workspace = true
+license.workspace = true
+
+[dependencies]
+gpui.workspace = true
+hephaestus-frame = { path = "../hephaestus-frame", features = ["gpui"] }
+hephaestus-ort = { path = "../hephaestus-ort" }
+image = { version = "0.25", default-features = false }
+ort = { version = "=2.0.0-rc.12", default-features = false, features = ["load-dynamic", "api-24"] }
+rustfft = "6"
+tempfile = "3"
+memmap2 = "0.9"
+serde = { version = "1", features = ["derive"] }
+serde_json.workspace = true
+sha2 = "0.10"
+
+[target.'cfg(windows)'.dependencies]
+windows-sys = { version = "0.61", features = ["Win32_Media_Audio", "Win32_Storage_FileSystem"] }

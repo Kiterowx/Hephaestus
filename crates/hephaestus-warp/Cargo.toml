@@ -1,0 +1,18 @@
+[package]
+name = "hephaestus-warp"
+version.workspace = true
+edition = "2024"
+publish = false
+authors.workspace = true
+license.workspace = true
+
+[dependencies]
+euclid = "0.22"
+visioncortex = "0.8"
+image = {version="0.25",default-features=false,features=["jpeg","png","webp","bmp"]}
+gpui.workspace = true
+i_overlay = {version="9.2",default-features=false}
+serde = { version = "1", features = ["derive"] }
+serde_json.workspace = true
+hephaestus-frame = { path = "../hephaestus-frame", features = ["gpui"] }
+hephaestus-ass = { path = "../hephaestus-ass", features = ["gpui"] }

@@ -1,0 +1,28 @@
+[package]
+name = "hephaestus"
+version.workspace = true
+edition = "2024"
+publish = false
+authors.workspace = true
+license.workspace = true
+
+[dependencies]
+hephaestus-ass = { path = "../hephaestus-ass" }
+hmac = "0.12"
+sha2 = "0.10"
+hephaestus-blur = { path = "../hephaestus-blur" }
+hephaestus-drawing = { path = "../hephaestus-drawing" }
+hephaestus-muxing = { path = "../hephaestus-muxing" }
+hephaestus-motion = { path = "../hephaestus-motion" }
+hephaestus-mask = { path = "../hephaestus-mask" }
+hephaestus-package = { path = "../hephaestus-package" }
+hephaestus-timing = { path = "../hephaestus-timing" }
+hephaestus-ui = { path = "../hephaestus-ui" }
+hephaestus-warp = { path = "../hephaestus-warp" }
+serde_json.workspace = true
+
+[build-dependencies]
+embed-resource = "3"
+
+[target.'cfg(windows)'.dependencies]
+windows-sys = { version = "0.61", features = ["Win32_System_LibraryLoader", "Win32_Storage_FileSystem"] }

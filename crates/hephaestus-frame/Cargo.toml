@@ -1,0 +1,18 @@
+[package]
+name = "hephaestus-frame"
+version.workspace = true
+edition = "2024"
+publish = false
+authors.workspace = true
+license.workspace = true
+
+[features]
+gpui = ["dep:gpui","dep:image"]
+
+[dependencies]
+gpui = { workspace = true, optional = true }
+image = { version = "0.25", default-features = false, optional = true }
+serde = { version = "1", features = ["derive"] }
+
+[target.'cfg(windows)'.dependencies]
+windows-sys = { version = "0.61", features = ["Win32_Foundation", "Win32_System_Memory"] }
