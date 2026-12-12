@@ -492,6 +492,12 @@ def run(audio, folder, profile, models, device, runtime_dir=None, short_binding=
         import_seconds = time.perf_counter() - started
         _report(0, 'Verifying model checksum')
         checksum_seconds = checksum.result()
+    if audio == '--check':
+        cuda = use_accelerator and torch.cuda.is_available()
+        if device == 'cuda' and not cuda:
+            raise RuntimeError('CUDA is unavailable for the selected separator.')
+        print(f"BS-RoFormer ({'CUDA' if cuda else 'CPU'})")
+        return
     output = Path(native_path(folder))
     _, details = isolate(Path(native_path(audio)), output, profile, model_dir, device, model_name)
     details.update(import_seconds=import_seconds, checksum_seconds=checksum_seconds)

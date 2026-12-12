@@ -43,7 +43,7 @@ impl Audio {
             .stdout(pcm.try_clone()?)
             .stderr(Stdio::piped())
             .spawn()?;
-        crate::monitor::track(&child);
+        let _tracking = crate::monitor::track(&child);
         let diagnostics = ffmpeg_stderr(child.stderr.take().unwrap(), |us| {
             progress.media("Decoding timing audio", us, duration);
         });

@@ -61,6 +61,11 @@ pub(super) fn tool(spec: &Option<PathBuf>, name: &str) -> PathBuf {
 }
 
 fn waveform(r: &Export, temp: &mut File, progress: &mut Progress, duration: Option<u64>) -> Result<(), String> {
+    let (minima, total) = decode_waveform(r, progress, duration)?;
+    write_waveform(temp, r.range.as_ref(), minima, total)
+}
+
+fn decode_waveform(r: &Export, progress: &mut Progress, duration: Option<u64>) -> Result<(Vec<[i16; 2]>, u64), String> {
     let mut cmd = Command::new(tool(&r.ffmpeg, "ffmpeg"));
     cmd.creation_flags(0x08000000)
         .args(["-hide_banner", "-nostdin", "-v", "error", "-i"])
@@ -98,7 +103,7 @@ fn waveform(r: &Export, temp: &mut File, progress: &mut Progress, duration: Opti
         .stderr(log.try_clone().map_err(|e| e.to_string())?)
         .spawn()
         .map_err(|e| e.to_string())?;
-    crate::monitor::track(&process);
+    let _tracking = crate::monitor::track(&process);
     let mut decoder = BufReader::new(process.stdout.take().unwrap());
     let mut minima = Vec::new();
     let mut total = 0u64;
@@ -152,8 +157,12 @@ fn waveform(r: &Export, temp: &mut File, progress: &mut Progress, duration: Opti
     if total % 48 != 0 {
         minima.push(pair);
     }
+    Ok((minima, total))
+}
+
+fn write_waveform(temp: &mut File, range: Option<&Span>, mut minima: Vec<[i16; 2]>, total: u64) -> Result<(), String> {
     let mut header = json!({"type":"waveform","version":1,"sampleRate":48000,"channels":1,"bits":16,"amplitudeFormat":"s16","amplitudeMin":-32768,"amplitudeMax":32767,"pointLayout":"interleavedMinMax","durationMs":(total+24)/48,"totalSamples":total});
-    if let Some(s) = &r.range {
+    if let Some(s) = range {
         header["sourceStartMs"] = s.start_ms.into();
         header["sourceEndMs"] = (s.start_ms as f64 + total as f64 / 48.).into();
         header["sourceDurationMs"] = (total as f64 / 48.).into();
@@ -193,6 +202,43 @@ fn waveform(r: &Export, temp: &mut File, progress: &mut Progress, duration: Opti
         writer.flush()
     })();
     write.map_err(|e| e.to_string())
+}
+
+pub(super) fn waveform_lines(input: Value, lines: &[(u64, u64, usize)], progress: &mut Progress) -> Result<Value, String> {
+    let mut r: Export = serde_json::from_value(input).map_err(|e| e.to_string())?;
+    let first = lines.iter().map(|s| s.0).min().ok_or("Select dialogue first.")?;
+    let last = lines.iter().map(|s| s.1).max().unwrap();
+    r.range = Some(Span { start_ms: first, end_ms: last, line_count: lines.len() });
+    prepare(&mut r)?;
+    fs::create_dir_all(&r.output).map_err(|e| e.to_string())?;
+    let stage = tempfile::tempdir_in(&r.output).map_err(|e| e.to_string())?;
+    let stem = r.source.file_stem().ok_or("Invalid audio file name.")?.to_string_lossy();
+    let mut files = Vec::with_capacity(lines.len());
+    for (i, (a, b, _)) in lines.iter().enumerate() {
+        let name = format!("{stem}_{}_{a}_{b}.waveform.json", i + 1);
+        check_destination(&r, &r.output.join(&name))?;
+        files.push(stage.path().join(name));
+    }
+    progress.stage(0, 75, "Building the waveform")?;
+    let (peaks, samples) = decode_waveform(&r, progress, Some((last - first).saturating_mul(1000)))?;
+    progress.stage(75, 99, "Writing waveforms")?;
+    for (i, (&(a, b, n), path)) in lines.iter().zip(&files).enumerate() {
+        if crate::monitor::cancelled() {
+            return Err("Cancelled.".into());
+        }
+        let start = a - first;
+        let end = (b - first).min(peaks.len() as u64);
+        if start >= end {
+            return Err(format!("Line {} starts beyond the end of the audio.", i + 1));
+        }
+        let span = Span { start_ms: a, end_ms: b, line_count: n };
+        let count = (end * 48).min(samples) - start * 48;
+        let mut file = File::create_new(path).map_err(|e| e.to_string())?;
+        write_waveform(&mut file, Some(&span), peaks[start as usize..end as usize].to_vec(), count)?;
+        progress.fraction((i + 1) as f64 / lines.len() as f64, "Writing waveforms");
+    }
+    progress.stage(99, 100, "Saving outputs")?;
+    publish(&r, stage, files)
 }
 
 fn keyframes(r: &Export, temp: &mut File, progress: &mut Progress) -> Result<(), String> {
@@ -277,6 +323,11 @@ fn lock_publication(folder: &Path) -> std::io::Result<File> {
 fn check_destination(r: &Export, out: &Path) -> Result<(), String> {
     if out.exists() && (!r.overwrite || !out.is_file()) {
         return Err(format!("Output already exists: {}", out.display()));
+    }
+    if out.is_file() {
+        use std::os::windows::fs::OpenOptionsExt;
+        File::options().read(true).share_mode(0).open(out)
+            .map_err(|e| format!("Cannot replace {}: {e}", out.display()))?;
     }
     if let Ok(dest) = out.canonicalize() {
         if std::iter::once(&r.source)
@@ -435,16 +486,20 @@ pub(super) fn separator_runtime(preferred: Option<&Path>, home: Option<&Path>) -
 }
 
 fn vocal_resources(r: &Export, profile: &str) -> Result<(PathBuf, PathBuf), String> {
-    let (root, python) = match separator_runtime(r.separator.as_deref(), r.home.as_deref()) {
+    profile_files(r.separator.as_deref(), r.home.as_deref(), r.model_dir.as_deref(), profile)
+}
+
+fn profile_files(separator: Option<&Path>, home: Option<&Path>, models: Option<&Path>, profile: &str) -> Result<(PathBuf, PathBuf), String> {
+    let (root, python) = match separator_runtime(separator, home) {
         Some(pair) => pair,
-        None if profile == "fast" => (r.separator.clone().unwrap_or_default(), PathBuf::new()),
+        None if profile == "fast" => (separator.map(Path::to_owned).unwrap_or_default(), PathBuf::new()),
         None => return Err("Install the Quality vocal profile.".into()),
     };
     let model = [
-        r.model_dir.clone(),
+        models.map(Path::to_owned),
         Some(root.join("models")),
         hephaestus_ort::resource("providers/separator/models"),
-        r.home.as_ref().map(|p| p.join("providers/separator/models")),
+        home.map(|p| p.join("providers/separator/models")),
     ]
     .into_iter()
     .flatten()
@@ -462,12 +517,71 @@ fn vocal_resources(r: &Export, profile: &str) -> Result<(PathBuf, PathBuf), Stri
     Ok((python, model))
 }
 
+fn separator_command(python: &Path, temp: &Path, ffmpeg: &Path) -> Result<Command, String> {
+    let script = temp.join("separator.py");
+    fs::write(&script, include_bytes!("separator.py")).map_err(|e| e.to_string())?;
+    let paths = std::env::var_os("PATH").unwrap_or_default();
+    let paths = std::env::join_paths(
+        ffmpeg
+            .parent()
+            .into_iter()
+            .map(Path::to_path_buf)
+            .chain(std::env::split_paths(&paths)),
+    )
+    .map_err(|e| e.to_string())?;
+    let mut child = python_command(python)?;
+    child
+        .creation_flags(0x08000000)
+        .args(["-I", "-B", "-X", "utf8"])
+        .arg(&script)
+        .env("PATH", &paths)
+        .env("FFMPEG", ffmpeg)
+        .env("TORCH_FORCE_WEIGHTS_ONLY_LOAD", "1")
+        .env("CUDA_MODULE_LOADING", "LAZY")
+        .stdin(Stdio::null());
+    let numba = std::env::var_os("LOCALAPPDATA")
+        .map(PathBuf::from)
+        .filter(|p| p.is_absolute())
+        .map(|p| p.join("Kiterow").join("Hephaestus").join("cache").join("numba"))
+        .filter(|p| fs::create_dir_all(p).is_ok() && NamedTempFile::new_in(p).is_ok())
+        .unwrap_or_else(|| temp.join("cache").join("NUMBA_CACHE_DIR"));
+    child.env("NUMBA_CACHE_DIR", numba);
+    for key in [
+        "LIBROSA_CACHE_DIR",
+        "TORCHINDUCTOR_CACHE_DIR",
+        "TRITON_CACHE_DIR",
+        "HF_HOME",
+    ] {
+        child.env(key, temp.join("cache").join(key));
+    }
+    Ok(child)
+}
+
+pub fn check_vocal_profile(home: &Path, profile: &str, device: &str) -> Result<String, String> {
+    if !matches!(profile, "fast" | "quality") || !matches!(device, "auto" | "cuda" | "cpu") {
+        return Err("Unsupported separation profile or device.".into());
+    }
+    let (python, model) = profile_files(None, Some(home), None, profile)?;
+    if profile == "fast" {
+        let model = fast::verified_model(&model)?;
+        let gpu = fast::use_cuda(home, device)?;
+        let (_, gpu) = fast::open_model(&model, gpu, device)?;
+        return Ok(format!("MDX-Net ({})", if gpu { "CUDA" } else { "CPU" }));
+    }
+    let folder = tempfile::tempdir().map_err(|e| e.to_string())?;
+    let mut command = separator_command(&python, folder.path(), &tool(&None, "ffmpeg"))?;
+    let result = command.arg("--check").arg(folder.path()).arg(profile).arg(model).arg(device)
+        .output().map_err(|e| e.to_string())?;
+    if !result.status.success() {
+        let why = String::from_utf8_lossy(&result.stderr);
+        return Err(why.trim().lines().last().unwrap_or("Cannot load the Quality vocal profile.").into());
+    }
+    Ok(String::from_utf8_lossy(&result.stdout).trim().to_owned())
+}
+
 fn separate(r: &Export, temp: &Path, ffmpeg: &Path, progress: &mut Progress) -> Result<PathBuf, String> {
     let profile = r.profile.as_deref().unwrap_or("quality");
-    let device = match r.device.as_deref().unwrap_or("auto") {
-        "directml" => "cpu",
-        value => value,
-    };
+    let device = r.device.as_deref().unwrap_or("auto");
     if !matches!(profile, "quality" | "fast") || !matches!(device, "auto" | "cpu" | "cuda") {
         return Err("Unsupported separation profile or device.".into());
     }
@@ -517,47 +631,8 @@ fn separate(r: &Export, temp: &Path, ffmpeg: &Path, progress: &mut Progress) -> 
         }
     }
     progress.stage(split, end, "Loading the separation model")?;
-    let script = temp.join("separator.py");
-    fs::write(&script, include_bytes!("separator.py")).map_err(|e| e.to_string())?;
-    let paths = std::env::var_os("PATH").unwrap_or_default();
-    let paths = std::env::join_paths(
-        ffmpeg
-            .parent()
-            .into_iter()
-            .map(Path::to_path_buf)
-            .chain(std::env::split_paths(&paths)),
-    )
-    .map_err(|e| e.to_string())?;
-    let mut child = python_command(&python)?;
-    child
-        .creation_flags(0x08000000)
-        .args(["-I", "-B", "-X", "utf8"])
-        .arg(&script)
-        .arg(&input)
-        .arg(temp)
-        .arg(profile)
-        .arg(&model)
-        .arg(device)
-        .env("PATH", &paths)
-        .env("FFMPEG", ffmpeg)
-        .env("TORCH_FORCE_WEIGHTS_ONLY_LOAD", "1")
-        .env("CUDA_MODULE_LOADING", "LAZY")
-        .stdin(Stdio::null());
-    let numba = std::env::var_os("LOCALAPPDATA")
-        .map(PathBuf::from)
-        .filter(|p| p.is_absolute())
-        .map(|p| p.join("Kiterow").join("Hephaestus").join("cache").join("numba"))
-        .filter(|p| fs::create_dir_all(p).is_ok() && NamedTempFile::new_in(p).is_ok())
-        .unwrap_or_else(|| temp.join("cache").join("NUMBA_CACHE_DIR"));
-    child.env("NUMBA_CACHE_DIR", numba);
-    for key in [
-        "LIBROSA_CACHE_DIR",
-        "TORCHINDUCTOR_CACHE_DIR",
-        "TRITON_CACHE_DIR",
-        "HF_HOME",
-    ] {
-        child.env(key, temp.join("cache").join(key));
-    }
+    let mut child = separator_command(&python, temp, ffmpeg)?;
+    child.arg(&input).arg(temp).arg(profile).arg(&model).arg(device);
     child.env("HEPHAESTUS_VOCAL_PROGRESS", if progress.enabled() { "1" } else { "0" });
     run_child(&mut child, "Vocal separator", |line| {
         let Some((fraction, label)) = line.strip_prefix("@progress\t").and_then(|s| s.split_once('\t')) else { return };
@@ -800,9 +875,7 @@ fn execute(r: Export, progress: &mut Progress) -> Result<Value, String> {
         return Err("Invalid output filename.".into());
     }
     fs::create_dir_all(parent).map_err(|e| e.to_string())?;
-    if !r.overwrite && r.output.exists() {
-        return Err(format!("Output already exists: {}", r.output.display()));
-    }
+    check_destination(&r, &r.output)?;
     let mut temp = NamedTempFile::new_in(parent).map_err(|e| e.to_string())?;
     match r.operation.as_str() {
         "waveform" => {

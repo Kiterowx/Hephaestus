@@ -27,13 +27,24 @@ fn stop(process: &OwnedHandle) {
     unsafe { TerminateProcess(process.as_raw_handle(), 130) };
 }
 
-pub(super) fn track(child: &Child) {
-    let Ok(process) = child.as_handle().try_clone_to_owned() else { return };
+pub(super) struct Tracking(usize);
+
+impl Drop for Tracking {
+    fn drop(&mut self) {
+        let mut children = CHILDREN.lock().unwrap_or_else(PoisonError::into_inner);
+        children.retain(|handle| handle.as_raw_handle() as usize != self.0);
+    }
+}
+
+pub(super) fn track(child: &Child) -> Option<Tracking> {
+    let process = child.as_handle().try_clone_to_owned().ok()?;
     let mut children = CHILDREN.lock().unwrap_or_else(PoisonError::into_inner);
     if CANCELLED.load(Ordering::SeqCst) {
         stop(&process);
     }
+    let tracking = Tracking(process.as_raw_handle() as usize);
     children.push(process);
+    Some(tracking)
 }
 
 pub(super) fn cancel() {

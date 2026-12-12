@@ -381,15 +381,10 @@ impl<'a> Surface<'a> {
             ]
         };
         if let Some(grid) = state.mesh.get(&face) {
-            let weights = |value: f64, count: usize| {
-                let mut w = crate::mesh::Grid::weights(value, count);
-                let t = value.clamp(0., 1.) * (count - 1) as f64;
-                let s = t - (t.floor() as usize).min(count - 2) as f64;
-                w[3].1 += 0.5 * s.powi(3) * (s - 1.);
-                w
-            };
-            for (x, wx) in weights(u, grid[0].len()) {
-                for (y, wy) in weights(v, grid.len()) {
+            let xs = crate::mesh::Grid::weights(u, grid[0].len());
+            let ys = crate::mesh::Grid::weights(v, grid.len());
+            for (x, wx) in xs {
+                for (y, wy) in ys {
                     for k in 0..3 {
                         p[k] += wx * wy * grid[y][x][k];
                     }

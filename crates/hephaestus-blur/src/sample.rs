@@ -3,7 +3,7 @@ use serde::Deserialize;
 use std::fs::File;
 use std::io::Write;
 
-const OFFSETS: [[i32; 2]; 9] = [
+pub(super) const OFFSETS: [[i32; 2]; 9] = [
     [0, 0],
     [1, 0],
     [-1, 0],
@@ -23,13 +23,14 @@ pub struct Samples {
     pub radius: i32,
 }
 
-fn variance(
-    frame: &SharedFrame,
-    pixels: &[u8],
-    center: [f64; 2],
-    radius: i32,
-    index: usize,
-) -> f64 {
+#[derive(Default, Clone, Copy)]
+struct Patch {
+    contrast: f64,
+    gradient: f64,
+    curvature: f64,
+}
+
+fn patch(frame: &SharedFrame, pixels: &[u8], center: [f64; 2], radius: i32, index: usize) -> Patch {
     let spread = (f64::from(radius) * 1.15).max(2.0);
     let [x, y] = std::array::from_fn(|axis| {
         (center[axis] + spread * f64::from(OFFSETS[index][axis]) + 0.5).floor()
@@ -47,27 +48,32 @@ fn variance(
             + 0.587 * f64::from(pixels[offset + 1])
             + 0.114 * f64::from(pixels[offset])
     };
-    let mut count = 0_u64;
-    let (mut mean, mut deviation) = (0.0, 0.0);
-    for dy in 1 - radius..radius {
-        for dx in 1 - radius..radius {
-            let value = 4.0 * luminance(dx, dy)
-                - luminance(dx, dy - 1)
-                - luminance(dx, dy + 1)
-                - luminance(dx - 1, dy)
-                - luminance(dx + 1, dy);
-            count += 1;
-            let delta = value - mean;
-            mean += delta / count as f64;
-            deviation += delta * (value - mean);
+    let mut count = 0.;
+    let mut sum = 0.;
+    let mut result = Patch::default();
+    let stride = (radius as usize).div_ceil(128);
+    for dy in (1 - radius..radius).step_by(stride) {
+        for dx in (1 - radius..radius).step_by(stride) {
+            let c = luminance(dx, dy);
+            let l = luminance(dx - 1, dy);
+            let r = luminance(dx + 1, dy);
+            let u = luminance(dx, dy - 1);
+            let d = luminance(dx, dy + 1);
+            sum += c;
+            count += 1.;
+            result.contrast += c * c;
+            result.gradient += (l - r).powi(2) + (u - d).powi(2);
+            result.curvature += (l + r - 2. * c).powi(2) + (u + d - 2. * c).powi(2);
         }
     }
-    deviation / count as f64
+    result.contrast = (result.contrast - sum * sum / count).max(0.);
+    result
 }
 
-fn trimmed_mean(mut scores: [f64; 5]) -> f64 {
-    scores.sort_unstable_by(f64::total_cmp);
-    (scores[1] + scores[2] + scores[3]) / 3.0
+pub struct Measurement {
+    pub scores: Vec<f64>,
+    pub minimum: f64,
+    pub patches: Vec<usize>,
 }
 
 pub fn frame(pipe: &mut File, index: u32) -> Result<SharedFrame, String> {
@@ -81,7 +87,7 @@ impl Samples {
         pipe: &mut File,
         count: usize,
         cancelled: impl Fn() -> bool,
-    ) -> Result<Vec<f64>, String> {
+    ) -> Result<Measurement, String> {
         let offset = self
             .reference
             .checked_sub(self.first)
@@ -103,37 +109,65 @@ impl Samples {
         if self.radius as u32 > reference.width.max(reference.height).max(2) {
             return Err("The patch radius exceeds the frame dimensions.".into());
         }
-        let (indices, reference_score) = reference.with_bytes(|pixels| {
+        let patches = reference.with_bytes(|pixels| {
             let mut ranking = OFFSETS.map(|_| (0, 0.0));
-            for (index, score) in ranking.iter_mut().enumerate() {
-                *score = (
-                    index,
-                    variance(&reference, pixels, self.points[offset], self.radius, index),
-                );
+            for (index, item) in ranking.iter_mut().enumerate() {
+                let stats = patch(&reference, pixels, self.points[offset], self.radius, index);
+                *item = (index, stats.contrast);
             }
             ranking.sort_by(|a, b| b.1.total_cmp(&a.1));
-            let chosen: [usize; 5] = std::array::from_fn(|i| ranking[i].0);
-            (chosen, trimmed_mean(std::array::from_fn(|i| ranking[i].1)))
+            let threshold = ranking[0].1 * 0.15;
+            ranking
+                .iter()
+                .take(5)
+                .filter(|p| p.1 >= threshold)
+                .map(|p| p.0)
+                .collect::<Vec<_>>()
         })?;
-        let mut values = Vec::with_capacity(count);
-        for (i, &point) in self.points.iter().enumerate() {
+        let mut scores = Vec::with_capacity(count);
+        let mut widths = Vec::with_capacity(count);
+        for i in std::iter::once(offset).chain((0..count).filter(|&i| i != offset)) {
             if cancelled() {
                 return Err("Measurement cancelled.".into());
             }
-            if i == offset {
-                values.push(reference_score);
-                continue;
-            }
-            let image = frame(pipe, self.first + i as u32)?;
+            let image = if i == offset {
+                &reference
+            } else {
+                &frame(pipe, self.first + i as u32)?
+            };
             if image.width != reference.width || image.height != reference.height {
                 return Err("Video dimensions changed while sampling.".into());
             }
-            values.push(image.with_bytes(|pixels| {
-                trimmed_mean(
-                    indices.map(|index| variance(&image, pixels, point, self.radius, index)),
-                )
-            })?);
+            let stats = image.with_bytes(|pixels| {
+                let mut total = Patch::default();
+                for &index in &patches {
+                    let p = patch(image, pixels, self.points[i], self.radius, index);
+                    total.gradient += p.gradient;
+                    total.contrast += p.contrast;
+                    total.curvature += p.curvature;
+                }
+                total
+            })?;
+            scores.push(if stats.contrast > 1. {
+                stats.gradient / stats.contrast
+            } else {
+                0.
+            });
+            if stats.curvature > 1. {
+                widths.push(
+                    (stats.gradient / (8. * stats.curvature) - 0.25)
+                        .max(0.)
+                        .sqrt(),
+                );
+            }
         }
-        Ok(values)
+        scores[..=offset].rotate_left(1);
+        widths.sort_unstable_by(f64::total_cmp);
+        let minimum = widths.get(widths.len() / 20).copied().unwrap_or(0.);
+        Ok(Measurement {
+            scores,
+            minimum,
+            patches,
+        })
     }
 }

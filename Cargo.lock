@@ -1849,7 +1849,7 @@ checksum = "2304e00983f87ffb38b55b444b5e3b60a884b5d30c0fca7d82fe33449bbe55ea"
 
 [[package]]
 name = "hephaestus"
-version = "2.2.0"
+version = "2.2.1"
 dependencies = [
  "embed-resource",
  "hephaestus-ass",
@@ -1870,7 +1870,7 @@ dependencies = [
 
 [[package]]
 name = "hephaestus-ass"
-version = "2.2.0"
+version = "2.2.1"
 dependencies = [
  "gpui",
  "image 0.25.10",
@@ -1882,7 +1882,7 @@ dependencies = [
 
 [[package]]
 name = "hephaestus-blur"
-version = "2.2.0"
+version = "2.2.1"
 dependencies = [
  "gpui",
  "hephaestus-ass",
@@ -1893,23 +1893,23 @@ dependencies = [
 
 [[package]]
 name = "hephaestus-drawing"
-version = "2.2.0"
+version = "2.2.1"
 dependencies = [
  "base64",
  "gpui",
  "hephaestus-ass",
+ "hephaestus-frame",
  "image 0.25.10",
  "resvg",
  "serde",
  "serde_json",
- "tempfile",
  "tiff 0.11.3",
  "vtracer",
 ]
 
 [[package]]
 name = "hephaestus-frame"
-version = "2.2.0"
+version = "2.2.1"
 dependencies = [
  "gpui",
  "image 0.25.10",
@@ -1919,7 +1919,7 @@ dependencies = [
 
 [[package]]
 name = "hephaestus-mask"
-version = "2.2.0"
+version = "2.2.1"
 dependencies = [
  "hephaestus-ass",
  "hephaestus-frame",
@@ -1936,19 +1936,18 @@ dependencies = [
 
 [[package]]
 name = "hephaestus-motion"
-version = "2.2.0"
+version = "2.2.1"
 dependencies = [
  "gpui",
  "hephaestus-frame",
  "libloading 0.9.1",
  "serde",
  "serde_json",
- "tempfile",
 ]
 
 [[package]]
 name = "hephaestus-muxing"
-version = "2.2.0"
+version = "2.2.1"
 dependencies = [
  "crc32fast",
  "regex",
@@ -1962,7 +1961,7 @@ dependencies = [
 
 [[package]]
 name = "hephaestus-ort"
-version = "2.2.0"
+version = "2.2.1"
 dependencies = [
  "ort",
  "windows-sys 0.61.2",
@@ -1970,7 +1969,7 @@ dependencies = [
 
 [[package]]
 name = "hephaestus-package"
-version = "2.2.0"
+version = "2.2.1"
 dependencies = [
  "blake3",
  "flate2",
@@ -1987,7 +1986,7 @@ dependencies = [
 
 [[package]]
 name = "hephaestus-timing"
-version = "2.2.0"
+version = "2.2.1"
 dependencies = [
  "gpui",
  "hephaestus-frame",
@@ -2005,7 +2004,7 @@ dependencies = [
 
 [[package]]
 name = "hephaestus-ui"
-version = "2.2.0"
+version = "2.2.1"
 dependencies = [
  "gpui",
  "hephaestus-drawing",
@@ -2019,7 +2018,7 @@ dependencies = [
 
 [[package]]
 name = "hephaestus-warp"
-version = "2.2.0"
+version = "2.2.1"
 dependencies = [
  "euclid",
  "gpui",

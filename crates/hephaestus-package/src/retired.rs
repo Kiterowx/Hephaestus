@@ -1,4 +1,4 @@
-use crate::{Archive, Asset, MODULES, Result, legacy_assets::ordinary, release_id, variant_id};
+use crate::{Archive, Asset, MODULES, Result, ordinary, release_id, variant_id};
 use serde_json::Value;
 use std::{
     collections::{BTreeMap, BTreeSet},
@@ -160,6 +160,7 @@ fn remove_version(
     dir: &Path,
     mut package: Archive,
     modules: &BTreeSet<String>,
+    retired_files: &mut BTreeMap<String, u64>,
 ) -> Result<bool> {
     let program = dir.join("bin/hephaestus.exe");
     let exe_size = package.file.metadata()?.len();
@@ -222,6 +223,7 @@ fn remove_version(
         return Ok(false);
     };
     let mut claims = Vec::new();
+    let mut resources = Vec::new();
     for path in files {
         if path == program {
             continue;
@@ -232,6 +234,7 @@ fn remove_version(
         let Some(f) = claim(&path, asset.size, &asset.hash, false) else {
             return Ok(false);
         };
+        resources.push((asset.hash.clone(), asset.size));
         claims.push(f);
     }
     if !std::iter::once(&exe)
@@ -267,6 +270,7 @@ fn remove_version(
     if !unlink(exe) || !unlink(bin_handle) || !unlink(root_handle) {
         return Ok(false);
     }
+    retired_files.extend(resources);
     Ok(true)
 }
 
@@ -280,7 +284,7 @@ fn empty_version(home: &Path, dir: &Path) -> bool {
     fs::remove_dir(dir).is_ok()
 }
 
-pub(super) fn collect(home: &Path, active: &Path, previous: &Value) -> Result<()> {
+pub(super) fn collect(home: &Path, active: &Path, previous: &Value, installed: &[&Asset]) -> Result<()> {
     let releases = home.join("releases");
     let cache = home.join("resources");
     if !active
@@ -295,7 +299,8 @@ pub(super) fn collect(home: &Path, active: &Path, previous: &Value) -> Result<()
     }
 
     let mut retained = BTreeSet::new();
-    let mut needed = BTreeSet::new();
+    let mut needed: BTreeSet<_> = installed.iter().map(|f| f.hash.clone()).collect();
+    let mut retired_files = BTreeMap::new();
     let mut missing = Vec::new();
     let mut opaque = false;
     for entry in fs::read_dir(&releases)? {
@@ -332,15 +337,18 @@ pub(super) fn collect(home: &Path, active: &Path, previous: &Value) -> Result<()
             continue;
         };
         let stamp = package.stamp.clone();
+        if path == active {
+            retained.insert(stamp);
+            continue;
+        }
         let resources: Vec<_> = package
             .manifest
             .files
             .iter()
             .map(|a| a.hash.clone())
             .collect();
-        if path != active
-            && let Some(modules) = selected(id, &stamp, previous)
-            && remove_version(home, &path, package, &modules).unwrap_or(false)
+        if let Some(modules) = selected(id, &stamp, previous)
+            && remove_version(home, &path, package, &modules, &mut retired_files).unwrap_or(false)
         {
             continue;
         }
@@ -390,6 +398,15 @@ pub(super) fn collect(home: &Path, active: &Path, previous: &Value) -> Result<()
     }
     if !missing.is_empty() {
         return Ok(());
+    }
+    for (digest, size) in retired_files {
+        if needed.contains(&digest) {
+            continue;
+        }
+        let path = cache.join(&digest);
+        if ordinary(home, &path)? && let Some(file) = claim(&path, size, &digest, false) {
+            unlink(file);
+        }
     }
     for (program, size, digest, files) in stale {
         let mut finished = true;

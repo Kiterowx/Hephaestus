@@ -169,6 +169,7 @@ pub struct Region {
     pub patch: Option<RgbaImage>,
     pub rendered: Option<PatchPreview>,
     pub ink: Option<GrayImage>,
+    pub ink_edited: bool,
     engine: &'static str,
     bands: Vec<[u8; 3]>,
 }
@@ -219,6 +220,7 @@ impl Editor {
         let region = &mut self.regions[i];
         region.mask = mask;
         region.ink = None;
+        region.ink_edited = false;
         region.invalidate_patch();
         Ok(())
     }
@@ -232,12 +234,20 @@ impl Editor {
         if r.mask.iter().all(|&v| v == 0) {
             return Err("Select an area to inpaint.".into());
         }
-        let (repaired, patch, ink, bands, engine) = if self.profile == "direct" {
+        let (mut repaired, patch, ink, bands, engine) = if self.profile == "direct" {
             let repaired = inpaint::restore_with(&mut self.models, &self.frame, &r.mask, p)?;
             p.stage("Grouping patch colors", 0, false)?;
             let patch = palette::patch(&repaired, &r.mask);
             (repaired, patch, None, Vec::new(), "LaMa")
         } else {
+            let target = if r.ink_edited {
+                r.ink
+                    .as_ref()
+                    .filter(|ink| ink.iter().any(|&v| v != 0))
+                    .ok_or("Mark ink to remove or detect it again.")?
+            } else {
+                &r.mask
+            };
             let fit = surface::analyze_with(
                 &self.frame,
                 &r.mask,
@@ -255,7 +265,7 @@ impl Editor {
                     "autogrask"
                 };
                 p.stage("Building gradient bands", 0, false)?;
-                let (image, bands) = surface::gradient(&fit, &r.mask);
+                let (image, bands) = surface::gradient(&fit, target);
                 let fresh = r.ink.is_none().then_some(fit.ink);
                 (fit.fill, image, fresh, bands, engine)
             } else {
@@ -284,11 +294,28 @@ impl Editor {
                         Err(_) => (telea::restore_with(&self.frame, &inpaint, p)?, "Telea"),
                     };
                 p.stage("Grouping patch colors", 0, false)?;
-                let patch = profile_patch(&repaired, &r.mask);
+                let patch = profile_patch(&repaired, target);
                 (repaired, patch, fresh, Vec::new(), engine)
             }
         };
         p.check()?;
+        if self.profile != "direct"
+            && r.ink_edited
+            && let Some(ink) = &r.ink
+        {
+            for ((pixel, original), &a) in repaired
+                .pixels_mut()
+                .zip(self.frame.pixels())
+                .zip(ink.iter())
+            {
+                for c in 0..3 {
+                    pixel[c] = ((u32::from(pixel[c]) * u32::from(a)
+                        + u32::from(original[c]) * u32::from(255 - a)
+                        + 127)
+                        / 255) as u8;
+                }
+            }
+        }
         let r = &mut self.regions[i];
         r.rendered = None;
         r.bands = bands;
@@ -313,6 +340,7 @@ impl Editor {
         self.progress.check()?;
         let r = &mut self.regions[i];
         r.ink = Some(ink);
+        r.ink_edited = false;
         r.invalidate_patch();
         Ok(())
     }
@@ -330,6 +358,7 @@ impl Editor {
         let r = &mut self.regions[i];
         r.mask = mask;
         r.ink = None;
+        r.ink_edited = false;
         r.invalidate_patch();
         Ok(())
     }
@@ -493,6 +522,7 @@ fn compose(
                 patch: None,
                 rendered: None,
                 ink: None,
+                ink_edited: false,
                 engine: "",
                 bands: Vec::new(),
             })

@@ -159,7 +159,6 @@ impl Inventory {
         leases: &mut Vec<File>,
     ) -> Result<Self, String> {
         let mut names: BTreeMap<String, Expected> = BTreeMap::new();
-        let mut contents = BTreeSet::new();
         for file in files {
             let key = file.name.to_lowercase();
             leases.push(lock_input(&file.path)?);
@@ -170,9 +169,6 @@ impl Inventory {
                 if previous.digest != digest {
                     return Err(format!("Conflicting attachment name: {}", file.name));
                 }
-                continue;
-            }
-            if !contents.insert(digest) {
                 continue;
             }
             args.extend(["--attachment-name".into(), file.name.clone()]);

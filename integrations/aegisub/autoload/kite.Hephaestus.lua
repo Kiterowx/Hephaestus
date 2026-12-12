@@ -1,10 +1,10 @@
 local function initializeScript()
-package.preload["Yutils"] = function() return require("tstools.Yutils") end
+package.preload["Yutils"] = package.preload["Yutils"] or function() return require("tstools.Yutils") end
 
 script_name = "Hephaestus"
 script_description = "Drawing, Mask, Motion, Warp, Audio, Blur and Muxing for Aegisub."
 script_author = "Kiterow"
-script_version = "2.2.0"
+script_version = "2.2.1"
 script_namespace = "kite.Hephaestus"
 
 local Automatons = require("kite.Automatons")
@@ -17,14 +17,8 @@ end
 local function registerAutoBlur()
     local script_name = "Auto Blur"
     local script_description = "Match a sign's \\blur to frame sharpness with fixed or tracked sample points and time-varying blur curves."
-    local script_version = "2.2.0"
+    local script_version = "2.2.1"
     local script_namespace = "kite.AutoBlur"
-
-    local function safeRequire(m)
-        local ok, mod = pcall(require, m)
-        if ok then return mod end
-        return nil
-    end
 
     local function safeInclude(path)
         if type(include) == "function" then pcall(include, path) end
@@ -36,20 +30,18 @@ local function registerAutoBlur()
     local AssContext = require("kite.AssContext")
     local KiteUI = require("kite.UI")
 
-    local clipboard = safeRequire("aegisub.clipboard")
     safeInclude("karaskel.lua")
 
     local autoSettings = KiteUI.settings(script_namespace, script_version, {
         main = {
-            radius = 8,
+            radius = 60,
             max_blur = 5.0,
             curve = 0.5,
-            quant_step = 0.25,
-            smooth = 5,
+            quant_step = 0.05,
+            smooth = 1,
             min_run = 3,
             trans_ms = 0,
-            mode = "Discrete (RLE transitions)",
-            use_tracking = false,
+            mode = "Continuous (per-frame \\t)",
             remove_existing = true,
         },
     }, {})
@@ -65,13 +57,6 @@ local function registerAutoBlur()
             end
         end
         return true
-    end
-
-    local function firstOverrideBlock(text)
-        for _, section in ipairs(LineOps.scanSections(text)) do
-            if section.type == "override" then return section.start, section.finish end
-            if section.type == "text" or section.type == "drawing" then return nil end
-        end
     end
 
     local function stripLeadingBlur(text)
@@ -97,7 +82,11 @@ local function registerAutoBlur()
 
     local function injectTransform(text, transform)
         if transform == "" then return text end
-        local _, last = firstOverrideBlock(text)
+        local last
+        for _, section in ipairs(LineOps.scanSections(text)) do
+            if section.type == "text" or section.type == "drawing" then break end
+            if section.type == "override" then last = section.finish end
+        end
         if last then return text:sub(1, last - 1) .. transform .. text:sub(last) end
         return LineOps.prependTag(text, transform)
     end
@@ -146,21 +135,7 @@ local function registerAutoBlur()
         if x then return x, y end
         x, y = AssContext.explicitPosition(line.text, line.end_time - line.start_time, currentMs - line.start_time)
         if x then return x, y end
-        if clipboard and clipboard.get then
-            local ok, data = pcall(clipboard.get)
-            if ok and type(data) == "string" then
-                x, y = data:match("^%s*([+%-]?%d*%.?%d+)%s*,%s*([+%-]?%d*%.?%d+)%s*$")
-                if x then return tonumber(x), tonumber(y) end
-            end
-        end
         return AssContext.defaultPosition(line, {sub = subs})
-    end
-
-    local function readClipboardData()
-        if not (clipboard and clipboard.get) then return "" end
-        local ok, data = pcall(clipboard.get)
-        if ok and type(data) == "string" then return data end
-        return ""
     end
 
     local function showError(msg)
@@ -184,16 +159,22 @@ local function registerAutoBlur()
         return {selectedIndex}, selectedIndex
     end
 
-    local function nativeBlur(binary, subs, selectedIndex, line, first, last, reference, x, y, defaults, track)
+    local function nativeBlur(binary, subs, selectedIndex, line, first, last, reference, x, y, defaults)
         local w, h = getVideoSize()
         local px, py = getPlayRes(subs)
         assert(w and h and last > first, "Could not read the video dimensions or frame times.")
         px, py = tonumber(px) or w, tonumber(py) or h
         local point = {(tonumber(x) or px/2) * w/px, (tonumber(y) or py/2) * h/py}
-        local times, points = {}, {}
+        local times, boundaries, points = {}, {}, {}
+        local duration = line.end_time - line.start_time
+        local moving = not firstVectorClipPoint(line.text) and line.text:find("\\move(", 1, true)
         for i = first, last - 1 do
-            times[#times + 1] = Media.msFromFrame(i) - line.start_time
-            points[#points + 1] = point
+            local at = Automatons.frameTime(i) - line.start_time
+            times[#times + 1] = at
+            boundaries[#boundaries + 1] = Media.msFromFrame(i) - line.start_time
+            local sx, sy
+            if moving then sx, sy = AssContext.explicitPosition(line.text, duration, at) end
+            points[#points + 1] = sx and {sx * w/px, sy * h/py} or point
         end
         local info, styles = {"[Script Info]"}, {"[V4+ Styles]",
             "Format: Name, Fontname, Fontsize, PrimaryColour, SecondaryColour, OutlineColour, BackColour, Bold, Italic, Underline, StrikeOut, ScaleX, ScaleY, Spacing, Angle, BorderStyle, Outline, Shadow, Alignment, MarginL, MarginR, MarginV, Encoding"}
@@ -212,11 +193,11 @@ local function registerAutoBlur()
             editor={head=table.concat(info,"\n") .. "\n\n" .. table.concat(styles,"\n")
                 .. "\n\n[Events]\nFormat: Layer, Start, End, Style, Name, MarginL, MarginR, MarginV, Effect, Text\n",
                 keep=header .. injectTransform(line.text,marker), strip=header .. injectTransform(stripLeadingBlur(line.text),marker),
-                marker=marker, line_start=line.start_time, scale=scale, script_size={px,py}, track_data=track or "",
-                use_tracking=defaults.use_tracking or false, remove_existing=defaults.remove_existing ~= false},
-            samples={first=first,reference=reference,points=points,radius=defaults.radius or 8},
-            times_ms=times,duration_ms=line.end_time-line.start_time,max_blur=(defaults.max_blur or 5)*scale,
-            gamma=defaults.curve or 0.5,step=(defaults.quant_step or 0.25)*scale,smooth=defaults.smooth or 5,
+                marker=marker, line_start=line.start_time, frame_end=Media.msFromFrame(last), scale=scale, script_size={px,py},
+                remove_existing=defaults.remove_existing ~= false},
+            samples={first=first,reference=reference,points=points,radius=defaults.radius or 60},
+            times_ms=times,boundaries_ms=boundaries,duration_ms=duration,max_blur=(defaults.max_blur or 5)*scale,
+            gamma=defaults.curve or 0.5,step=(defaults.quant_step or 0.05)*scale,smooth=defaults.smooth or 1,
             min_run=defaults.min_run or 3,transition_ms=defaults.trans_ms or 0,
             mode=(defaults.mode or ""):find("Continuous") and "continuous" or "discrete",
         }
@@ -276,22 +257,19 @@ local function registerAutoBlur()
             return
         end
 
-        local currentMs = Media.msFromFrame(currentFrame)
+        local currentMs = Automatons.frameTime(currentFrame)
         if not currentMs then
             showError("Could not map the current video frame to milliseconds.")
             return
         end
         local autoX, autoY = autoDetectCoord(subs, line, currentMs)
-        local clipboardData = readClipboardData()
-        if not clipboardData:find("\n") then clipboardData = "" end
-
         local binary = Automatons.nativeBinary("autoblur")
         if not binary then
             showError(Automatons.missing("autoblur"))
             return sel
         end
         return nativeBlur(binary, subs, selectedIndex, line, startFrame, endFrame, currentFrame,
-            autoX, autoY, autoSettings:values("main"), clipboardData)
+            autoX, autoY, autoSettings:values("main"))
     end
 
     local function canRun(subs, sel)
@@ -299,7 +277,7 @@ local function registerAutoBlur()
     end
 
     if aegisub and aegisub.register_macro then
-        Automatons.register("autoblur", {{"",script_description,main,canRun,backend=false}})
+        Automatons.register("autoblur", {{"",script_description,main,canRun}})
     end
 end
 
@@ -309,7 +287,7 @@ local function registerAutoMotion()
 
     local Bridge = require("kite.PyBridge")
     local Lines = require("kite.Core").LineOps
-    local Media = require("kite.PyBridge").Media
+    local Media = Bridge.Media
     local Json = require("l0.dkjson")
     local Copy = Lines.deepCopy
     local LINK_KEY = "_kite_automotion_source"
@@ -345,6 +323,10 @@ local function registerAutoMotion()
             index=Bridge.joinPath(folder, "AutoMotion Library.index.json")}
     end
 
+    local function ProjectName()
+        return Check(Lines.subtitlePath(), "Save the ASS file before editing its motion history."):match("[^/\\]+$")
+    end
+
     local function RecordPath(paths, id)
         Check(type(id) == "string" and #id <= 96 and id:match("^[%w][%w_.-]*$")
             and not id:find("..", 1, true), "Invalid motion track ID.")
@@ -367,14 +349,22 @@ local function registerAutoMotion()
         return index
     end
 
-    local function Records()
+    local function Records(subs)
         local paths, records = LibraryPaths(), {}
+        local project = ProjectName()
+        local linked = {}
+        for i = 1, #(subs or {}) do
+            local line = subs[i]
+            local link = line.class == "dialogue" and line.extra and line.extra[LINK_KEY]
+            local id = link and link:match("^(.*):%d+$")
+            if id then linked[id] = true end
+        end
         for _, entry in ipairs(LoadIndex(paths).entries) do
             local path = RecordPath(paths, entry.id)
             local record = Decode(Check(Bridge.readFile(path), "Could not read the track: " .. path))
             Check(record.format == "kite.automotion.motion" and record.version == 1 and record.id == entry.id
                 and type(record.ae) == "string" and type(record.sources) == "table", "Invalid motion JSON: " .. path)
-            records[#records + 1] = record
+            if record.project == project or linked[record.id] then records[#records + 1] = record end
         end
         return records
     end
@@ -445,7 +435,7 @@ local function registerAutoMotion()
         for frame = window.start_frame, window.end_frame - 1 do
             local a, b = aegisub.ms_from_frame(frame), aegisub.ms_from_frame(frame + 1)
             Check(a and b and b > a, "The video frame times are invalid.")
-            centers[#centers + 1] = (a + b) / 2
+            centers[#centers + 1] = Automatons.frameTime(frame)
             if #centers % 128 == 0 or #centers == window.frame_count then
                 reportRows("Reading frame times", #centers, window.frame_count)
             end
@@ -504,6 +494,11 @@ local function registerAutoMotion()
         options.preserve_perspective = true
         options.mapping_mode = "Selection timeline"
         record = Copy(record)
+        local project = ProjectName()
+        if record.project ~= project and #record.sources > 0 then
+            record.id, record.sources = Bridge.uniqueSuffix(), {}
+        end
+        record.project = project
         local preservedPerspective
         local selected = Lines.transaction(subs, "AutoMotion: " .. record.name, function()
             local firstSource = #record.sources + 1
@@ -569,7 +564,8 @@ local function registerAutoMotion()
                 if id == record.id then
                     sourceId = tonumber(sourceId)
                     Check(record.sources[sourceId], "The original line for this track is missing.")
-                    local group = groups[sourceId] or {indices={}, selected=false}
+                    local group = groups[sourceId] or {indices={}, selected=false, intervals={}}
+                    group.intervals[#group.intervals + 1] = {line.start_time, line.end_time}
                     group.indices[#group.indices + 1] = i
                     group.selected = group.selected or not selection or selected[i]
                     groups[sourceId] = group
@@ -579,11 +575,20 @@ local function registerAutoMotion()
         local actions = {}
         for sourceId, group in pairs(groups) do
             if group.selected then
+                table.sort(group.intervals, function(a,b) return a[1] < b[1] end)
+                for i = 2, #group.intervals do
+                    Check(group.intervals[i][1] >= group.intervals[i-1][2],
+                        "Overlapping fragments share a motion ID. Resolve duplicate lines before restoring.")
+                end
                 for _, index in ipairs(group.indices) do
                     Check(not selection or selected[index], "Select every fragment of each line you want to restore.")
                     actions[#actions + 1] = {index=index, original=index == group.indices[1] and record.sources[sourceId] or nil}
                 end
             end
+        end
+        Check(#actions > 0, "This subtitle file has no lines linked to the track.")
+        if removeRecord then
+            Check(record.project == ProjectName(), "Use Remove track from selection to restore lines without deleting another project's track.")
         end
         table.sort(actions, function(a, b) return a.index > b.index end)
         return Lines.transaction(subs, "Motion: restore original lines", function()
@@ -600,9 +605,6 @@ local function registerAutoMotion()
             table.sort(restored)
             Lines.checkCancelled()
             if removeRecord then SaveRecord(record, true) end
-            if #restored == 0 then
-                for i = 1, #subs do if subs[i].class == "dialogue" then return {i} end end
-            end
             return restored
         end)
     end
@@ -665,9 +667,9 @@ local function registerAutoMotion()
     end
 
     Automatons.register("automotion", {
-        {"Track and apply",script_description,Guard(Generate),backend=false},
-        {"Project history","Reapply or delete a saved motion track.",Guard(History),backend=false},
-        {"Remove track from selection","Restore the original lines.",Guard(RemoveSelected),backend=false},
+        {"Track and apply",script_description,Guard(Generate)},
+        {"Project history","Reapply or delete a saved motion track.",Guard(History)},
+        {"Remove track from selection","Restore the original lines.",Guard(RemoveSelected)},
     })
 
     AutoMotion.LoadEngine, AutoMotion.BuildRequest, AutoMotion.RunBackend = LoadEngine, BuildRequest, RunBackend
@@ -676,6 +678,21 @@ local function registerAutoMotion()
     AutoMotion.LinkKey = LINK_KEY
     AutoMotion.LibraryPaths, AutoMotion.SaveRecord = LibraryPaths, SaveRecord
     return AutoMotion
+end
+
+local function linkedGraphic(line)
+    local extra = line.extra
+    return extra and (extra._kite_automotion_source or extra["kite.warp.v1"])
+end
+
+local function graphicLine(source, copy)
+    local line = copy(source)
+    if linkedGraphic(source) then
+        line.extra = copy(source.extra)
+        line.extra._kite_automotion_source = nil
+        line.extra["kite.warp.v1"] = nil
+    end
+    return line
 end
 
 local function registerAutoMask()
@@ -840,7 +857,7 @@ local function registerAutoMask()
     local injectFirstTag = LineOps.prependTag
     local shapeText
     shapeText = function(path)
-      return "{\\an7\\pos(0,0)\\fscx100\\fscy100\\bord0\\shad0\\p1}" .. tostring(path) .. "{\\p0}"
+      return "{\\an7\\pos(0,0)\\fscx100\\fscy100\\frz0\\bord0\\shad0\\p1}" .. tostring(path) .. "{\\p0}"
     end
     local replacementSelection
     replacementSelection = function(items, groups)
@@ -848,12 +865,13 @@ local function registerAutoMask()
       for _index_0 = 1, #items do
         local item = items[_index_0]
         local group = groups[item.order]
-        local startIndex = item.index + delta
+        local keep = linkedGraphic(item.line) and 1 or 0
+        local startIndex = item.index + delta + keep
         for offset = 0, #group.lines - 1 do
           if offset % 128 == 0 then LineOps.checkCancelled() end
           selection[#selection + 1] = startIndex + offset
         end
-        delta = delta + #group.lines - 1
+        delta = delta + #group.lines - 1 + keep
       end
       return selection
     end
@@ -865,16 +883,21 @@ local function registerAutoMask()
       for position = #items, 1, -1 do
         local item = items[position]
         local group = groups[item.order]
-        subs.delete(item.index)
+        local index = item.index
+        if linkedGraphic(item.line) then
+          index = index + 1
+        else
+          subs.delete(index)
+        end
         for first = 1, #group.lines, 128 do
           local batch = {}
           for lineIndex = first, math.min(first + 127, #group.lines) do
-            local line = copyLine(item.line)
+            local line = graphicLine(item.line, copyLine)
             line.text = group.lines[lineIndex]
             line.comment = false
             batch[#batch + 1] = line
           end
-          subs.insert(item.index + first - 1, unpack(batch))
+          subs.insert(index + first - 1, unpack(batch))
           done = done + #batch
           reportRows("Applying ASS patch", done, #selection)
         end
@@ -892,7 +915,7 @@ local function registerAutoMask()
       for position = #items, 1, -1 do
         LineOps.progress("Inserting contour shapes", (#items - position + 1) / math.max(#items, 1) * 100)
         local item = items[position]
-        local line = copyLine(item.line)
+        local line = graphicLine(item.line, copyLine)
         line.layer = math.max(0, math.floor(finiteNumber(line.layer, 0))) + 1
         line.text = shapeText(groups[item.order].path)
         line.comment = false
@@ -986,7 +1009,7 @@ local function registerAutoMask()
       end
       return true
     end
-    Automatons.register("automask", {{"","Select a region, detect ink or repair the background.",openMask,validate,backend=false}})
+    Automatons.register("automask", {{"","Select a region, detect ink or repair the background.",openMask,validate}})
     return
 end
 
@@ -1323,7 +1346,7 @@ local function registerAutoDrawing()
     end
 
     local function makeShapeLine(source, assText, startTime, endTime)
-        local line = copyLine(source)
+        local line = graphicLine(source, copyLine)
         line.comment = false
         line.layer = (tonumber(source.layer) or 0) + 1
         line.text = assText
@@ -1542,7 +1565,7 @@ local function registerAutoDrawing()
     PNG2ASS.can_run = PNG2ASS.CanRun
 
     if aegisub and aegisub.register_macro then
-        Automatons.register("png2ass", {{"",script_description,PNG2ASS.Main,PNG2ASS.CanRun,backend=false}})
+        Automatons.register("png2ass", {{"",script_description,PNG2ASS.Main,PNG2ASS.CanRun}})
     end
 
     return PNG2ASS
@@ -1614,19 +1637,7 @@ local function registerAutoTiming()
         return nil
     end
 
-    local function msToFrame(ms)
-        if aegisub and type(aegisub.frame_from_ms) == "function" then
-            local ok, f = pcall(aegisub.frame_from_ms, ms); if ok and f then return f end
-        end
-        return nil
-    end
-
-    local function frameToMs(frame)
-        if aegisub and type(aegisub.ms_from_frame) == "function" then
-            local ok, ms = pcall(aegisub.ms_from_frame, frame); if ok and ms then return ms end
-        end
-        return nil
-    end
+    local msToFrame, frameToMs = Kite.Media.frameFromMs, Kite.Media.msFromFrame
 
     local function collectStyles(subs, sel)
         local st, seen = { "All", "All Default", "Default+Alt" }, {}
@@ -2138,7 +2149,6 @@ local function registerAutoTiming()
                 and origStartKf <= it.vs + cfg.kf_back_ms then
                 ks = origStartKf
             end
-            if ks then it.s, it.s_kf = ks, true end
             local elo = math.max(it.ve - cfg.kf_back_ms, it.vs + 1)
             local ke = keyframeInRange(kfs, it.ve, it.ve + cfg.kf_end_range_ms, it.ve)
             if not ke and elo <= it.ve - 1 then
@@ -2149,8 +2159,14 @@ local function registerAutoTiming()
                 and origEndKf <= it.ve + cfg.max_lead_out_ms + 2 * grace then
                 ke = origEndKf
             end
-            if ke then it.e, it.e_kf = ke, true end
-            if it.s < 0 then it.s = 0 end
+            if ks and ke and ke <= ks then
+                if ks <= it.vs then ke = nil
+                elseif ke >= it.ve then ks = nil
+                else ks, ke = nil, nil end
+            end
+            if ks and ks >= it.left then it.s, it.s_kf = ks, true end
+            if ke and ke <= it.right then it.e, it.e_kf = ke, true end
+            it.s, it.e = math.max(it.left, it.s), math.min(it.right, it.e)
         end
 
         local function setBoundary(a, b, t)
@@ -2266,7 +2282,7 @@ local function registerAutoTiming()
 
         for i = 1, #processed - 1 do
             local a, b = processed[i], processed[i + 1]
-            local blocked = false
+            local blocked = a.right <= b.os
             for k = a.vpos + 1, b.vpos - 1 do
                 local m = vis[k]
                 if not m.use and m.oe > a.ve and m.os < b.vs then blocked = true; break end
@@ -2310,7 +2326,7 @@ local function registerAutoTiming()
         for _, it in ipairs(processed) do
             if not it.e_kf and not it.joined_r then
                 local z = keyframeInRange(kfs, it.ve, it.ve + cfg.kf_end_range_ms, it.ve)
-                if z and z ~= it.e then
+                if z and z ~= it.e and z <= it.right then
                     local nx = vis[it.vpos + 1]
                     local lim
                     if nx and not stacked(it, nx) then lim = (nx.use and nx.s) or nx.os end
@@ -2355,18 +2371,17 @@ local function registerAutoTiming()
                     local short = cfg.duration_floor_ms - (it.e - it.s)
                     if short > 0 then
                         local tiny = it.oe - it.os <= eps
-                        local leftLim = tiny and allLeft or math.max(left, shortLeft)
+                        local leftLim = math.max(it.left, tiny and allLeft or math.max(left, shortLeft))
                         local first = tiny and i + 1 or math.max(i + 1, lowerBound(starts, it.oe - eps))
-                        local rightLim = math.min(right[first] or math.huge, shortRight[i + 1] or math.huge)
+                        local rightLim = math.min(it.right, right[first] or math.huge, shortRight[i + 1] or math.huge)
                         if not it.e_kf then
                             local give = math.min(short, math.max(0, rightLim - it.e))
                             it.e = it.e + give; short = short - give
                         end
                         if short > 0 and not it.s_kf then
                             local give = math.min(short, math.max(0, it.s - leftLim))
-                            it.s = it.s - give; short = short - give
+                            it.s = it.s - give
                         end
-                        if short > 0 then addFlag(it, "SHORT") end
                     end
                 end
                 local finish = it.use and it.e or it.oe
@@ -2396,10 +2411,6 @@ local function registerAutoTiming()
             end
         end
 
-        for _, it in ipairs(processed) do
-            if it.s_kf then stats.snaps = (stats.snaps or 0) + 1 end
-            if it.e_kf then stats.snaps = (stats.snaps or 0) + 1 end
-        end
         return processed
     end
 
@@ -2421,8 +2432,9 @@ local function registerAutoTiming()
     end
 
     local function collectAutoTimingItems(subs, sel, cfg)
-        local items = {}
+        local items, selected = {}, {}
         for _, idx in ipairs(sel or {}) do
+            selected[idx] = true
             local line = subs[idx]
             if line and line.class == "dialogue" and not line.comment then
                 local osMs = tonumber(line.start_time) or 0
@@ -2440,6 +2452,23 @@ local function registerAutoTiming()
                     flags = {},
                 }
             end
+        end
+        local starts, ends = {}, {}
+        local guard = {skip_signs=cfg.skip_signs, style_filter="All"}
+        for idx = 1, #subs do
+            if idx % 256 == 0 then Kite.LineOps.checkCancelled() end
+            if not selected[idx] then
+                local line = subs[idx]
+                if line.class == "dialogue" and line.end_time > line.start_time and isSpoken(line, guard) then
+                    starts[#starts + 1], ends[#ends + 1] = line.start_time, line.end_time
+                end
+            end
+        end
+        table.sort(starts)
+        table.sort(ends)
+        for _, it in ipairs(items) do
+            it.left = ends[lowerBound(ends, it.os + 1) - 1] or 0
+            it.right = starts[lowerBound(starts, it.oe)] or math.huge
         end
         table.sort(items, function(a, b)
             if a.os == b.os then return a.idx < b.idx end
@@ -2499,8 +2528,8 @@ local function registerAutoTiming()
                     end
                 else
                     local v = detect(it)
-                    if v then
-                        it.vs, it.ve = v.vs, v.ve
+                    if v and v.ve > it.left and v.vs < it.right then
+                        it.vs, it.ve = math.max(v.vs, it.left), math.min(v.ve, it.right)
                         it.use = true
                         if v.weak then addFlag(it, "WEAK") end
                         stats.matched = stats.matched + 1
@@ -2533,8 +2562,12 @@ local function registerAutoTiming()
         end
         for _, it in ipairs(items) do
             if it.use then
-                it.s = round(it.s / 10) * 10
-                it.e = math.max(round(it.e / 10) * 10, it.s + TUNE.min_event_ms)
+                it.s = math.max(math.ceil(it.left / 10), round(it.s / 10)) * 10
+                it.e = math.min(math.floor(it.right / 10), round(it.e / 10)) * 10
+                if it.e - it.s < TUNE.min_event_ms then it.s, it.e = it.os, it.oe end
+                if mode ~= 1 and it.e - it.s < cfg.duration_floor_ms then addFlag(it, "SHORT") end
+                if kfset[it.s] then stats.snaps = (stats.snaps or 0) + 1 end
+                if kfset[it.e] then stats.snaps = (stats.snaps or 0) + 1 end
             end
         end
         addCpsFlags(items, cfg)
@@ -2637,7 +2670,10 @@ local function registerAutoTiming()
     local function atMakeBusyDetect(cfg, wave, kfs, busyPaths)
         local paths = {}
         for _, k in ipairs(dataKeys) do paths[k] = busyPaths[k] or "" end
-        if wave and paths.env == "" then paths.waveEnv = atWaveEnvelope(wave) end
+        if wave then
+            paths.waveOrigin, paths.waveDuration = wave.origin, wave.duration
+            if paths.env == "" then paths.waveEnv = atWaveEnvelope(wave) end
+        end
         local sig = Timing.buildSignals(paths)
         if #sig.sources == 0 and not sig.env then return nil end
         return function(it)
@@ -2737,10 +2773,11 @@ local function registerAutoTiming()
         currentConfig.at_detector = (reply.detector == "Busy" or reply.detector == "Lazy") and reply.detector or currentConfig.at_detector
         return getVT().save_cfg(reply.config)
     end
-    function M.loud()
-        resolveConfig()
+    function M.loud(defaults)
+        if not defaults then resolveConfig() end
+        local source = defaults and defaultConfig or currentConfig
         local loud = {}
-        for _, key in ipairs(loudKeys) do loud[key] = currentConfig[key] end
+        for _, key in ipairs(loudKeys) do loud[key] = source[key] end
         return loud
     end
     function M.saveLoud(loud)
@@ -3043,7 +3080,7 @@ local function registerAutoTiming()
         if view == "tools" then return openTools(exe, media, toolLines(subs, selection)) end
         local snap = capture(subs, selection, media, exe, view == "loud")
         local setup = view == "loud"
-            and {loud=Timing.loud(), scope="Selected lines", selected=#snap.sel, audio=media.audio, vocals=media.vocals,
+            and {loud=Timing.loud(), loud_defaults=Timing.loud(true), scope="Selected lines", selected=#snap.sel, audio=media.audio, vocals=media.vocals,
                 ffmpeg=media.ffmpeg, home=media.home}
             or Timing.setup(subs, snap.sel, media)
         while true do
@@ -3097,9 +3134,9 @@ local function registerAutoTiming()
     end
 
     Manager.register("chrono_audio", {
-        {"Timing","Generate or correct the selected line times, review and apply.",entry("timing"),backend=false},
-        {"Tools","Export waveform, vocals, signals, keyframes or all files.",entry("tools"),backend=false},
-        {"Detect loud lines","Flag loud dialogue in Effect, review and apply.",entry("loud"),backend=false},
+        {"Timing","Generate or correct the selected line times, review and apply.",entry("timing")},
+        {"Tools","Export waveform, vocals, signals, keyframes or all files.",entry("tools")},
+        {"Detect loud lines","Flag loud dialogue in Effect, review and apply.",entry("loud")},
     })
 end
 
@@ -3202,7 +3239,7 @@ local function loadScript()
 end
 local loaded, failure = loadScript()
 if loaded then
-    for _, action in ipairs(registrations) do registerMacro(unpack(action)) end
+    for _, action in ipairs(registrations) do registerMacro(unpack(action, 1, 5)) end
 else
     registerMacro(script_name, script_description, function(subs, selection, active)
         if not loaded then

@@ -9,7 +9,7 @@ use rustfft::{FftPlanner, num_complex::Complex32};
 use serde::{Deserialize, Serialize};
 use std::{
     ffi::OsString,
-    fs::{self, File},
+    fs::File,
     io::{BufRead, BufReader, Read, Write},
     path::{Path, PathBuf},
     process::Command,
@@ -337,32 +337,23 @@ pub fn check_voice(home: &Path) -> Result<(), String> {
     vad::Voice::load(home).map(|_| ())
 }
 
-pub fn check_vocal_runtime(home: &Path) -> Result<String, String> {
-    use std::os::windows::process::CommandExt;
-
-    let (_, python) = export::separator_runtime(None, Some(home))
-        .ok_or("Cannot locate the vocal separation runtime.")?;
-    let result = export::python_command(&python)?
-        .creation_flags(0x08000000)
-        .args(["-I", "-B", "--version"])
-        .output()
-        .map_err(|e| e.to_string())?;
-    if !result.status.success() {
-        return Err(format!("The vocal separation runtime stopped with {}.", result.status));
-    }
-    Ok(String::from_utf8_lossy(&result.stdout).trim().to_owned())
-}
+pub use export::check_vocal_profile;
 
 pub fn run(args: &[OsString]) -> Result<(), String> {
-    let usage = "hephaestus timing --request INPUT --output OUTPUT [--progress]\nFields: audio, lines [{id,start_ms,end_ms,text}], keyframes (ms), optional stream, ffmpeg, vocals and home (Silero VAD installation).\nExports use operation (waveform, keyframes, signals, isolate or all), source and output.\nFor vocals select profile (quality or fast), format (wav or opus), device, and optional separator and model_dir folders. Keyframes use adaptive cut detection and Aegisub keyframe format v1. Set video_stream to the zero-based video track index or use the default track. Use device=cpu to disable CUDA decoding. Add --progress to write export progress to stderr.";
+    let usage = "hephaestus timing --request INPUT --output OUTPUT [--progress]\nThe report path must be new. Fields: audio, lines [{id,start_ms,end_ms,text}], keyframes (ms), optional stream, ffmpeg, vocals and home (Silero VAD installation).\nExports use operation (waveform, keyframes, signals, isolate or all), source and output.\nFor vocals select profile (quality or fast), format (wav or opus), device, and optional separator and model_dir folders. Keyframes use adaptive cut detection and Aegisub keyframe format v1. Set video_stream to the zero-based video track index or use the default track. Use device=cpu to disable CUDA decoding. Add --progress to write export progress to stderr.";
     match args {
         [h] if h == "--help" => {
             println!("{usage}");
             Ok(())
         }
         [f, p, g, o, options @ ..] if f == "--request" && g == "--output" && (options.is_empty() || matches!(options, [flag] if flag == "--progress")) => {
+            use std::os::windows::fs::OpenOptionsExt;
+            use windows_sys::Win32::Storage::FileSystem::FILE_SHARE_READ;
             let p = Path::new(p);
-            let raw:serde_json::Value=serde_json::from_reader(File::open(p).map_err(|e|e.to_string())?).map_err(|e|e.to_string())?;
+            let request = File::options().read(true).share_mode(FILE_SHARE_READ)
+                .open(p).map_err(|e| e.to_string())?;
+            let raw: serde_json::Value = serde_json::from_reader(&request).map_err(|e| e.to_string())?;
+            let report = hephaestus_frame::Output::reserve(Path::new(o))?;
             if raw.get("operation").is_some() {
                 let mut progress = if !options.is_empty() {
                     progress::Progress::new(std::io::stderr())
@@ -370,13 +361,13 @@ pub fn run(args: &[OsString]) -> Result<(), String> {
                     progress::Progress::default()
                 };
                 let result = export::run(raw, p.parent().unwrap_or(Path::new(".")), &mut progress, None)?;
-                fs::write(o, result.to_string()).map_err(|e| e.to_string())?;
+                report.write(result.to_string().as_bytes())?;
                 if !result.is_null() { progress.complete(); }
                 return Ok(());
             }
             if raw["automatic"] == true {
                 let result = automatic::open(raw)?;
-                return fs::write(o, result.to_string()).map_err(|e| e.to_string());
+                return report.write(result.to_string().as_bytes());
             }
             let mut r: Request = serde_json::from_value(raw)
                 .map_err(|e| e.to_string())?;
@@ -386,12 +377,7 @@ pub fn run(args: &[OsString]) -> Result<(), String> {
                 r.home = r.home.map(|v| base.join(v));
             }
             let result=r.review()?.into_iter().map(|s|serde_json::json!({"id":s.proposed.id,"start_ms":s.proposed.start_ms,"end_ms":s.proposed.end_ms,"cps":s.proposed.cps,"speech":s.speech,"peak_levels":s.peaks.len(),"spectrum_columns":s.columns})).collect::<Vec<_>>();
-            fs::write(
-                o,
-                serde_json::to_vec(&serde_json::json!({"lines":result}))
-                    .map_err(|e| e.to_string())?,
-            )
-            .map_err(|e| e.to_string())
+            report.write(serde_json::json!({"lines":result}).to_string().as_bytes())
         }
         [f, p] if f == "--session" => {
             let name = p

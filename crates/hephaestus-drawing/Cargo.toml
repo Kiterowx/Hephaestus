@@ -8,6 +8,7 @@ license.workspace = true
 
 [dependencies]
 gpui.workspace = true
+hephaestus-frame = { path = "../hephaestus-frame" }
 hephaestus-ass = { path = "../hephaestus-ass", features=["contours"] }
 serde = { version = "1", features = ["derive"] }
 serde_json.workspace = true
@@ -16,4 +17,3 @@ image = { version = "0.25", default-features = false, features = ["png", "jpeg",
 tiff = "0.11"
 resvg = "0.45.1"
 vtracer = "=0.6.5"
-tempfile = "3"

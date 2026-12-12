@@ -2,7 +2,7 @@ mod camera;
 mod clip;
 mod controls;
 mod fit;
-mod geometry;
+use hephaestus_frame::geometry;
 mod mesh;
 mod path;
 mod preview;
@@ -18,7 +18,7 @@ use serde::Deserialize;
 use serde_json::json;
 use std::{
     ffi::OsString,
-    fs::{self, File, OpenOptions},
+    fs::{File, OpenOptions},
     io::{BufRead, BufReader, Read, Write},
     path::Path,
 };
@@ -235,11 +235,11 @@ fn pieces(
         target.iter().map(|p| p[1]).sum::<f64>() / 4.,
     ];
     let mut output = Vec::with_capacity(request.layers.len());
-    let art = request
-        .basis
-        .get()
-        .unwrap()
-        .artwork(request, solid, clips)?;
+    let art = if solid.is_some() || grid.active() || request.layers.iter().any(|l| l.outline_only) {
+        request.basis.get().unwrap().artwork(request, solid, clips)?
+    } else {
+        Vec::new()
+    };
     let tag_surface = solid
         .filter(|s| s.output == "tags" && !grid.active())
         .map(|s| solid::Surface::new(request.basis.get().unwrap().bounds, s))
@@ -348,12 +348,9 @@ pub fn run(args: &[OsString]) -> Result<(), String> {
         }
         [flag, input, out, output] if flag == "--request" && out == "--output" => {
             let input = Path::new(input);
-            let output = Path::new(output);
-            if output.exists() && fs::canonicalize(input).ok() == fs::canonicalize(output).ok() {
-                return Err("Choose separate input and output files.".into());
-            }
+            let output = hephaestus_frame::Output::reserve(Path::new(output))?;
             let bytes = query(File::open(input).map_err(|e| e.to_string())?, false)?;
-            fs::write(output, bytes).map_err(|e| e.to_string())
+            output.write(&bytes)
         }
         _ => Err("Usage: hephaestus warp --request INPUT --output OUTPUT".into()),
     }

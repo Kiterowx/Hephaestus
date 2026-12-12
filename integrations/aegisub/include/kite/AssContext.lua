@@ -1,24 +1,24 @@
 local DependencyControl = require("l0.DependencyControl")
 local depctrl = DependencyControl({
     name = "kite.AssContext",
-    version = "2.0.1",
+    version = "2.1.0",
     description = "Shared ASS context, temporal evaluation and color primitives",
     author = "Kiterow",
     url = "https://github.com/Kiterowx/Kite-Aegisub-Scripts",
     moduleName = "kite.AssContext",
     feed = "https://raw.githubusercontent.com/Kiterowx/Kite-Aegisub-Scripts/main/DependencyControl.json",
     {
-        {"kite.Core", version = "2.0.0", feed= "https://raw.githubusercontent.com/Kiterowx/Kite-Aegisub-Scripts/main/DependencyControl.json"},
-        {"kite.PyBridge", version = "2.0.1", feed= "https://raw.githubusercontent.com/Kiterowx/Kite-Aegisub-Scripts/main/DependencyControl.json"},
-        {"kite.UI", version = "2.0.1", feed= "https://raw.githubusercontent.com/Kiterowx/Kite-Aegisub-Scripts/main/DependencyControl.json"},
+        {"kite.Core", version = "2.1.0", feed= "https://raw.githubusercontent.com/Kiterowx/Kite-Aegisub-Scripts/main/DependencyControl.json"},
+        {"kite.PyBridge", version = "2.0.5", feed= "https://raw.githubusercontent.com/Kiterowx/Kite-Aegisub-Scripts/main/DependencyControl.json"},
+        {"kite.UI", version = "2.0.5", feed= "https://raw.githubusercontent.com/Kiterowx/Kite-Aegisub-Scripts/main/DependencyControl.json"},
     },
 })
-depctrl:requireModules()
+local Core, PyBridge, UI = depctrl:requireModules()
+local LineOps, Media = Core.LineOps, PyBridge.Media
 
 local Color = (function()
 local moduleVersion = "1.2.2"
 local Color = {VERSION=moduleVersion, version=moduleVersion}
-local Core = require("kite.Core")
 local finiteNumber, trim = Core.finiteNumber, Core.trim
 local colorWhite = "&HFFFFFF&"
 local assColorModulo, assAlphaModulo = 0x1000000, 4294967296
@@ -200,7 +200,6 @@ local function slot(name)
     return tonumber(name:match("^([234])c$"))
 end
 local function collectVisibleGlyphs(text)
-    local LineOps = require("kite.Core").LineOps
     local glyphs={}
     for _,section in ipairs(LineOps.scanSections(text)) do
         if section.type=="drawing" then return nil,"El editor de tramos requiere texto, no dibujos vectoriales." end
@@ -228,7 +227,6 @@ local function glyphText(glyphs,first,last)
     return table.concat(values)
 end
 local function analyze(text,styleColors,styles,baseStyle)
-    local LineOps = require("kite.Core").LineOps
     text=tostring(text or "")
     local glyphs,message=collectVisibleGlyphs(text)
     if not glyphs then return nil,message end
@@ -299,7 +297,6 @@ local function lengths(state)
     return values
 end
 local function rebuild(analysis,states)
-    local LineOps = require("kite.Core").LineOps
     local changed,paint={},{}
     for channelIndex,channel in ipairs(channels) do
         local state=states[channel.key]
@@ -368,8 +365,6 @@ local function canRun(subs,selection)
     return type(selection)=="table" and #selection==1 and subs[selection[1]]~=nil and subs[selection[1]].class=="dialogue"
 end
 local function run(subs,selection)
-    local LineOps = require("kite.Core").LineOps
-    local UI=require("kite.UI")
     if not canRun(subs,selection) then UI.message("Selecciona una línea de diálogo.",{button="Aceptar"});return selection end
     local index=selection[1]
     local line=subs[index]
@@ -469,10 +464,8 @@ return Color
 end)()
 
 local Context = (function(Color)
-local moduleVersion = "2.0.1"
+local moduleVersion = "2.1.0"
 local Context = {VERSION = moduleVersion, version = moduleVersion}
-local Core = require("kite.Core")
-local LineOps = require("kite.Core").LineOps
 local finite, copy = Core.finiteNumber, Core.copy
 
 
@@ -516,12 +509,12 @@ function Context.explicitPosition(text, duration, offset)
     end
 end
 
-local legacyAlign = {[1]=1, [2]=2, [3]=3, [5]=7, [6]=8, [7]=9, [9]=4, [10]=5, [11]=6}
+local ssaAlignment = {[1]=1, [2]=2, [3]=3, [5]=7, [6]=8, [7]=9, [9]=4, [10]=5, [11]=6}
 function Context.alignment(text, style)
     for _, call in ipairs(LineOps.tagCalls(text, {"an", "a"})) do
         if call.top_level then
             local value = finite(call.value)
-            if call.name == "a" then value = legacyAlign[value] end
+            if call.name == "a" then value = ssaAlignment[value] end
             if value and value >= 1 and value <= 9 and value == math.floor(value) then return value end
         end
     end
@@ -609,6 +602,67 @@ function Context.toLine(source, lineClass, options)
     return lineClass(line, collection, {})
 end
 
+local tagAliases = {
+    pos = "position", move = "move", org = "origin",
+    clip = "clip_vect", iclip = "iclip_vect",
+    fad = "fade_simple", fade = "fade",
+    t = "transform", r = "reset",
+    an = "align", a = "align",
+    q = "wrapstyle", fn = "fontname",
+    fs = "fontsize", fsp = "spacing",
+    fscx = "scale_x", fscy = "scale_y",
+    frz = "angle", fr = "angle",
+    frx = "angle_x", fry = "angle_y",
+    fax = "shear_x", fay = "shear_y",
+    bord = "outline", xbord = "outline_x", ybord = "outline_y",
+    shad = "shadow", xshad = "shadow_x", yshad = "shadow_y",
+    blur = "blur", be = "blur_edges",
+    b = "bold", i = "italic", u = "underline", s = "strikeout",
+    c = "color1", ["1c"] = "color1",
+    ["2c"] = "color2", ["3c"] = "color3", ["4c"] = "color4",
+    alpha = "alpha",
+    ["1a"] = "alpha1", ["2a"] = "alpha2", ["3a"] = "alpha3", ["4a"] = "alpha4",
+    k = "karaoke", kf = "karaoke_sweep", K = "karaoke_sweep", ko = "karaoke_outline",
+    p = "drawing", pbo = "drawing_offset", fe = "encoding",
+}
+function Context.tagName(name)
+    return tagAliases[name] or name
+end
+
+function Context.tagNames(rawNames)
+    local list, seen = {}, {}
+    local function addMapped(mapped)
+        if not seen[mapped] then seen[mapped] = true; list[#list + 1] = mapped end
+    end
+    local function add(n)
+        n = tostring(n):gsub("^\\", "")
+        if n == "clip" then
+            addMapped("clip_vect")
+            addMapped("clip_rect")
+        elseif n == "iclip" then
+            addMapped("iclip_vect")
+            addMapped("iclip_rect")
+        else
+            addMapped(Context.tagName(n))
+        end
+    end
+    if type(rawNames) == "string" then add(rawNames)
+    elseif type(rawNames) == "table" then
+        if rawNames[1] ~= nil then
+            for _, n in ipairs(rawNames) do add(n) end
+        else
+            for n, v in pairs(rawNames) do if v then add(n) end end
+        end
+    end
+    return list
+end
+function Context.removeTags(text, names, ASS, lineClass)
+    if not text or text == "" then return text end
+    local data = ASS:parse(Context.toLine(text, lineClass))
+    data:removeTags(Context.tagNames(names))
+    return data:getString()
+end
+
 function Context.transform(value, duration, offset)
     local args = LineOps.splitArguments(value)
     local count = #args
@@ -649,7 +703,6 @@ function Context.frameRange(line)
         return explicitFirst, explicitEnd
     end
 
-    local Media = require("kite.PyBridge").Media
     local first = Media.frameFromMs(startTime)
     local finish = Media.frameFromMs(endTime)
     if first and finish then return first, math.max(first + 1, finish) end
@@ -953,7 +1006,6 @@ function Context.sampleFade(line, text, offset)
 end
 
 function Context.line2fbf(data, util, ASS)
-    local Media = require("kite.PyBridge").Media
     local line = data.line
     local first, finish = Context.frameRange(line)
     assert(first and finish, "The line covers no loaded video frames.")
@@ -1230,7 +1282,7 @@ local function expandResets(text, baseStyle, exact, folded, options, present, ig
 end
 
 local function showError(message)
-    return require("kite.UI").message(message)
+    return UI.message(message)
 end
 
 local labels = {
@@ -1250,7 +1302,7 @@ local function chooseOptions(stats, context)
     local text=labels[language]
     local defaults={protect_existing=true,omit_zero=true,expand_resets=true,ignored_alignments="3"}
     for _,option in ipairs(tagOptions) do defaults[option.key]=option.default end
-    local store=require("kite.UI").Settings.open("kite.RheaSigns","2.1.0",{styleTags=defaults})
+    local store=UI.Settings.open("kite.RheaSigns","2.1.0",{styleTags=defaults})
     local state=store:values("styleTags")
     local columns,columnWidth=4,10
     local width=columns*columnWidth
@@ -1281,10 +1333,10 @@ local function chooseOptions(stats, context)
         if selected and ignored then
             store:update("styleTags",state)
             local ok,written,err=pcall(store.write,store)
-            if not ok or written==false then require("kite.UI").message(text.save .. "\n" .. tostring(ok and err or written)) end
+            if not ok or written==false then UI.message(text.save .. "\n" .. tostring(ok and err or written)) end
             return state,ignored
         end
-        require("kite.UI").message(selected and text.invalid or text.empty,{button=text.apply})
+        UI.message(selected and text.invalid or text.empty,{button=text.apply})
     end
 end
 

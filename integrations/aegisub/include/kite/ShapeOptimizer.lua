@@ -1,19 +1,20 @@
 local DependencyControl = require("l0.DependencyControl")
 local depctrl = DependencyControl({
     name = "kite.ShapeOptimizer",
-    version = "2.0.1",
+    version = "2.0.2",
     description = "Shared ASS drawing validation and vector-shape optimization",
     author = "Kiterow",
     url = "https://github.com/Kiterowx/Kite-Aegisub-Scripts",
     moduleName = "kite.ShapeOptimizer",
     feed = "https://raw.githubusercontent.com/Kiterowx/Kite-Aegisub-Scripts/main/DependencyControl.json",
     {
-        {"kite.Core", version = "2.0.0", feed= "https://raw.githubusercontent.com/Kiterowx/Kite-Aegisub-Scripts/main/DependencyControl.json"},
-        {"kite.AssContext", version = "2.0.1", feed= "https://raw.githubusercontent.com/Kiterowx/Kite-Aegisub-Scripts/main/DependencyControl.json"},
-        {"kite.UI", version = "2.0.1", feed= "https://raw.githubusercontent.com/Kiterowx/Kite-Aegisub-Scripts/main/DependencyControl.json"},
+        {"kite.Core", version = "2.1.0", feed= "https://raw.githubusercontent.com/Kiterowx/Kite-Aegisub-Scripts/main/DependencyControl.json"},
+        {"kite.AssContext", version = "2.1.0", feed= "https://raw.githubusercontent.com/Kiterowx/Kite-Aegisub-Scripts/main/DependencyControl.json"},
+        {"kite.UI", version = "2.0.5", feed= "https://raw.githubusercontent.com/Kiterowx/Kite-Aegisub-Scripts/main/DependencyControl.json"},
     },
 })
-depctrl:requireModules()
+local Core, AssContext, KiteUI = depctrl:requireModules()
+local LineOps, Color = Core.LineOps, AssContext.Color
 
 local AssDrawing = (function()
 local moduleVersion = "1.0.3"
@@ -28,15 +29,6 @@ local AssDrawing = {
     DEFAULT_MAX_CHARS = defaultMaxChars,
 }
 
-local function safeRequire(name)
-    local ok, value = pcall(require, name)
-    if ok then return value end
-    return nil
-end
-
-local LineOps = assert(safeRequire("kite.Core"), "kite.Core is required").LineOps
-
-local Core = require("kite.Core")
 local trim = Core.trim
 local safeFillScalarTags = {
     pbo = true,
@@ -266,18 +258,8 @@ return AssDrawing
 end)()
 
 local ShapeOptimizer = (function()
-local moduleVersion = "2.0.1"
+local moduleVersion = "2.0.2"
 local ShapeOptimizer = { VERSION = moduleVersion, version = moduleVersion }
-
-local function safeRequire(name)
-  local ok, value = pcall(require, name)
-  if ok then return value end
-  return nil
-end
-
-local Core = assert(safeRequire("kite.Core"), "kite.Core is required")
-local Color = assert(safeRequire("kite.AssContext"), "kite.AssContext is required").Color
-local LineOps = (safeRequire("kite.Core") or {}).LineOps
 
 
 if not LineOps then error("kite.Core 2.0.0 with LineOps is required", 0) end
@@ -498,7 +480,7 @@ local function settingsFor(context)
   local version = context.settings_version or "1.3.3"
   local key = namespace .. "\31" .. version
   if not settingsCache[key] then
-    settingsCache[key] = require("kite.UI").Settings.open(namespace, version, settingsDefaults, {})
+    settingsCache[key] = KiteUI.Settings.open(namespace, version, settingsDefaults, {})
   end
   return settingsCache[key]
 end
@@ -1163,7 +1145,6 @@ newCluster = function(item)
     r = 0,
     g = 0,
     b = 0,
-    first_index = item.index or 0,
     visual_key = item.visual_key,
     color = item.color,
     lab = item.lab
@@ -1178,15 +1159,14 @@ addToCluster = function(cluster, item)
   cluster.r = cluster.r + (item.rgb.r * w)
   cluster.g = cluster.g + (item.rgb.g * w)
   cluster.b = cluster.b + (item.rgb.b * w)
-  if item.index and item.index < cluster.first_index then
-    cluster.first_index = item.index
-  end
   cluster.color = rgbToAss(cluster.r / cluster.total, cluster.g / cluster.total, cluster.b / cluster.total)
   cluster.lab = colorToOklab(cluster.color)
 end
 local clusterAccepts
 clusterAccepts = function(cluster, item, threshold)
   if cluster.visual_key ~= item.visual_key then return false end
+  if cluster.color == item.color then return true end
+  if deltaLab(item.lab, cluster.lab) > threshold then return false end
   local weight = item.weight or 1
   local total = cluster.total + weight
   if total <= 0 then return false end
@@ -1205,39 +1185,22 @@ end
 local similarOptimize
 similarOptimize = function(items, opts)
   local clusters = { }
-  for index0 = 1, #items do
-    local item = items[index0]
-    local best, bestDelta = nil, 999
-    for index1 = 1, #clusters do
-      local cluster = clusters[index1]
-      local delta = deltaLab(item.lab, cluster.lab)
-      if cluster.visual_key == item.visual_key and delta < bestDelta and delta <= opts.threshold and clusterAccepts(cluster, item, opts.threshold) then
-        best, bestDelta = cluster, delta
-      end
-    end
-    if best then
-      addToCluster(best, item)
-    else
-      local cluster = newCluster(item)
-      addToCluster(cluster, item)
+  for _, item in ipairs(items) do
+    local cluster = clusters[#clusters]
+    if not cluster or not clusterAccepts(cluster, item, opts.threshold) then
+      cluster = newCluster(item)
       clusters[#clusters + 1] = cluster
     end
+    addToCluster(cluster, item)
   end
-  table.sort(clusters, function(a, b)
-    return a.first_index < b.first_index
-  end)
   local texts = { }
-  for index0 = 1, #clusters do
-    local cluster = clusters[index0]
-    table.sort(cluster.items, function(a, b)
-      return a.index < b.index
-    end)
+  for _, cluster in ipairs(clusters) do
     texts[#texts + 1] = mergedText(cluster.items, cluster.color)
   end
   return {
     mode = "Similar colors",
     texts = texts,
-    colors_after = #clusters,
+    colors_after = uniqueColorCount(clusters),
     details = translate("detail_threshold", opts.threshold)
   }
 end
@@ -1343,6 +1306,15 @@ gradientOptimize = function(items, opts)
   local score = detectGradient(items, opts)
   if not (score) then
     return nil, translate("no_gradient")
+  end
+  local vertical = score.axis == "Vertical"
+  local edge = -math.huge
+  for _, item in ipairs(score.sorted) do
+    local bounds = item.bounds
+    if (vertical and bounds.top or bounds.left) < edge then
+      return nil, translate("no_gradient")
+    end
+    edge = vertical and bounds.bottom or bounds.right
   end
   local targetBands = math.min(opts.max_bands, #items)
   if targetBands >= #items then

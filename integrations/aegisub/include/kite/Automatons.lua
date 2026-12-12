@@ -1,12 +1,12 @@
 local Bridge, Json = require("kite.PyBridge"), require("l0.dkjson")
 local M = {root="Hephaestus", catalog={
-    {id="autoblur",name="Blur",lua={"Core","UI","AssContext"}},
+    {id="autoblur",name="Blur"},
     {id="auto_muxing",name="Muxing"},
-    {id="warp",name="Warp",lua={"Core","AssContext","MotionEngine"}},
-    {id="automotion",name="Motion",lua={"MotionEngine","UI","AssContext","ShapeOptimizer"}},
-    {id="automask",name="Mask",lua={"UI","Core","ShapeOptimizer"}},
-    {id="png2ass",name="Drawing",lua={"UI","Core","ShapeOptimizer"}},
-    {id="chrono_audio",name="Audio",module="timing",tools={"ffmpeg","ffprobe"},lua={"Timing"}},
+    {id="warp",name="Warp"},
+    {id="automotion",name="Motion"},
+    {id="automask",name="Mask"},
+    {id="png2ass",name="Drawing"},
+    {id="chrono_audio",name="Audio",module="timing"},
 }}
 local function entry(id)
     for _, item in ipairs(M.catalog) do if item.id == id then return item end end
@@ -40,7 +40,7 @@ local function readJson(path)
     return ok and type(data)=="table" and data or nil
 end
 
-local devices = {auto=true,cpu=true,cuda=true,directml=true}
+local devices = {auto=true,cpu=true,cuda=true}
 local releases = "https://github.com/Kiterowx/Hephaestus/releases"
 
 local function pathValue(value)
@@ -53,10 +53,6 @@ function M.config()
         or Bridge.joinPath(os.getenv("LOCALAPPDATA") or Bridge.decodedPath("?user"), "Kiterow/Hephaestus")
     return {version=1, home=home, device=devices[stored.device] and stored.device or "auto",
         separator=pathValue(stored.separator), separator_models=pathValue(stored.separator_models)}
-end
-
-function M.scriptPresent()
-    return exists(Bridge.joinPath(Bridge.decodedPath("?user"),"automation/autoload/kite.Hephaestus.lua"))
 end
 
 function M.notice(message)
@@ -99,7 +95,7 @@ function M.tool(name)
 end
 
 local function selected(state, item)
-    if not state then return true end
+    if not state or type(state.modules) ~= "table" then return false end
     for _, name in ipairs(state.modules or {}) do
         if name == (item.module or item.name:lower()) then return true end
     end
@@ -112,34 +108,13 @@ function M.nativeBinary(id)
     return binaryAt(root)
 end
 
-function M.ready(id, capability)
-    local item = entry(id)
-    local root, state = installation(M.config().home)
-    if not binaryAt(root) then return false, M.missing(id) end
-    if not selected(state, item) then return false, M.missing(id, "This module is not installed.") end
-    if capability == "ffmpeg" then
-        local path, message = M.tool("ffmpeg")
-        return path ~= nil, message
-    end
-    return true
-end
-
-function M.guard(id, process, capability)
-    return function(subs, selection, active)
-        local ready, message = M.ready(id,capability)
-        if not ready then M.notice(message); return selection,active end
-        return process(subs,selection,active)
-    end
-end
-
 function M.register(id, entries)
     local item = entry(id)
     for _, action in ipairs(entries) do
         local suffix = action[1]
         if suffix==item.name or suffix=="AutoMask" or suffix=="PNG2ASS" then suffix="Open" end
         local path = M.root .. "/Automata/" .. item.name .. (suffix~="" and "/" .. suffix or "")
-        local process = action.backend == false and action[3] or M.guard(id,action[3],action.capability)
-        aegisub.register_macro(path,action[2],process,action[4])
+        aegisub.register_macro(path,action[2],action[3],action[4])
     end
 end
 
@@ -688,6 +663,15 @@ function M.open()
     if not ok and detail ~= "Cancelled." then M.notice(detail) end
 end
 
+function M.frameTime(index)
+    local lo,hi=aegisub.ms_from_frame(index),aegisub.ms_from_frame(index+1)
+    while lo<hi do
+        local mid=math.floor((lo+hi+1)/2)
+        if aegisub.frame_from_ms(mid)<=index then lo=mid else hi=mid-1 end
+    end
+    return math.max(0,lo)
+end
+
 function M.nativeCall(exe, arguments, input, frameRange)
     local request = input and (Json.encode(input) .. "\n")
     local release, serve
@@ -1048,29 +1032,17 @@ do
         return type(n)=="number" and n>=1 and n<=2147483647 and n%1==0
     end
 
+    local metadataFields={id=true,slot=true,part=true,original=true,count=true,state=true,total=true}
     local function metadata(extra)
-        if extra[key] then
-            Json = Json or require("l0.dkjson.vendor.dkjson")
-            local r=decode(extra[key])
-            check(type(r.id)=="string" and r.id~="" and positive(r.slot) and positive(r.part),"Invalid Warp ID or index.")
-            return r,key
-        end
-        for name,value in pairs(extra) do
-            local family=type(name)=="string" and name:match("^kite%.([a-z]+)%.v1$")
-            if family and type(value)=="string" then
-                Json = Json or require("l0.dkjson.vendor.dkjson")
-                local r,_,err=Json.decode(value)
-                if not err and type(r)=="table" and type(r.id)=="string" then
-                    if r.id:match("^"..family.."_%w+_%d+%.%d+%.%d+$") and positive(r.slot) and positive(r.part) then
-                        return r,name
-                    end
-                    if r.version==1 and r.id:match("^%d+%-%d+$") and
-                        (r.role=="source" or r.role=="glyph" or (r.role=="control" and type(r.source)=="table" and type(r.rows)=="number" and type(r.cols)=="number")) then
-                        return r,name
-                    end
-                end
-            end
-        end
+        if extra[key]==nil then return end
+        Json = Json or require("l0.dkjson.vendor.dkjson")
+        check(type(extra[key])=="string","Invalid Warp metadata.")
+        local r,ending,err=Json.decode(extra[key])
+        check(not err and type(r)=="table" and not extra[key]:sub(ending):find("%S")
+            and type(r.id)=="string" and r.id~=""
+            and positive(r.slot) and positive(r.part),"Invalid or unsupported Warp metadata.")
+        for field in pairs(r) do check(metadataFields[field],"Unsupported Warp metadata.") end
+        return r
     end
 
     local function selection(subs,sel,restoring)
@@ -1079,7 +1051,6 @@ do
             local l=subs[i]
             check(l.class=="dialogue","Select the sign's subtitle events.")
             local r=metadata(l.extra or {})
-            check(not (r and r.role),"This sign was made with the old mesh tool and is no longer supported. Rebuild it from its source line.")
             if r then
                 check(not modern or modern==r.id,"Open one Warp sign at a time.")
                 modern=r.id
@@ -1088,13 +1059,14 @@ do
                 raw[#raw+1]={index=i,line=l,indices={i}}
             end
         end
+        check(not restoring or modern,"Select a Warp sign to restore.")
         check(not modern or #raw==0,"Select the Warp sign on its own to edit it again.")
         local originals,state,total={},nil,nil
         if modern then
             for i=1,#subs do
                 local l=subs[i]
-                local r=metadata(l.extra or {})
-                if r and not r.role then
+                local ok,r=pcall(metadata,l.extra or {})
+                if ok and r then
                     if r.id==modern then
                         local entry=originals[r.slot] or {indices={}}
                         originals[r.slot]=entry
@@ -1104,7 +1076,6 @@ do
                             check(type(r.original)=="table" and type(r.original.text)=="string" and type(r.original.style)=="string"
                                 and type(r.original.start_time)=="number" and type(r.original.end_time)=="number"
                                 and (r.original.extra==nil or type(r.original.extra)=="table") and positive(r.count),"The original sign data is missing.")
-                            check(restoring or r.legacy==nil,"This sign was made with the old mesh tool and is no longer supported. Use Restore originals, then warp it again.")
                             entry.index,entry.line,entry.count=i,Ops.deepCopy(l),r.count
                             entry.original=r.original
                             for _,k in ipairs(fields) do entry.line[k]=r.original[k] end
@@ -1263,15 +1234,6 @@ do
         return selected
     end
 
-    local function frameTime(index)
-        local lo,hi=aegisub.ms_from_frame(index),aegisub.ms_from_frame(index+1)
-        while lo<hi do
-            local mid=math.floor((lo+hi+1)/2)
-            if aegisub.frame_from_ms(mid)<=index then lo=mid else hi=mid-1 end
-        end
-        return math.max(0,lo)
-    end
-
     local function assHeader(subs)
         local header,styles={"[Script Info]"},{"[V4+ Styles]","Format: Name, Fontname, Fontsize, PrimaryColour, SecondaryColour, OutlineColour, BackColour, Bold, Italic, Underline, StrikeOut, ScaleX, ScaleY, Spacing, Angle, BorderStyle, Outline, Shadow, Alignment, MarginL, MarginR, MarginV, Encoding"}
         for i=1,#subs do
@@ -1325,17 +1287,18 @@ do
         local motion={name=r.name,edges={},quads={}}
         local ref=track.samples[r.reference+1]
         local rect={{0,0},{res.x,0},{res.x,res.y},{0,res.y}}
-        local centers,starts,midpoints=true,r.model==nil,r.model==nil
+        local exact,centers,starts,midpoints=true,true,r.model==nil,r.model==nil
         for i,sample in ipairs(track.samples) do
             local frame=r.start_frame+i-1
             local a,b=aegisub.ms_from_frame(frame),aegisub.ms_from_frame(frame+1)
             local stamp=r.pts_ms[i]
             check(a and b and b>a and type(stamp)=="number" and (i==1 or stamp>r.pts_ms[i-1]),
                 "The track's frame times do not match the open video.")
+            exact=exact and math.abs(M.frameTime(frame)-stamp)<=1
             centers=centers and math.abs((a+b)/2-stamp)<=1
             starts=starts and math.abs(a-stamp)<=1
             midpoints=midpoints and a-1<=stamp and stamp<=b+1 and (i==1 or math.abs((r.pts_ms[i-1]+stamp)/2-a)<=1)
-            check(centers or starts or midpoints,
+            check(exact or centers or starts or midpoints,
                 "The track's frame times do not match the open video.")
             motion.edges[i],motion.edges[i+1]=a,b
             local q={}
@@ -1427,7 +1390,7 @@ do
             local props=aegisub.project_properties()
             index=props.video_position or aegisub.frame_from_ms(entries[1].line.start_time)
         end
-        request.preview={header=assHeader(subs),ms=index and frameTime(index) or entries[1].line.start_time}
+        request.preview={header=assHeader(subs),ms=index and M.frameTime(index) or entries[1].line.start_time}
         local function call(q) return M.nativeCall(binary,{"warp"},q) end
         if motion then request.interactive=false end
         local result=M.native().withFrame(request.interactive~=false and index or nil,function(frame)
@@ -1476,13 +1439,13 @@ do
     end
 
     M.warp = {
-        {"Open editor","Edit a layered sign on a 3D surface.",cornerPin,backend=false},
-        {"Restore originals","Restore the original subtitle events.",restore,isGroup,backend=false},
-        {"Corner Pin","Position the four corners of one or more text layers.",cornerPin,backend=false},
-        {"3D surfaces","Edit faces, surfaces and mesh scenes.",surfaces,backend=false},
-        {"Apply motion track","Animate a sign with a saved motion track.",animate,backend=false}
+        {"Open editor","Edit a layered sign on a 3D surface.",cornerPin},
+        {"Restore originals","Restore the original subtitle events.",restore,isGroup},
+        {"Corner Pin","Position the four corners of one or more text layers.",cornerPin},
+        {"3D surfaces","Edit faces, surfaces and mesh scenes.",surfaces},
+        {"Apply motion track","Animate a sign with a saved motion track.",animate}
     }
 end
 
-M.version = "2.2.0"
+M.version = "2.2.1"
 return M

@@ -12,4 +12,3 @@ gpui.workspace = true
 hephaestus-frame = { path = "../hephaestus-frame", features = ["gpui"] }
 serde = { version = "1", features = ["derive"] }
 serde_json.workspace = true
-tempfile = "3"

@@ -1,11 +1,12 @@
 use serde::Deserialize;
 use serde_json::json;
 use std::ffi::OsString;
-use std::fs::{self, File, OpenOptions};
+use std::fs::{File, OpenOptions};
 use std::io::{BufRead, BufReader, Read, Write};
 use std::path::Path;
 
 mod sample;
+mod track;
 mod view;
 
 #[derive(Clone, Copy, Deserialize)]
@@ -22,6 +23,9 @@ struct Curve {
     samples: Option<sample::Samples>,
     editor: Option<view::Input>,
     times_ms: Vec<i64>,
+    boundaries_ms: Option<Vec<i64>>,
+    #[serde(skip)]
+    minimum: f64,
     duration_ms: i64,
     max_blur: f64,
     gamma: f64,
@@ -84,30 +88,21 @@ fn continuous(values: &[f64], times: &[i64], output: &mut String) {
 
 fn discrete(values: &mut [f64], times: &[i64], min_run: usize, transition: i64) -> String {
     let mut first = 0;
-    let mut stable = None;
-    let mut longest = (0, values[0]);
     while first < values.len() {
         let value = values[first];
         let mut end = first + 1;
         while end < values.len() && values[end] == value {
             end += 1;
         }
-        let length = end - first;
-        if length > longest.0 {
-            longest = (length, value);
-        }
-        if length >= min_run {
-            if stable.is_none() {
-                values[..first].fill(value);
-            }
-            stable = Some(value);
-        } else if let Some(previous) = stable {
-            values[first..end].fill(previous);
+        if end - first < min_run
+            && first > 0
+            && end < values.len()
+            && values[first - 1] == values[end]
+        {
+            let level = values[end];
+            values[first..end].fill(level);
         }
         first = end;
-    }
-    if stable.is_none() {
-        values.fill(longest.1);
     }
     let mut output = format!("\\blur{}", format_value(values[0]));
     for index in 1..values.len() {
@@ -128,6 +123,11 @@ impl Curve {
         let n = self.variance.len();
         if n == 0
             || self.times_ms.len() != n
+            || self.boundaries_ms.as_ref().is_some_and(|times| {
+                times.len() != n
+                    || times.windows(2).any(|p| p[0] > p[1])
+                    || times.iter().any(|&t| i32::try_from(t).is_err())
+            })
             || self.smooth == 0
             || self.min_run == 0
             || !(1..=i32::MAX as i64).contains(&self.duration_ms)
@@ -174,13 +174,11 @@ impl Curve {
         if reference <= 0.0 {
             return Err("All sampled frames have zero variance.".into());
         }
-        let step = match self.mode {
-            Mode::Continuous => self.step.min(0.05),
-            Mode::Discrete => self.step,
-        };
+        let step = self.step;
         for value in &mut values {
-            let depth =
-                self.max_blur * (1.0 - (*value / reference).clamp(0.0, 1.0).powf(self.gamma));
+            let depth = self.max_blur
+                - (self.max_blur - self.minimum.min(self.max_blur))
+                    * (*value / reference).clamp(0.0, 1.0).powf(self.gamma);
             *value = if step > 0.0 {
                 ((depth / step + 0.5).floor() * step).clamp(0.0, self.max_blur)
             } else {
@@ -200,8 +198,8 @@ impl Curve {
             }
             Mode::Discrete => discrete(
                 &mut values,
-                &self.times_ms,
-                self.min_run,
+                self.boundaries_ms.as_deref().unwrap_or(&self.times_ms),
+                if step == 0. { 1 } else { self.min_run },
                 self.transition_ms,
             ),
         };
@@ -229,7 +227,9 @@ fn response(pipe: &mut File) -> Result<Vec<u8>, String> {
             .map(|v| v.to_string().into_bytes());
     }
     if let Some(samples) = curve.samples.take() {
-        curve.variance = samples.measure(pipe, curve.times_ms.len(), || false)?;
+        let measured = samples.measure(pipe, curve.times_ms.len(), || false)?;
+        curve.variance = measured.scores;
+        curve.minimum = measured.minimum;
     }
     Ok(json!({ "transform": curve.curve()?.0 })
         .to_string()
@@ -264,15 +264,15 @@ pub fn run(args: &[OsString]) -> Result<(), String> {
             if input_flag == "--request" && output_flag == "--output" =>
         {
             let input = Path::new(input);
-            let output = Path::new(output);
-            if output.exists() && fs::canonicalize(output).ok() == fs::canonicalize(input).ok() {
-                return Err("Choose a separate output file.".into());
-            }
+            let output = hephaestus_frame::Output::reserve(Path::new(output))?;
             let curve: Curve =
                 serde_json::from_reader(File::open(input).map_err(|e| e.to_string())?)
                     .map_err(|e| e.to_string())?;
-            fs::write(output, json!({ "transform": curve.curve()?.0 }).to_string())
-                .map_err(|e| e.to_string())
+            output.write(
+                json!({ "transform": curve.curve()?.0 })
+                    .to_string()
+                    .as_bytes(),
+            )
         }
         _ => Err("Usage: hephaestus blur --request INPUT --output OUTPUT".into()),
     }

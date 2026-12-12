@@ -1,6 +1,3 @@
-mod legacy;
-mod legacy_assets;
-mod providers;
 mod retired;
 mod download;
 pub mod host;
@@ -48,9 +45,37 @@ pub struct Asset {
 }
 
 pub use download::{pack_name, valid_url};
-pub use legacy::installed_modules;
 
-const MODULES: [&str; 7] = [
+pub fn installed_modules(home: &Path) -> BTreeSet<String> {
+    let state = load_object(&home.join("native.json")).unwrap_or_default();
+    serde_json::from_value(state["modules"].clone()).unwrap_or_default()
+}
+
+fn ordinary(home: &Path, path: &Path) -> Result<bool> {
+    use std::os::windows::fs::MetadataExt;
+    let Ok(relative) = path.strip_prefix(home) else {
+        return Ok(false);
+    };
+    let mut cursor = home.to_path_buf();
+    let mut components = relative.components();
+    loop {
+        let metadata = match fs::symlink_metadata(&cursor) {
+            Ok(metadata) => metadata,
+            Err(e) if e.kind() == io::ErrorKind::NotFound => return Ok(false),
+            Err(e) => return Err(e.into()),
+        };
+        if metadata.file_attributes() & 0x400 != 0 || (metadata.is_dir() && cursor.join(".git").try_exists()?) {
+            return Ok(false);
+        }
+        match components.next() {
+            Some(std::path::Component::Normal(part)) if metadata.is_dir() => cursor.push(part),
+            Some(_) => return Ok(false),
+            None => return Ok(true),
+        }
+    }
+}
+
+pub const MODULES: [&str; 7] = [
     "blur", "drawing", "mask", "motion", "muxing", "timing", "warp",
 ];
 
@@ -309,11 +334,39 @@ pub fn installed_program(home: &Path) -> Result<PathBuf> {
     let state = load_object(&home.join("native.json"))?;
     let id = release_id(&state).ok_or("Install Hephaestus before running Check.")?;
     let path = home.join("releases").join(id).join("bin/hephaestus.exe");
-    if !legacy_assets::ordinary(home, &path)? {
+    if !ordinary(home, &path)? {
         return Err("Invalid installed program location.".into());
     }
-    Archive::open(&path)?;
+    let archive = Archive::open(&path)?;
+    if !matches_selection(&state, &archive) {
+        return Err("The installation record does not match this release.".into());
+    }
     Ok(path)
+}
+
+pub fn check_profile(home: &Path, profile: &Path) -> Result<usize> {
+    let config = load_object(&profile.join("config/kite.Automatons.json"))?;
+    let configured = Path::new(config["home"].as_str().ok_or("Missing Aegisub installation settings.")?);
+    if configured.canonicalize()? != home.canonicalize()? {
+        return Err(format!("This profile uses {}.", configured.display()).into());
+    }
+    let state = load_object(&home.join("native.json"))?;
+    let files = previous_scripts(home, &state).ok_or("The installed file list could not be verified.")?;
+    for (name, hash) in &files {
+        let path = profile.join(name);
+        if !path.is_file() {
+            return Err(format!("Missing {}", path.display()).into());
+        }
+        if owned_script(name) {
+            if path.with_extension("moon").is_file() {
+                return Err(format!("Conflicting script: {}", path.with_extension("moon").display()).into());
+            }
+            if blake3::hash(&fs::read(&path)?).to_hex().as_str() != hash {
+                return Err(format!("Different from the installed version: {}", path.display()).into());
+            }
+        }
+    }
+    Ok(files.len())
 }
 
 pub fn atomic(path: &Path, bytes: &[u8]) -> Result<()> {
@@ -532,7 +585,8 @@ pub fn install_size(
     profile: &Path,
     modules: &BTreeSet<String>,
     vocals: &BTreeSet<String>,
-    host_mode: &str,
+    managed: bool,
+    device: &str,
 ) -> Result<InstallSize> {
     use std::{os::windows::ffi::OsStrExt, ptr::null_mut};
     use windows_sys::Win32::Storage::FileSystem::{GetVolumeInformationW, GetVolumePathNameW};
@@ -540,8 +594,7 @@ pub fn install_size(
     let exe = std::env::current_exe()?;
     let ar = Archive::open(&exe)?;
     supported(&ar.manifest)?;
-    let managed = host::resolve(host_mode, profile, home)?;
-    let gpu = cuda_available();
+    let gpu = device == "cuda" || device == "auto" && cuda_available();
     let state = load_object(&home.join("native.json"))?;
     let mut selected = with_vocals(modules, vocals);
     selected.extend(installed_modules(home));
@@ -610,21 +663,30 @@ pub fn install_size(
     })
 }
 
+fn matches_selection(state: &serde_json::Value, archive: &Archive) -> bool {
+    let Ok(modules) = serde_json::from_value::<BTreeSet<String>>(state["modules"].clone()) else {
+        return false;
+    };
+    if modules.is_empty() || !modules.iter().all(|m| MODULES.contains(&m.as_str())) {
+        return false;
+    }
+    let selection = variant_id(
+        &archive.stamp,
+        &recorded_selection(state, &modules),
+        state["managed_host"].as_bool().unwrap_or(false),
+        state["cuda"].as_bool().unwrap_or(false),
+    );
+    state["version"].as_str() == Some(archive.manifest.version.as_str())
+        && selection.is_ok_and(|id| state["selection"].as_str().or_else(|| release_id(state)) == Some(id.as_str()))
+}
+
 fn previous_scripts(home: &Path, state: &serde_json::Value) -> Option<BTreeMap<String, String>> {
     let release = home.join("releases").join(release_id(state)?);
     let archive = Archive::open(&release.join("bin/hephaestus.exe")).ok()?;
-    let modules: BTreeSet<String> = serde_json::from_value(state["modules"].clone()).ok()?;
-    if state["selection"].as_str().unwrap_or(release_id(state)?)
-        != variant_id(
-            &archive.stamp,
-            &recorded_selection(state, &modules),
-            state["managed_host"].as_bool().unwrap_or(false),
-            state["cuda"].as_bool().unwrap_or(false),
-        )
-        .ok()?
-    {
+    if !matches_selection(state, &archive) {
         return None;
     }
+    let modules: BTreeSet<String> = serde_json::from_value(state["modules"].clone()).ok()?;
     Some(
         archive
             .manifest
@@ -634,9 +696,49 @@ fn previous_scripts(home: &Path, state: &serde_json::Value) -> Option<BTreeMap<S
                 f.path.starts_with("automation/")
                     && (f.modules.is_empty() || f.modules.iter().any(|m| modules.contains(m)))
             })
-            .map(|f| (f.path.to_ascii_lowercase(), f.hash))
+            .map(|f| (f.path, f.hash))
             .collect(),
     )
+}
+
+fn owned_script(name: &str) -> bool {
+    name == "automation/autoload/kite.Hephaestus.lua" || name.starts_with("automation/include/kite/")
+}
+
+fn replaceable_script(baseline: &BTreeMap<String, String>, name: &str, bytes: &[u8]) -> Result<bool> {
+    if baseline.get(name).is_some_and(|hash| blake3::hash(bytes).to_hex().as_str() == hash) {
+        return Ok(true);
+    }
+    if !owned_script(name) {
+        return Ok(false);
+    }
+    let digest = hex::encode(ring::digest::digest(&ring::digest::SHA256, bytes));
+    if include_str!("kite-scripts.sha256")
+        .lines()
+        .any(|line| line.split_once('\t') == Some((name, digest.as_str())))
+    {
+        return Ok(true);
+    }
+    Err(format!("A different copy of {name} is in the Aegisub profile. Move it to a backup folder and run the installer again.").into())
+}
+
+fn check_scripts(home: &Path, profile: &Path, previous: &serde_json::Value, files: &[&Asset]) -> Result<BTreeMap<String, String>> {
+    let config = load_object(&target(home, profile, "config/kite.Automatons.json")?)?;
+    let baseline = config["home"].as_str().map(Path::new)
+        .filter(|other| other.is_absolute() && *other != home)
+        .and_then(|other| previous_scripts(other, &load_object(&other.join("native.json")).ok()?))
+        .or_else(|| previous_scripts(home, previous))
+        .unwrap_or_default();
+    for asset in files.iter().filter(|f| owned_script(&f.path)) {
+        let path = target(home, profile, &asset.path)?;
+        if path.with_extension("moon").is_file() {
+            return Err(format!("Conflicting script: {}", path.with_extension("moon").display()).into());
+        }
+        if path.is_file() && !verify(&path, asset)? {
+            replaceable_script(&baseline, &asset.path, &fs::read(&path)?)?;
+        }
+    }
+    Ok(baseline)
 }
 
 fn deploy(
@@ -645,60 +747,35 @@ fn deploy(
     version: &Path,
     files: &[&Asset],
     device: &str,
-    previous: &serde_json::Value,
+    baseline: &BTreeMap<String, String>,
     state: &[u8],
 ) -> Result<()> {
     let mut actions = Vec::new();
     for asset in files.iter().filter(|f| f.path.starts_with("automation/")) {
         let dest = profile.join(&asset.path);
         if !verify(&dest, asset)? {
-            actions.push((asset.path.clone(), Some(fs::read(version.join(&asset.path))?)));
+            actions.push((asset.path.clone(), fs::read(version.join(&asset.path))?));
         }
     }
     let name = "config/kite.Automatons.json";
     let path = profile.join(name);
-    let mut config = if path.is_file() {
-        load_object(&path)?
-    } else {
-        let previous = load_object(&profile.join("config/kite.Olympus.json"))?;
-        let mut settings = serde_json::json!({});
-        for field in ["device", "separator", "separator_models"] {
-            if let Some(value) = previous[field].as_str() {
-                if (field == "device" && matches!(value, "auto" | "cpu" | "cuda" | "directml"))
-                    || (field != "device" && Path::new(value).is_dir())
-                {
-                    settings[field] = value.into();
-                }
-            }
-        }
-        settings
-    };
-    let profile_home = config["home"].as_str().map(PathBuf::from);
-    for module in ["Frame.lua", "Native.lua", "Warp.lua", "Automatons.muxing.py"] {
-        let name = format!("automation/include/kite/{module}");
-        if profile.join(&name).is_file() && !files.iter().any(|f| f.path == name)
-            && legacy_assets::ordinary(profile, &profile.join(&name))?
-        {
-            actions.push((name, None));
-        }
-    }
-    if let Some(settings) = config.as_object_mut() {
-        settings.remove("python");
-        settings.remove("source");
-    }
+    let mut config = load_object(&path)?;
     config["version"] = 1.into();
     config["home"] = serde_json::to_value(home)?;
-    if device != "auto" || config["device"].is_null() {
+    if device != "installed" {
         config["device"] = device.into();
+    } else if config["device"] == "directml" {
+        config["device"] = "cpu".into();
+    } else if !matches!(config["device"].as_str(), Some("auto" | "cpu" | "cuda")) {
+        config["device"] = "auto".into();
     }
-    actions.push((name.into(), Some(serde_json::to_vec_pretty(&config)?)));
-    actions.push(("native.json".into(), Some(state.to_owned())));
+    actions.push((name.into(), serde_json::to_vec_pretty(&config)?));
+    actions.push(("native.json".into(), state.to_owned()));
     let stage = tempfile::Builder::new()
         .prefix(".activate-")
         .tempdir_in(home)?;
     let mut changed = Vec::new();
     let mut entries = Vec::new();
-    let mut baseline = None;
     for (name, bytes) in actions {
         let dest = target(home, profile, &name)?;
         let old = match fs::read(&dest) {
@@ -706,28 +783,12 @@ fn deploy(
             Err(e) if e.kind() == io::ErrorKind::NotFound => None,
             Err(e) => return Err(e.into()),
         };
-        if old == bytes {
+        if old.as_ref() == Some(&bytes) {
             continue;
         }
         if let Some(original) = &old {
-            if name.starts_with("automation/") {
-                let previous_files = baseline.get_or_insert_with(|| {
-                    profile_home.as_deref()
-                        .filter(|other| other.is_absolute() && *other != home)
-                        .and_then(|other| previous_scripts(other, &load_object(&other.join("native.json")).ok()?))
-                        .or_else(|| previous_scripts(home, previous))
-                        .unwrap_or_default()
-                });
-                let installed = previous_files
-                    .get(&name.to_ascii_lowercase())
-                    .is_some_and(|hash| blake3::hash(original).to_hex().as_str() == hash);
-                if !installed && !legacy_assets::published_script(&name, original) {
-                    if bytes.is_some() && (name == "automation/autoload/kite.Hephaestus.lua"
-                        || name.starts_with("automation/include/kite/")) {
-                        return Err(format!("A different copy of {name} is in the Aegisub profile. Move it to a backup folder and run the installer again.").into());
-                    }
-                    continue;
-                }
+            if name.starts_with("automation/") && !replaceable_script(baseline, &name, original)? {
+                continue;
             }
             let mut backup = File::create(stage.path().join(entries.len().to_string()))?;
             backup.write_all(original)?;
@@ -751,11 +812,7 @@ fn deploy(
     )?;
     fs::rename(stage.path(), home.join("native.pending"))?;
     for (dest, bytes) in changed {
-        let result = match bytes {
-            Some(bytes) => atomic(&dest, &bytes),
-            None => fs::remove_file(&dest).map_err(Into::into),
-        };
-        if let Err(write_error) = result {
+        if let Err(write_error) = atomic(&dest, &bytes) {
             if let Err(rollback_error) = recover(home, profile) {
                 return Err(format!(
                     "Could not write {}: {write_error}. Rollback failed: {rollback_error}",
@@ -811,7 +868,7 @@ fn verify_startup(version: &Path) -> Result<()> {
 
 fn can_link(cache: &Path, stage: &Path) -> Result<bool> {
     let probe = NamedTempFile::new_in(cache)?;
-    let link = stage.join("link-test");
+    let link = stage.join(".hardlink");
     match fs::hard_link(probe.path(), &link) {
         Ok(()) => {
             fs::remove_file(link)?;
@@ -865,13 +922,13 @@ impl InstallWork {
             Err(e) => return Err(e.into()),
             Ok(_) => {}
         }
-        if !legacy_assets::ordinary(&dir, &dir)? || !dir.is_dir() {
+        if !ordinary(&dir, &dir)? || !dir.is_dir() {
             return Err("The installation work directory has been replaced.".into());
         }
         let owner = dir.join(format!("owner-{key}"));
-        if legacy_assets::ordinary(&dir, &owner)? && owner.is_file() && owner.metadata()?.len() == 0 {
+        if ordinary(&dir, &owner)? && owner.is_file() && owner.metadata()?.len() == 0 {
             let files = dir.join("files");
-            if legacy_assets::ordinary(&dir, &files)? {
+            if ordinary(&dir, &files)? {
                 fs::remove_dir_all(files)?;
             }
             fs::remove_file(owner)?;
@@ -910,14 +967,14 @@ fn install(args: &[OsString], progress: &InstallProgress) -> Result<()> {
     }
     let (mut home, mut profile, mut modules) = (None, None, None);
     let mut vocals = None;
-    let (mut host_mode, mut device) = ("auto", "auto");
+    let (mut host_mode, mut device) = ("auto", None);
     let mut it = args.iter();
     while let Some(flag) = it.next() {
         let val = it.next().ok_or(USAGE)?;
         match flag.to_str() {
             Some("--vocals") if vocals.is_none() => vocals = Some(val.to_str().ok_or(USAGE)?),
             Some("--host") => host_mode = val.to_str().ok_or(USAGE)?,
-            Some("--device") => device = val.to_str().ok_or(USAGE)?,
+            Some("--device") => device = Some(val.to_str().ok_or(USAGE)?),
             Some("--home") if home.is_none() => home = Some(PathBuf::from(val)),
             Some("--aegisub") if profile.is_none() => profile = Some(PathBuf::from(val)),
             Some("--modules") if modules.is_none() => {
@@ -938,6 +995,7 @@ fn install(args: &[OsString], progress: &InstallProgress) -> Result<()> {
     if home.parent().is_none() || profile.parent().is_none() {
         return Err(USAGE.into());
     }
+    let managed = host::resolve(host_mode, &profile, &home)?;
     let exe = std::env::current_exe()?;
     let mut ar = Archive::open(&exe)?;
     supported(&ar.manifest)?;
@@ -955,7 +1013,6 @@ fn install(args: &[OsString], progress: &InstallProgress) -> Result<()> {
     InstallWork::recover(&releases, &key)?;
     InstallWork::recover(&cache, &key)?;
     recover(&home, &profile)?;
-    let previous = legacy::Previous::open(&home)?;
     let old = load_object(&home.join("native.json"))?;
     let mut selected: BTreeSet<String> = serde_json::from_value(
         old.get("modules")
@@ -981,16 +1038,13 @@ fn install(args: &[OsString], progress: &InstallProgress) -> Result<()> {
     } else {
         selected.extend(modules.split(',').map(String::from));
     }
-    if let Some(previous) = &previous {
-        previous.modules(&mut selected);
-    }
     if !profiles.is_empty() && !selected.contains("timing") {
         return Err("Vocal separation requires the Timing tool.".into());
     }
     if selected.is_empty() || selected.iter().any(|s| !MODULES.contains(&s.as_str())) {
         return Err(USAGE.into());
     }
-    let managed = host::resolve(host_mode, &profile, &home)?;
+    let device = device.unwrap_or(if old["cuda"].is_boolean() { "installed" } else { "auto" });
     let gpu = match device {
         "cpu" => false,
         "installed" => old["cuda"]
@@ -1007,6 +1061,7 @@ fn install(args: &[OsString], progress: &InstallProgress) -> Result<()> {
         .iter()
         .filter(|f| included(f, &choices, managed, gpu))
         .collect::<Vec<_>>();
+    let baseline = check_scripts(&home, &profile, &old, &files)?;
     let selection = variant_id(&ar.stamp, &choices, managed, gpu)?;
     let mut release = selection.clone();
     fs::create_dir_all(&releases)?;
@@ -1145,21 +1200,12 @@ fn install(args: &[OsString], progress: &InstallProgress) -> Result<()> {
         &profile,
         &version,
         &files,
-        if device == "installed" {
-            "auto"
-        } else {
-            device
-        },
-        &old,
+        device,
+        &baseline,
         &serde_json::to_vec_pretty(&active)?,
     )?;
-    if let Some(previous) = previous {
-        previous.retire(&home, &version, &profile, &selected).map_err(|e| {
-            format!("The new version is installed. Close programs using the previous version and run the installer again to finish the migration. {e}")
-        })?;
-    }
     progress.report("Removing verified files from previous installations".into(), 0, 0);
-    retired::collect(&home, &version, &old).map_err(|e| {
+    retired::collect(&home, &version, &old, &files).map_err(|e| {
         format!("The new version is installed. Run the installer again to finish removing the previous release. {e}")
     })?;
     if active.get("retired").is_some() {
@@ -1176,16 +1222,17 @@ fn install(args: &[OsString], progress: &InstallProgress) -> Result<()> {
 }
 
 pub fn default_home(profile: &Path) -> Result<PathBuf> {
-    if let Some(home) = legacy::configured_home(profile) {
+    if let Ok(config) = load_object(&profile.join("config/kite.Automatons.json"))
+        && let Some(home) = config["home"].as_str().map(PathBuf::from)
+        && home.is_absolute() && home.parent().is_some()
+        && let Ok(state) = load_object(&home.join("native.json"))
+        && let Some(id) = release_id(&state)
+        && home.join("releases").join(id).join("bin/hephaestus.exe").is_file()
+    {
         return Ok(home);
     }
-    let parent = PathBuf::from(std::env::var_os("LOCALAPPDATA").ok_or("Local application data is unavailable.")?).join("Kiterow");
-    let home = parent.join("Hephaestus");
-    let previous = parent.join("Fansub Automatons");
-    if !legacy::installed(&home) && legacy::installed(&previous) {
-        return Ok(previous);
-    }
-    Ok(home)
+    Ok(PathBuf::from(std::env::var_os("LOCALAPPDATA").ok_or("Local application data is unavailable.")?)
+        .join("Kiterow").join("Hephaestus"))
 }
 
 #[derive(Default)]

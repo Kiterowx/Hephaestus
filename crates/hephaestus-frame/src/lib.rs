@@ -1,3 +1,4 @@
+pub mod geometry;
 #[cfg(feature = "gpui")]
 mod image;
 #[cfg(feature = "gpui")]
@@ -6,6 +7,55 @@ pub mod number;
 pub use image::image_from_bgra;
 
 use serde::Deserialize;
+use std::fs::{File, OpenOptions};
+use std::io::{BufWriter, Write};
+use std::path::{Path, PathBuf};
+
+pub struct Output {
+    file: Option<File>,
+    path: PathBuf,
+}
+
+impl Output {
+    pub fn reserve(path: &Path) -> Result<Self, String> {
+        let mut options = OpenOptions::new();
+        options.write(true).create_new(true);
+        #[cfg(windows)]
+        std::os::windows::fs::OpenOptionsExt::share_mode(&mut options, 0);
+        let file = options
+            .open(path)
+            .map_err(|e| format!("Cannot create {}: {e}", path.display()))?;
+        Ok(Self {
+            file: Some(file),
+            path: path.to_owned(),
+        })
+    }
+
+    pub fn write(self, bytes: &[u8]) -> Result<(), String> {
+        self.write_with(|out| out.write_all(bytes).map_err(|e| e.to_string()))
+    }
+
+    pub fn write_with(
+        mut self,
+        write: impl FnOnce(&mut BufWriter<&mut File>) -> Result<(), String>,
+    ) -> Result<(), String> {
+        let mut out = BufWriter::new(self.file.as_mut().unwrap());
+        write(&mut out)?;
+        out.flush().map_err(|e| e.to_string())?;
+        drop(out);
+        self.file.take();
+        Ok(())
+    }
+}
+
+impl Drop for Output {
+    fn drop(&mut self) {
+        if let Some(file) = self.file.take() {
+            drop(file);
+            let _ = std::fs::remove_file(&self.path);
+        }
+    }
+}
 
 #[derive(Deserialize)]
 pub struct SharedFrame {

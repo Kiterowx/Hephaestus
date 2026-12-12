@@ -1,4 +1,4 @@
-# Hephaestus 2.2.0
+# Hephaestus 2.2.1
 
 ![Hephaestus](assets/hephaestus.svg)
 
@@ -16,67 +16,87 @@ Hephaestus adds seven tools for typesetting, timing and muxing to Aegisub on Win
 
 ## Install
 
-1. On Windows 10 or 11 x64, download `hephaestus.exe` from the [Windows release](https://github.com/Kiterowx/Hephaestus/releases/latest) and close Aegisub.
-2. Run the installer and choose **Install all**, or select individual tools. For Audio, select **Fast** or **Quality** to include vocal separation. **Install all** includes both profiles.
-3. Choose **Open Aegisub**. The tools appear under **Automation → Hephaestus → Automata**.
+Hephaestus requires 64-bit Windows 10 (version 1803 or later) or Windows 11. The interface requires Direct3D 11 with feature level 10.1 or higher and structured buffer support, even in CPU mode. The installer uses the Windows copy of `curl.exe` for downloads.
 
-The installer shows the estimated download, the space needed to install the selected components and the free space on the destination drive.
+1. Close Aegisub and run [hephaestus.exe](https://github.com/Kiterowx/Hephaestus/releases/latest) from the Windows account you use for subtitling.
+2. Choose **Download Aegisub** for the bundled editor or **Use existing copy** for a 64-bit build with LuaJIT, Lua 5.2 compatibility, MoonScript and access to video frame pixels.
+3. Select the tools you need. For vocal separation, add **Fast** or **Quality** under **Vocal separation**.
+4. Check the download size and free space, then click **Install selected**. To install every tool and both vocal profiles, click **Install all**.
+5. When installation finishes, choose **Open Aegisub**. The tools appear under **Automation → Hephaestus → Automata**.
 
-The installer uses the copies of `curl.exe` and `tar.exe` supplied with Windows. Automatic detection uses a compatible 64-bit Aegisub build with LuaJIT and video frame access. For a portable Aegisub, select the folder containing `aegisub.exe` and `config.json`, then choose **Use existing copy**. **Download Aegisub** switches to the standard profile. To open a portable copy from the command line, use `hephaestus.exe open-aegisub --aegisub <profile-folder>`. If the bundled editor reports a startup error in a deeply nested folder, choose a shorter installation path.
+The default installation folder is `%LOCALAPPDATA%\Kiterow\Hephaestus`. Use short, local paths without symbolic links or junctions. The installer adds the macro to `automation/autoload` and its modules to `automation/include` in the selected Aegisub profile. The [Kite scripts](https://github.com/Kiterowx/Kite-Aegisub-Scripts) use the same modules. Keep one copy of each module in that profile.
 
-Run the installer from the Windows account that uses Aegisub. Choose local folders without symbolic links or junctions. The default installation folder is `%LOCALAPPDATA%\Kiterow\Hephaestus`. The installer places the macro in `automation/autoload` and its Lua modules in `automation/include` under the selected Aegisub profile. The macro reads the installation location from `config/kite.Automatons.json`, launches the active executable and exchanges requests over a local Windows named pipe. Editors that need Aegisub video frames use shared memory.
+### Portable Aegisub
 
-To update, run the new executable, select the same Aegisub profile and installation folder, and choose **Update installed**. With all tools and both vocal profiles installed, choose **Update all**. The installer checks files by content and downloads missing or changed components. To resume a cancelled or interrupted download, run the same executable again and select the same installation folder. If the server does not accept a partial download, the installer restarts that file.
+Use the same installer. Click **Choose Aegisub profile** and select the folder containing `aegisub.exe` and `config.json`. Choose **Use existing copy**, then **Choose installation folder** to place Hephaestus alongside the editor. **Download Aegisub** switches back to the standard profile.
 
-Shortcuts and favorites stay in your Aegisub profile. If a shortcut points to a renamed command, reassign it in Aegisub's hotkey settings.
-
-Choose **Automation → Hephaestus → Manage** to open the same window from Aegisub. **Install** adds or updates tools. **Check** runs diagnostics on the installed version and checks the automation files. For command-line diagnostics, run `doctor --home <installation-folder>` with the active executable under `releases/<release>/bin`, where `<release>` is the value in `native.json`. **Settings** selects the compute device, vocal models and the vocal separation runtime.
-
-To switch from Fansub Automatons, select the existing installation folder and profile, even if the installed version is 2.5.1. After activation, the installer removes recognized files from previous installations. It preserves modified files and projects. If an older installation is in use, close it and run the installer again. Rescan the autoload directory in Aegisub after updating.
-
-Warp opens current saved meshes. For older mesh projects, restore the source events in the original editor before upgrading.
-
-This PowerShell command installs Drawing on its own.
+For example, this PowerShell command installs Blur for a portable copy of Aegisub.
 
 ```powershell
-.\hephaestus.exe install --modules drawing 2>&1 | Out-Host
+.\hephaestus.exe install --host existing --aegisub "D:\Fansub\Aegisub" --home "D:\Fansub\Hephaestus" --modules blur --device cpu
 ```
 
-Use `install --modules timing` for speech detection, waveforms and keyframes. Add `--vocals fast`, `--vocals quality` or `--vocals fast,quality` to install vocal separation. Use `--home` to choose the installation folder and `--aegisub` to specify a portable Aegisub profile.
+The profile stores the absolute installation path in `config/kite.Automatons.json`. If the drive letter or folder changes, run the installer again with both new paths. Open **Check → Check installed** to verify the link. If you selected external vocal models, check their paths in **Settings**.
+
+### Updates and diagnostics
+
+Close Aegisub, run the new installer and select the same profile and installation folder. Keep your current selection and choose **Update installed**. If you already have all seven tools and both vocal profiles, the button reads **Update all**. The installer downloads missing or changed files. To resume an interrupted download, rerun the installer with the same destination.
+
+In Aegisub, **Automation → Hephaestus → Manage** opens the installer. **Check installed** checks the selected profile and installed tools. **Settings** lets you choose the compute device, vocal models and separation runtime.
+
+From PowerShell, use `install --modules timing` for Audio and add `--vocals fast`, `--vocals quality` or `--vocals fast,quality` for vocal separation. Use `--device cpu` to skip CUDA downloads. To start a portable editor, run `.\hephaestus.exe open-aegisub --aegisub "D:\Fansub\Aegisub"`.
+
+For diagnostics, run `doctor --home <installation-folder> --aegisub <profile-folder>` with the active executable in `releases/<release>/bin`. Look up `release` in `native.json`. Omitting `--aegisub` skips the profile check. Commands that write JSON reports with `--output` require a new file path.
 
 ## Use
 
-Select the subtitle lines you want to edit. Open the video for frame-based tools, then apply your changes in the tool window. **Edit → Undo** restores the previous subtitle events.
-
-In Mask, choose **Magnetic lasso** and click along an edge to place anchors. Press Enter to finish the selection. Choose **Correct edge** to redraw part of an existing boundary. In Warp, select **Texture** and Alt-click a glyph to edit it individually. Drag a numeric slider to adjust its value or click its number to enter an exact value.
-
-In Mask, **Surface detection** enables ink removal and background reconstruction. Use **Find inside clip** to restrict detection to the current line's clip, or **Use whole clip** to restore its full area.
-
-In Warp, **Texture** scales the content around a movable pivot without moving the mesh. Unlock **Aspect** to scale each axis separately. **Deform clips** links the clips to the surface across layers. New clips from ASS stay fixed by default.
-
-In Motion, drag the handles or choose **Pick four corners** and click around the sign. Right-click to undo the last point. **Motion → Project history** lists saved tracks. Reapply a track at its original frames or align it to the start of the selection. **Delete and restore** asks for confirmation before deleting the track and restoring the original lines. In Blur, **Sample X (ASS)** and **Sample Y (ASS)** use the subtitle resolution.
-
-Muxing reads the current subtitle events, including unsaved edits. Save changes to embedded fonts or graphics before muxing. To use only the chapters from another MKV, add the file, clear its track checkboxes and select it under **Chapters**. **Muxing → Open** and **Tagged release** open the same editor. For a tagged release, select one video track, one audio track and one ASS subtitle track. HP prepares a copy of the ASS, removes unused styles, comments and actor names, and writes the title and credit. It adds the group, title and CRC32 to the MKV filename and shows the SHA-256 after muxing. A successful tagged mux saves the group for next time. Both modes use the bundled MKVToolNix tools.
+Select the subtitle lines you want to edit and open the video for tools that use frames. Apply changes in the tool window. **Edit → Undo** restores the previous subtitle events.
 
 ### Drawing
 
-Open **Automation → Hephaestus → Automata → Drawing**. For a multicolor raster image, select **Compact palette (lossy)** and choose **Light**, **Medium** or **Strong**. Drawing derives the palette from the image. Drawing combines contours with the same color and opacity in one ASS event. A smaller palette can change shading or soften translucent edges. Compare the preview with the original and choose a lighter reduction if details disappear. Compact does not change SVG paths.
+For multicolor images, choose **Compact palette (lossy)** and select **Light**, **Medium** or **Strong**. Drawing derives the palette from the image and groups contours with the same color and opacity into one ASS event. If the preview loses shading or edge detail, try a lighter reduction. Compact leaves SVG paths unchanged.
+
+### Mask
+
+Choose **Magnetic lasso** and click along an edge to place anchors. Press Enter to finish. Use **Correct edge** to redraw part of the boundary.
+
+**Surface detection** enables ink removal and background reconstruction. Choose **Find inside clip** to limit detection to the current line's clip or **Use whole clip** to restore the entire area. If a line belongs to Motion or Warp, **Repair patch** keeps the linked line and inserts the patch after it.
+
+### Motion
+
+Drag the handles or choose **Pick four corners** and click around the sign. Right-click to undo the last point.
+
+In **Motion → Project history**, reapply a track at its original frames or align it to the start of the selection. The list includes tracks saved for the current ASS file and tracks linked to its lines. **Delete and restore** removes the track and restores the original lines after confirmation. To remove tracking from a selection, include every fragment of each original line. Keep the ASS file and its AutoMotion Library folder together when moving a project.
+
+### Warp
+
+Select **Texture** and Alt-click a glyph to edit it individually. Scale around the pivot without moving the mesh, or unlock **Aspect** to adjust each axis separately. Click a slider's number to enter an exact value. New ASS clips stay fixed by default. Enable **Deform clips** to make them follow the surface across layers.
+
+### Blur
+
+Click a textured part of the sign and choose **Measure**. **Sample X (ASS)** and **Sample Y (ASS)** use subtitle coordinates. **Radius** uses video pixels. The default **Continuous** mode measures each frame with a radius of 60 pixels. Preview the curve and choose **Apply** to vary ASS `\blur` over time. The blur spreads equally in all directions.
+
+The sample follows `\move` unless a vector clip sets the starting point. Use **Import track** or **Paste track** to follow a Motion JSON track or After Effects keyframes. For After Effects, use Position with optional Scale and Rotation, or supply all four Corner Pin points.
 
 ### Audio
 
-- **Audio → Timing** previews timing changes and opens the review automatically. Apply the changes, go back to adjust the settings or cancel. **Manual correction** opens the timeline.
-- **Audio → Tools** exports waveforms, signals, vocals and keyframe logs. You can keep editing in Aegisub while HP generates the files. This window never modifies subtitle lines.
-- **Audio → Detect loud lines** analyzes the selection or all dialogue. Review the proposed changes to the `[SCREAM]` marker in Effect. Applying them leaves the times and text unchanged.
+- **Timing** opens a review of the proposed changes. Apply them, adjust the settings or choose **Manual correction** to open the timeline.
+- **Tools** exports waveforms, signals, vocals and keyframe logs while you edit in Aegisub.
+- **Detect loud lines** checks the selection or all dialogue. Review the proposed `[SCREAM]` markers in Effect. Applying them leaves text and times unchanged. Run detection again after retiming lines or adding dialogue.
 
-Aegisub waits while Timing or Detect loud lines is open. HP checks the affected lines and the project before applying changes. If the check fails, reopen the tool to use the current lines. Markers reflect the intervals analyzed. Run detection again if you retime marked lines or add dialogue.
+Aegisub waits while Timing or Detect loud lines is open. If the project or affected lines have changed, reopen the tool.
 
-**Lazy** uses a waveform. **Busy** uses voice and energy signals. Generate them from the selected audio track or import existing files. For Full Timing and Post-Timing, use the keyframes loaded in Aegisub, detect scene cuts or import a v1 log. Raw Timing uses voice boundaries only.
+**Lazy** uses a waveform. **Busy** uses voice and energy signals. Generate these from the selected audio track or import existing files. **Raw Timing** uses voice boundaries. **Full Timing** and **Post-Timing** can use keyframes from Aegisub, detected scene cuts or an imported v1 log. Both apply the same minimum duration regardless of line length. Character count affects the reading speed warning. Empty dialogue lines qualify if their duration is positive.
 
-Empty dialogue lines with a positive duration are eligible. Full Timing and Post-Timing use the same minimum duration for short and long lines. The character count controls the reading speed warning.
+For scene cuts, choose the video track open in Aegisub. FFmpeg uses the default video track or the first one if none is marked. It skips cover art. CLI requests can set the zero-based `video_stream` index. Decoding falls back to CPU if CUDA is unavailable. Open the exported v1 log from Aegisub's Video menu.
 
-FFmpeg decodes the default video track, excluding cover art. If none is marked as default, Hephaestus uses the first video track. Select the track open in Aegisub. CLI requests can set the zero-based `video_stream` index. The Rust detector writes scene cuts in Aegisub keyframe format v1. CUDA decoding falls back to CPU when unavailable. To display exported cuts in Aegisub, open the log from the Video menu.
+**Fast** uses MDX-Net with ONNX Runtime. **Quality** uses BS-RoFormer with Python and PyTorch. The installer downloads the [vocal models](assets/vocal-models.txt) from their publishers and checks their hashes. Quality caches compiled routines in `%LOCALAPPDATA%\Kiterow\Hephaestus\cache\numba`, including with a portable editor. You can delete this folder while Hephaestus is closed. The next run rebuilds it. Silero VAD generates speech signals on the CPU.
 
-Fast vocal separation uses MDX-Net with Rust and ONNX Runtime. Quality uses BS-RoFormer with Python and PyTorch. It reuses compiled audio routines in `%LOCALAPPDATA%\Kiterow\Hephaestus\cache\numba`. You can delete this folder when HP is closed. The next run rebuilds it. Audio includes Silero VAD for generating speech signals on the CPU. Mask supports CUDA and DirectML. Use `install --device cpu` for a CPU installation. The installer downloads the selected models from their publishers and checks their hashes.
+### Muxing
+
+**Open** and **Tagged release** use the bundled MKVToolNix tools. Muxing reads unsaved subtitle edits. Save changes to embedded fonts or graphics first. To copy only the chapters from another MKV, add it, clear its track checkboxes and select it under **Chapters**.
+
+For a tagged release, select one video track, one audio track and one ASS subtitle track. Hephaestus removes unused styles, comments and actor names from a copy of the ASS and writes the title and credit. The MKV filename includes the group, title and CRC32. After muxing, Hephaestus shows the SHA-256 and remembers the group.
 
 ## Build
 

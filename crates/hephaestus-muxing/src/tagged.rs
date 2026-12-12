@@ -2,7 +2,7 @@ use super::{
     Composer, Request, execute, fonts, identify, is_ass, media_command, package_request,
     read_ass_text, resolve, session,
 };
-use regex::{Captures, Regex};
+use regex::Regex;
 use serde::Deserialize;
 use serde_json::{Value, json};
 use sha2::{Digest, Sha256};
@@ -52,9 +52,9 @@ fn pattern(value: &str) -> Regex {
     Regex::new(value).unwrap()
 }
 
-static BLOCK: LazyLock<Regex> = LazyLock::new(|| pattern(r"\{([^{}]*)\}"));
-static RESET: LazyLock<Regex> = LazyLock::new(|| pattern(r"\\r([^\\})]+)"));
-static HIDDEN: LazyLock<Regex> = LazyLock::new(|| pattern(r"\{[^}]*\}|\\[Nnh]"));
+static OVERRIDE: LazyLock<Regex> = LazyLock::new(|| {
+    pattern(r"^(?:fn|r|(?:[1-4]?[ac]|alpha|an|[biuspkqK]|k[fto]|pbo|be|blur|[xy]?(?:bord|shad)|f(?:s(?:c[xy]|p)?|r[xyz]?|a[xy]|e)|(?:i?clip|pos|org|move|fad[e]?|t))(?:[^a-zA-Z]|$))")
+});
 static CRC: LazyLock<Regex> = LazyLock::new(|| pattern(r"\[\s*(?:[0-9a-f]{8}|16x9|4x3)\s*\]"));
 static SEASON: LazyLock<Regex> = LazyLock::new(|| {
     pattern(
@@ -299,17 +299,50 @@ fn dialogues(lines: &[&str]) -> Result<Vec<[String; 10]>, String> {
     Ok(records)
 }
 
-fn reset_styles(text: &str) -> Vec<String> {
-    BLOCK
-        .captures_iter(text)
-        .flat_map(|block| {
-            RESET
-                .captures_iter(&block[1])
-                .map(|found| style_name(&found[1]).to_owned())
-                .collect::<Vec<_>>()
-        })
-        .filter(|name| !name.is_empty())
-        .collect()
+fn clean_dialogue(mut text: &str, used: &mut BTreeSet<String>) -> Option<String> {
+    let mut clean = String::with_capacity(text.len());
+    let mut visible = false;
+    let mut resets = Vec::new();
+    while !text.is_empty() {
+        if let Some(block) = text.strip_prefix('{')
+            && let Some((overrides, rest)) = block.split_once('}')
+        {
+            let start = clean.len();
+            for tag in fonts::tags(overrides) {
+                if !OVERRIDE.is_match(tag) {
+                    continue;
+                }
+                if clean.len() == start {
+                    clean.push('{');
+                }
+                clean.push('\\');
+                clean.push_str(tag);
+                if let Some(name) = tag.strip_prefix('r').map(style_name).filter(|n| !n.is_empty()) {
+                    resets.push(name);
+                }
+            }
+            if clean.len() != start {
+                clean.push('}');
+            }
+            text = rest;
+            continue;
+        }
+        if text.starts_with('\\') && matches!(text.as_bytes().get(1), Some(b'N' | b'n' | b'h' | b'{' | b'}')) {
+            visible |= matches!(text.as_bytes()[1], b'{' | b'}');
+            clean.push_str(&text[..2]);
+            text = &text[2..];
+        } else {
+            let ch = text.chars().next().unwrap();
+            visible |= !ch.is_whitespace();
+            clean.push(ch);
+            text = &text[ch.len_utf8()..];
+        }
+    }
+    if !visible {
+        return None;
+    }
+    used.extend(resets.into_iter().map(str::to_owned));
+    Some(clean)
 }
 
 fn banner(effect: &str) -> bool {
@@ -334,23 +367,9 @@ fn prepare(source: &Path, target: &Path, title: &str, credit: &str) -> Result<()
     let mut used = BTreeSet::new();
     let mut events = Vec::new();
     for mut event in dialogues(&lines)? {
-        let text = BLOCK
-            .replace_all(&event[9], |found: &Captures| {
-                if found[1].contains('\\') {
-                    found[0].to_owned()
-                } else {
-                    String::new()
-                }
-            })
-            .into_owned();
-        if HIDDEN
-            .replace_all(&text, "")
-            .chars()
-            .all(char::is_whitespace)
-        {
+        let Some(text) = clean_dialogue(&event[9], &mut used) else {
             continue;
-        }
-        used.extend(reset_styles(&text));
+        };
         let style = style_name(&event[3]).to_owned();
         if !style.is_empty() {
             used.insert(style);
@@ -390,9 +409,11 @@ fn prepare(source: &Path, target: &Path, title: &str, credit: &str) -> Result<()
                 if !keep {
                     continue;
                 }
+            } else {
+                continue;
             }
+            styles.push(line.to_string());
         }
-        styles.push(line.to_string());
     }
     let missing: Vec<&str> = used
         .iter()

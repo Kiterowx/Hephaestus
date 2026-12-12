@@ -92,6 +92,7 @@ impl Installer {
             self.modules.clone(),
             self.host,
         );
+        let device = self.settings.device.as_str();
         let all = modules.is_empty();
         let vocals = if all {
             modules.extend(MODULES.iter().map(|&(id, _)| id.to_owned()));
@@ -103,11 +104,12 @@ impl Installer {
         };
         self.estimate = "Calculating space…".into();
         let calculation = cx.background_executor().spawn(async move {
-            let missing_host = hephaestus_package::host::missing_existing(host, &profile);
-            (
-                hephaestus_package::install_size(&home, &profile, &modules, &vocals, host),
-                missing_host,
-            )
+            let target = hephaestus_package::host::resolve(host, &profile, &home);
+            let missing_host = target.is_err();
+            let estimate = target.and_then(|managed| {
+                hephaestus_package::install_size(&home, &profile, &modules, &vocals, managed, device)
+            });
+            (estimate, missing_host)
         });
         cx.spawn(async move |view, cx| {
             let (result, missing_host) = calculation.await;
@@ -220,6 +222,8 @@ impl Installer {
             self.profile.clone().into_os_string(),
             "--host".into(),
             self.host.into(),
+            "--device".into(),
+            self.settings.device.as_str().into(),
             "--modules".into(),
             modules.into(),
             "--vocals".into(),
@@ -330,10 +334,9 @@ impl Installer {
         };
         self.probing = true;
         let home = self.home.clone();
-        let target = home.clone();
         let detection = cx
             .background_executor()
-            .spawn(async move { (services.devices)(&target) });
+            .spawn(async move { (services.devices)() });
         cx.spawn(async move |view, cx| {
             let (available, adapter) = detection.await;
             let _ = view.update(cx, |v, cx| {
@@ -343,6 +346,7 @@ impl Installer {
                     v.settings.adapter = adapter;
                     if !v.settings.available.contains(&v.settings.device) {
                         v.settings.device = Device::Auto;
+                        v.estimate(cx);
                     }
                     cx.notify();
                 }
@@ -643,7 +647,6 @@ impl Installer {
             (Device::Auto, "Auto"),
             (Device::Cpu, "CPU"),
             (Device::Cuda, "CUDA"),
-            (Device::DirectMl, "DirectML · Mask"),
         ] {
             if !self.settings.available.contains(&device) {
                 continue;
@@ -652,6 +655,10 @@ impl Installer {
                 super::button(label, self.settings.device == device).on_click(cx.listener(
                     move |v, _, _, cx| {
                         v.settings.device = device;
+                        v.results.clear();
+                        v.generation += 1;
+                        v.checking = false;
+                        v.estimate(cx);
                         cx.notify();
                     },
                 )),
@@ -931,7 +938,7 @@ impl Render for Installer {
                     )
                 })
                 .when(
-                    !self.busy && !self.completed && !self.modules.is_empty(),
+                    !self.busy && !self.completed && !self.missing_host && !self.modules.is_empty(),
                     |d| {
                         d.child(
                             super::button(
@@ -956,7 +963,7 @@ impl Render for Installer {
                         )
                     },
                 )
-                .when(!self.busy && !self.completed && !full, |d| {
+                .when(!self.busy && !self.completed && !self.missing_host && !full, |d| {
                     d.child(
                         super::button("Install all", self.modules.is_empty())
                             .on_click(cx.listener(|v, _, _, cx| v.start(true, cx))),

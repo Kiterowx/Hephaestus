@@ -267,7 +267,7 @@ impl Session {
             });
         }
         let gpu = match device {
-            "cpu" | "directml" => None,
+            "cpu" => None,
             "cuda" => Some(cuda::Cuda::new(self.size)?),
             "auto" if previous.is_some_and(|p| p.device.is_none()) => None,
             "auto" => cuda::Cuda::new(self.size).ok(),
@@ -582,18 +582,10 @@ fn batch(input: &Path, output: &Path) -> Result<(), String> {
         serde_json::from_reader(BufReader::new(file).take(1_048_577)).map_err(|e| e.to_string())?;
     validate(&request)?;
     let quad = request.quad.ok_or("Specify all four corners in quad.")?;
+    let output = hephaestus_frame::Output::reserve(output)?;
     let session = Session::video(request)?;
     let result = fixed(&session, quad)?;
-    let mut out = tempfile::NamedTempFile::new_in(
-        output
-            .parent()
-            .filter(|p| !p.as_os_str().is_empty())
-            .unwrap_or(Path::new(".")),
-    )
-    .map_err(|e| e.to_string())?;
-    serde_json::to_writer(&mut out, &result).map_err(|e| e.to_string())?;
-    out.persist(output).map_err(|e| e.to_string())?;
-    Ok(())
+    output.write_with(|out| serde_json::to_writer(out, &result).map_err(|e| e.to_string()))
 }
 
 pub fn cuda_device() -> Result<String, String> {

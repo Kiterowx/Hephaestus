@@ -16,7 +16,7 @@ use serde_json::{Map, Value, json};
 
 const MANAGE: &str = "hephaestus manage [--home DIRECTORY] [--aegisub DIRECTORY]";
 const OPEN_AEGISUB: &str = "hephaestus open-aegisub [--home DIRECTORY] [--aegisub DIRECTORY]";
-const COMMANDS: &str = "hephaestus manage [--home DIRECTORY] [--aegisub DIRECTORY]\nhephaestus open-aegisub [--home DIRECTORY] [--aegisub DIRECTORY]\nhephaestus doctor --home DIRECTORY [--module MODULE]\nhephaestus install --help\nhephaestus mask --help\nhephaestus blur --request INPUT --output OUTPUT\nhephaestus drawing --help\nhephaestus motion --help\nhephaestus muxing --help\nhephaestus timing --help\nhephaestus warp --request INPUT --output OUTPUT";
+const COMMANDS: &str = "hephaestus manage [--home DIRECTORY] [--aegisub DIRECTORY]\nhephaestus open-aegisub [--home DIRECTORY] [--aegisub DIRECTORY]\nhephaestus doctor --home DIRECTORY [--aegisub DIRECTORY] [--module MODULE] [--device auto|cpu|cuda]\nhephaestus install --help\nhephaestus mask --help\nhephaestus blur --request INPUT --output OUTPUT\nhephaestus drawing --help\nhephaestus motion --help\nhephaestus muxing --help\nhephaestus timing --help\nhephaestus warp --request INPUT --output OUTPUT";
 
 static SERVICES: Services = Services {
     doctor: doctor::report,
@@ -60,14 +60,11 @@ fn update_json(path: &Path, entries: &[(&str, Option<Value>)]) -> Result<(), Str
         .map_err(|e| e.to_string())
 }
 
-fn devices(home: &Path) -> (Vec<Device>, Option<String>) {
+fn devices() -> (Vec<Device>, Option<String>) {
     let adapter = hephaestus_motion::cuda_device().ok();
     let mut available = vec![Device::Auto, Device::Cpu];
     if adapter.is_some() {
         available.push(Device::Cuda);
-    }
-    if hephaestus_mask::Models::providers(home).is_ok_and(|p| p.iter().any(|v| v == "DirectML")) {
-        available.push(Device::DirectMl);
     }
     (available, adapter)
 }
@@ -103,10 +100,10 @@ fn load_settings(profile: &Path, home: &Path) -> Settings {
     Settings {
         separator: path(&stored["separator"]),
         separator_models: path(&stored["separator_models"]),
-        device: stored["device"]
-            .as_str()
-            .and_then(Device::parse)
-            .unwrap_or_default(),
+        device: match stored["device"].as_str() {
+            Some("directml") => Device::Cpu,
+            name => name.and_then(Device::parse).unwrap_or_default(),
+        },
         home: home.to_owned(),
         available: Vec::new(),
         adapter: None,

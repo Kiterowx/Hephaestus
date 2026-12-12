@@ -1,5 +1,5 @@
 local Core, depctrl = (function()
-local moduleVersion = "2.0.3"
+local moduleVersion = "2.1.0"
 local Core = { VERSION = moduleVersion, version = moduleVersion }
 local maximumRoundDecimals = 12
 
@@ -129,7 +129,7 @@ return Core, depctrl
 end)()
 
 local LineOps = (function(Core)
-local moduleVersion = "1.7.4"
+local moduleVersion = "1.8.0"
 local LineOps = { VERSION = moduleVersion, version = moduleVersion }
 local unpack = table.unpack or unpack
 local insertChunkSize = 500
@@ -309,14 +309,14 @@ end
 
 local function graphemes(text, regex)
     text = tostring(text or "")
-    local result, regionalRun = {}, 0
+    local result, singleRegional = {}, false
     for _, unit in ipairs(rawGraphemes(text, regex)) do
         local isEscape = unit == "\\N" or unit == "\\n" or unit == "\\h"
         local first = not isEscape and utf8Next(unit, 1) or nil
         local previous = result[#result]
         local previousEscape = previous == "\\N" or previous == "\\n" or previous == "\\h"
         local last = previous and not previousEscape and lastCodepoint(previous) or nil
-        local regional = first and first >= 0x1F1E6 and first <= 0x1F1FF
+        local regional = first and first >= 0x1F1E6 and first <= 0x1F1FF and #unit == 4
         local join = previous and not isEscape and not previousEscape and (
             (last == 0x0D and first == 0x0A)
             or first == 0x200C or first == 0x200D or last == 0x200D
@@ -325,10 +325,10 @@ local function graphemes(text, regex)
             or (first >= 0xE0020 and first <= 0xE007F)
             or VIRAMA[last] or inRanges(last, prependRanges)
             or joinsHangul(last, first)
-            or (regional and regionalRun % 2 == 1)
+            or (regional and singleRegional)
         )
         if join then result[#result] = previous .. unit else result[#result + 1] = unit end
-        regionalRun = regional and regionalRun + 1 or 0
+        singleRegional = regional and not singleRegional
     end
     return result
 end
@@ -1165,6 +1165,20 @@ LineOps.graphemes = graphemes
 LineOps.firstCodepoint = firstCodepoint
 LineOps.isSentenceTerminal = isSentenceTerminal
 LineOps.copy = copy
+function LineOps.cloneLine(line)
+    if type(line.copy) == "function" then return line:copy() end
+    local result = deepCopy(line)
+    result.class = result.class or "dialogue"
+    return setmetatable(result, getmetatable(line))
+end
+function LineOps.styleMap(subs)
+    local styles = {}
+    for i = 1, #subs do
+        local line = subs[i]
+        if line and line.class == "style" and line.name then styles[line.name] = line end
+    end
+    return styles
+end
 LineOps.deepCopy = deepCopy
 LineOps.round = round
 LineOps.roundTo = roundTo

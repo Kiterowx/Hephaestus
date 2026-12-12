@@ -1,27 +1,23 @@
 local DependencyControl = require("l0.DependencyControl")
 local depctrl = DependencyControl({
     name = "kite.Timing",
-    version = "1.5.3",
-    description = "Voice-timing engines: multi-signal/waveform onset detection and legacy silence timing",
+    version = "1.5.4",
+    description = "Voice activity detection, waveform analysis and subtitle reconstruction",
     author = "Kiterow",
     url = "https://github.com/Kiterowx/Kite-Aegisub-Scripts",
     moduleName = "kite.Timing",
     feed = "https://raw.githubusercontent.com/Kiterowx/Kite-Aegisub-Scripts/main/DependencyControl.json",
     {
-        {"kite.Core", version = "2.0.3", feed= "https://raw.githubusercontent.com/Kiterowx/Kite-Aegisub-Scripts/main/DependencyControl.json"},
-        {"kite.PyBridge", version = "2.0.1", feed= "https://raw.githubusercontent.com/Kiterowx/Kite-Aegisub-Scripts/main/DependencyControl.json"},
-        {"kite.UI", version = "2.0.1", feed= "https://raw.githubusercontent.com/Kiterowx/Kite-Aegisub-Scripts/main/DependencyControl.json"},
-        {"kite.AssContext", version = "2.0.1", feed= "https://raw.githubusercontent.com/Kiterowx/Kite-Aegisub-Scripts/main/DependencyControl.json"},
+        {"kite.Core", version = "2.1.0", feed= "https://raw.githubusercontent.com/Kiterowx/Kite-Aegisub-Scripts/main/DependencyControl.json"},
+        {"kite.PyBridge", version = "2.0.5", feed= "https://raw.githubusercontent.com/Kiterowx/Kite-Aegisub-Scripts/main/DependencyControl.json"},
+        {"kite.UI", version = "2.0.5", feed= "https://raw.githubusercontent.com/Kiterowx/Kite-Aegisub-Scripts/main/DependencyControl.json"},
+        {"kite.AssContext", version = "2.1.0", feed= "https://raw.githubusercontent.com/Kiterowx/Kite-Aegisub-Scripts/main/DependencyControl.json"},
     },
 })
-depctrl:requireModules()
+local Core, PyBridge, KiteUI, Context = depctrl:requireModules()
 
-local moduleVersion = "1.5.3"
-local function tryRequire(name) local ok, value = pcall(require, name); if ok then return value end end
-local Core = assert(tryRequire("kite.Core"), "kite.Core is required")
-local LineOps = assert(tryRequire("kite.Core"), "kite.Core is required").LineOps
-local Media = assert(tryRequire("kite.PyBridge"), "kite.PyBridge is required").Media
-local lfs = tryRequire("lfs")
+local moduleVersion = "1.5.4"
+local LineOps, Media = Core.LineOps, PyBridge.Media
 
 
 local tune = {
@@ -64,7 +60,6 @@ local tune = {
     env_thr_frac = 0.35,
 }
 local defaultFrameRate = 24000 / 1001
-local auxAlignmentWindowMs = 40
 local trim = Core.trim
 local finiteNumber = Core.finiteNumber
 local round = Core.round
@@ -85,83 +80,6 @@ end
 
 local progress = LineOps.progress
 
-local pathKeys = { "sil30", "sil40", "sil50", "vad", "flux", "env", "keyframes" }
-local isWindows = package.config:sub(1, 1) == "\\"
-
-local function scriptDirAndBase()
-    local dir, name = LineOps.decodedPath("?script")
-    if aegisub and aegisub.file_name then
-        local ok, n = pcall(aegisub.file_name)
-        if ok and n and n ~= "" then name = n end
-    end
-    local base = name and name:gsub("%.[^%.]+$", "") or nil
-    return dir, base, name
-end
-
-local function listDir(dir)
-    if not dir then return {} end
-    local out = {}
-    if lfs then
-        local ok, iterator, state = pcall(lfs.dir, dir)
-        if ok and iterator then
-            for name in iterator, state do
-                if name ~= "." and name ~= ".." then out[#out + 1] = name end
-            end
-            table.sort(out)
-            return out
-        end
-    end
-    return out
-end
-
-local function classifyDataFile(name)
-    local n = tostring(name or ""):lower()
-    if not (n:match("%.txt$") or n:match("%.log$") or n:match("%.tsv$") or n:match("%.csv$")) then return nil end
-    if n:find("key", 1, true) or n:find("kf", 1, true) or n:find("scene", 1, true) then return "keyframes" end
-    if n:find("vad", 1, true) then return "vad" end
-    if n:find("flux", 1, true) or n:find("onset", 1, true) then return "flux" end
-    if n:find("env", 1, true) or n:find("rms", 1, true) or n:find("loud", 1, true) then return "env" end
-    if n:match("_spectrum%.tsv$") then return nil end
-    if n:find("sil", 1, true) or n:find("silence", 1, true) or n:find("retime", 1, true) then
-        if n:find("30", 1, true) then return "sil30" end
-        if n:find("40", 1, true) then return "sil40" end
-        if n:find("50", 1, true) then return "sil50" end
-        return "sil30"
-    end
-    local th = n:match("[_%-]([345]0)%.%w+$")
-    if th then return "sil" .. th end
-    return nil
-end
-
-local function chapterOf(name)
-    local digits = tostring(name or ""):match("^(%d+)")
-    if digits then return tonumber(digits) end
-    return nil
-end
-
-local function discoverPaths(paths)
-    paths = type(paths) == "table" and paths or {}
-    local dir, base = scriptDirAndBase()
-    if not dir then return paths end
-    local sep = isWindows and "\\" or "/"
-    local subsCh = base and tonumber(base:match("(%d+)")) or nil
-    local best = {}
-    for _, fname in ipairs(listDir(dir)) do
-        local slot = classifyDataFile(fname)
-        if slot and (paths[slot] == nil or paths[slot] == "") then
-            local score = 1
-            if base and fname:lower():find(base:lower(), 1, true) then score = score + 2 end
-            if subsCh and chapterOf(fname) == subsCh then score = score + 3 end
-            if not best[slot] or score > best[slot].score then
-                best[slot] = { name = fname, score = score }
-            end
-        end
-    end
-    for slot, rec in pairs(best) do
-        paths[slot] = dir .. sep .. rec.name
-    end
-    return paths
-end
 local visibleText = LineOps.visibleText
 local hasDrawing = LineOps.hasDrawing
 
@@ -569,6 +487,20 @@ local function buildSignals(paths)
             sig.sources[#sig.sources + 1] = makeIntervalSource("vad", "flux-span", tune.w_flux, list)
         end
     end
+    local times = sig.env and sig.env.t
+    if paths.waveDuration then
+        sig.first = paths.waveOrigin or 0
+        sig.last = sig.first + paths.waveDuration
+    elseif times and #times >= 2 then
+        local half = (times[2] - times[1]) / 2
+        sig.first = math.max(0, times[1] - half)
+        sig.last = times[#times] + half
+    else
+        sig.last = math.max(sig.flux_on[#sig.flux_on] or 0, sig.flux_off[#sig.flux_off] or 0)
+        for _, src in ipairs(sig.sources) do
+            sig.last = math.max(sig.last, src.list[#src.list].e)
+        end
+    end
     return sig
 end
 
@@ -668,8 +600,9 @@ local function detectVoice(it, sig, cfg, kfs, relax)
     local pause = relax and tune.relax_pause_ms or tune.max_pause_ms
     local minRun = relax and tune.relax_run_ms or tune.min_voice_run_ms
 
-    local w0 = math.max(it.os, 0)
-    local w1 = it.oe
+    local outer = math.max(0, cfg and cfg.outer_search_ms or 0)
+    local w0 = math.max(it.os - outer, sig.first or 0)
+    local w1 = math.min(it.oe + outer, sig.last or math.huge)
     if w1 <= w0 then return nil end
 
     local sources, total = {}, 0
@@ -714,6 +647,14 @@ local function detectVoice(it, sig, cfg, kfs, relax)
     local cands = {}
     for _, sp in ipairs(spans) do
         if sp.e > it.os and sp.b < it.oe then cands[#cands + 1] = sp end
+    end
+    if #cands == 0 and outer > 0 then
+        local nearest, distance
+        for _, sp in ipairs(spans) do
+            local gap = math.max(it.os - sp.e, sp.b - it.oe)
+            if not distance or gap < distance then nearest, distance = sp, gap end
+        end
+        if nearest then cands[1] = nearest end
     end
     if #cands == 0 then return nil end
 
@@ -766,12 +707,12 @@ local function detectVoice(it, sig, cfg, kfs, relax)
 
     local hitLo = vs <= w0 + 1
     local hitHi = ve >= w1 - 1
-    vs = clamp(vs, it.os, it.oe)
-    ve = clamp(ve, it.os, it.oe)
+    vs = clamp(vs, w0, w1)
+    ve = clamp(ve, w0, w1)
 
     if hitHi and kfs then
         local k = kfIn(kfs, it.oe - tune.orig_end_cut_ms, it.oe, it.oe)
-        if k and k > vs then ve = k end
+        if k and k > vs and k <= w1 then ve = k end
     end
     if ve - vs < tune.min_voice_ms then return nil end
 
@@ -779,903 +720,6 @@ local function detectVoice(it, sig, cfg, kfs, relax)
         or edgeSpread(sig, vs, "start") or edgeSpread(sig, ve, "end")
     return { vs = round(vs), ve = round(ve), weak = weak }
 end
-local Lzt = {}
-
-Lzt.lazyConfig = {
-    weights = { proximity = 0.30, silence_q = 0.22, source_c = 0.13, clarity = 0.08, vad = 0.30, flux = 0.30 },
-    cluster_max_dist = 120, min_cluster_mass = 0.6, min_score_threshold = 0.25,
-    min_duration = 200, max_duration = 8000, epsilon = 50,
-    thresholds = {
-        [30] = { min_silence_dur = 350, reliability = 1.0 },
-        [40] = { min_silence_dur = 120, reliability = 0.9 },
-        [50] = { min_silence_dur = 120, reliability = 0.6 },
-    },
-}
-Lzt.tableConfig = {
-    merge_gap_ms = 120, min_noise_ms = 80, edge_drop_ms = 60,
-    w_cov = 0.65, w_prox = 0.25, w_frag = 0.10, sigma_ms = 200, eps = 1,
-}
-local legacyActivityPaddingMs = 15
-local legacyActivityEdgeToleranceMs = 30
-local defaultLegacyLimitMs = 500
-Lzt.auxVad  = nil
-Lzt.auxFlux = nil
-
-function Lzt.normalizeProximity(d, w) if w <= 0 then return 0 end; return math.exp(-(d*d)/(w*w)) end
-function Lzt.normalizeSilenceQuality(d)
-    if d < 100 then return 0.1
-    elseif d < 500 then return 0.3 + 0.4 * (d - 100) / 400
-    elseif d < 1500 then return 0.7 + 0.2 * (d - 500) / 1000
-    else return 0.9 + 0.1 * (1 - math.exp(-(d - 1500) / 1000)) end
-end
-function Lzt.getSourceConfidence(t) return (Lzt.lazyConfig.thresholds[t] and Lzt.lazyConfig.thresholds[t].reliability) or 0.5 end
-function Lzt.normalizeContextClarity(d) return 1 / (1 + d * d) end
-function Lzt.calculateScore(c, rt, sw, sd)
-    local d = math.abs(c.time - rt)
-    local fp = Lzt.normalizeProximity(d, sw)
-    local fq = Lzt.normalizeSilenceQuality(c.duration or 0)
-    local fc = Lzt.getSourceConfidence(c.threshold)
-    local fl = Lzt.normalizeContextClarity(sd)
-    local fflux, fvad = (c.flux_boost or 0), (c.vad_align or 0)
-    local weights = Lzt.lazyConfig.weights
-    return (fp*weights.proximity)+(fq*weights.silence_q)+(fc*weights.source_c)+(fl*weights.clarity)+(fflux*weights.flux)+(fvad*weights.vad)
-end
-function Lzt.findClusters(cs, md)
-    if not cs or #cs == 0 then return {} end
-    if #cs < 2 then return { cs } end
-    table.sort(cs, function(a, b) return a.time < b.time end)
-    local cls, ccl = {}, { cs[1] }
-    for i = 2, #cs do
-        if cs[i].time - ccl[#ccl].time <= md then table.insert(ccl, cs[i])
-        else table.insert(cls, ccl); ccl = { cs[i] } end
-    end
-    table.insert(cls, ccl); return cls
-end
-function Lzt.weightedMedianTime(cl)
-    table.sort(cl, function(a, b) return a.time < b.time end)
-    local sum = 0; for _, p in ipairs(cl) do sum = sum + (p.score or 0) end
-    if sum <= 0 then local mid = math.floor((#cl + 1) / 2); return cl[mid].time end
-    local acc = 0
-    for _, p in ipairs(cl) do acc = acc + (p.score or 0); if acc >= sum * 0.5 then return p.time end end
-    return cl[#cl].time
-end
-function Lzt.addLazyTag(l, t)
-    local tag = "[LZ " .. t .. "]"
-    local e = l.effect or ""
-    if e:find(tag, 1, true) then return end
-    l.effect = (e == "") and tag or (e .. " " .. tag)
-end
-function Lzt.lowerBound(arr, t)
-    local lo, hi = 1, #arr + 1
-    while lo < hi do
-        local mid = math.floor((lo + hi) / 2)
-        if arr[mid].time < t then lo = mid + 1 else hi = mid end
-    end
-    return lo
-end
-function Lzt.validateIntra(ns, ne, os, oe)
-    ns, ne, os, oe = finiteNumber(ns), finiteNumber(ne), finiteNumber(os), finiteNumber(oe)
-    if not ns or not ne or not os or not oe then return false, "invalid_time" end
-    if ns < os or ne > oe then return false, "out_of_range" end
-    if ne - ns < Lzt.lazyConfig.min_duration then return false, "min_dur" end
-    if ne - ns > Lzt.lazyConfig.max_duration then return false, "max_dur" end
-    return true
-end
-function Lzt.clampIntra(ns, ne, os, oe)
-    ns, ne, os, oe = finiteNumber(ns), finiteNumber(ne), finiteNumber(os), finiteNumber(oe)
-    if not ns or not ne or not os or not oe then return false, "invalid_time", ns, ne end
-    local ns2, ne2 = math.max(ns, os), math.min(ne, oe)
-    if ne2 - ns2 < Lzt.lazyConfig.min_duration then return false, "min_dur", ns, ne end
-    if ne2 - ns2 > Lzt.lazyConfig.max_duration then return false, "max_dur", ns, ne end
-    return true, nil, ns2, ne2
-end
-function Lzt.getDensity(t, s, ws)
-    ws = ws or 5000
-    local c, sw, ew = 0, t - ws/2, t + ws/2
-    for _, seg in ipairs(s) do
-        if not (seg["end"] <= sw or seg.start >= ew) then c = c + 1 end
-    end
-    return c / (ws / 1000)
-end
-
-function Lzt.parseLazyFile(fp, t)
-    local segs = {}; local fh = io.open(fp, "r"); if not fh then return segs end
-    local cs = nil
-    for l in fh:lines() do
-        local ss = l:match("silence_start:%s*(-?[%d%.]+)")
-        if ss then cs = math.max(0, tonumber(ss) * 1000) end
-        local se, sd = l:match("silence_end:%s*(-?[%d%.]+)%s*|%s*silence_duration:%s*([%d%.]+)")
-        if se and cs and tonumber(se) * 1000 > cs then
-            local dms = tonumber(sd) * 1000
-            if dms >= ((Lzt.lazyConfig.thresholds[t] and Lzt.lazyConfig.thresholds[t].min_silence_dur) or 100) then
-                table.insert(segs, { start = cs, ["end"] = tonumber(se) * 1000, duration = dms, threshold = t })
-            end
-            cs = nil
-        end
-    end
-    fh:close(); return segs
-end
-
-function Lzt.parseVADtsv(path)
-    local segs, nums, header = {}, {}, nil
-    if type(path) ~= "string" or path == "" then return segs end
-    local f = io.open(path, "r"); if not f then return segs end
-    for line in f:lines() do
-        local fields = splitFields(line)
-        local a, b = finiteNumber(fields[1]), finiteNumber(fields[2])
-        if a and b and b > a then
-            segs[#segs + 1] = { start = a, ["end"] = b }
-            nums[#nums + 1], nums[#nums + 2] = a, b
-        elseif not header then
-            header = line
-        end
-    end
-    f:close()
-    segs.time_scale = detectTimeScale(header, nums)
-    table.sort(segs, function(a, b) return a.start < b.start end)
-    return segs
-end
-
-function Lzt.parseFLUXtsv(path)
-    local cands, nums, header = {}, {}, nil
-    if type(path) ~= "string" or path == "" then return cands end
-    local f = io.open(path, "r"); if not f then return cands end
-    for line in f:lines() do
-        local fields = splitFields(line)
-        local t, ty, sc = finiteNumber(fields[1]), tostring(fields[2] or ""), finiteNumber(fields[3])
-        if t and ty ~= "" and sc then
-            cands[#cands + 1] = { time = t, type = ty:lower(), score = sc }
-            nums[#nums + 1] = t
-        elseif not header then
-            header = line
-        end
-    end
-    f:close()
-    cands.time_scale = detectTimeScale(header, nums)
-    table.sort(cands, function(a, b) return a.time < b.time end)
-    return cands
-end
-
-local fluxIndexCache = setmetatable({}, { __mode = "k" })
-local vadIndexCache = setmetatable({}, { __mode = "k" })
-
-local function indexedFlux(flux)
-    if type(flux) ~= "table" then return {} end
-    local cached = fluxIndexCache[flux]
-    if cached then return cached end
-    local byType = {}
-    for order, candidate in ipairs(flux) do
-        local time = type(candidate) == "table" and finiteNumber(candidate.time) or nil
-        local kind = type(candidate) == "table" and tostring(candidate.type or ""):lower() or ""
-        if time and kind ~= "" then
-            byType[kind] = byType[kind] or {}
-            byType[kind][#byType[kind] + 1] = {
-                time = time,
-                score = finiteNumber(candidate.score) or 0,
-                order = order,
-            }
-        end
-    end
-    for kind, records in pairs(byType) do
-        table.sort(records, function(left, right)
-            if left.time ~= right.time then return left.time < right.time end
-            return left.order < right.order
-        end)
-        local compact = {}
-        for _, record in ipairs(records) do
-            local previous = compact[#compact]
-            if previous and previous.time == record.time then
-                if record.score > previous.score then previous.score = record.score end
-            else
-                compact[#compact + 1] = record
-            end
-        end
-        byType[kind] = compact
-    end
-    fluxIndexCache[flux] = byType
-    return byType
-end
-
-local function indexedVad(vad)
-    if type(vad) ~= "table" then return {} end
-    local cached = vadIndexCache[vad]
-    if cached then return cached end
-    local boundaries = {}
-    for _, segment in ipairs(vad) do
-        local startTime = type(segment) == "table" and finiteNumber(segment.start) or nil
-        local endTime = type(segment) == "table" and finiteNumber(segment["end"]) or nil
-        if startTime then boundaries[#boundaries + 1] = startTime end
-        if endTime then boundaries[#boundaries + 1] = endTime end
-    end
-    table.sort(boundaries)
-    local compact = {}
-    for _, time in ipairs(boundaries) do
-        if compact[#compact] ~= time then compact[#compact + 1] = time end
-    end
-    vadIndexCache[vad] = compact
-    return compact
-end
-
-function Lzt.enrichWithAux(cands, flux, vad, wantType)
-    local fluxRecords = indexedFlux(flux)[tostring(wantType or ""):lower()] or {}
-    local vadBoundaries = indexedVad(vad)
-    local function nearestFlux(t)
-        local lo, hi = 1, #fluxRecords + 1
-        while lo < hi do
-            local mid = math.floor((lo + hi) / 2)
-            if fluxRecords[mid].time < t then lo = mid + 1 else hi = mid end
-        end
-        local bestD, bestS = math.huge, 0
-        for _, index in ipairs({ lo - 1, lo }) do
-            local record = fluxRecords[index]
-            if record then
-                local distance = math.abs(record.time - t)
-                if distance < bestD or (distance == bestD and record.score > bestS) then
-                    bestD, bestS = distance, record.score
-                end
-            end
-        end
-        if bestD <= auxAlignmentWindowMs then
-            return (1 - bestD / auxAlignmentWindowMs) * bestS
-        end
-        return 0
-    end
-    local function vadMargin(t)
-        local position = lowerBound(vadBoundaries, t)
-        local best = math.huge
-        for _, index in ipairs({ position - 1, position }) do
-            local boundary = vadBoundaries[index]
-            if boundary then best = math.min(best, math.abs(boundary - t)) end
-        end
-        if best == math.huge then return 0 end
-        return math.exp(-(best * best) / (auxAlignmentWindowMs * auxAlignmentWindowMs))
-    end
-    for _, candidate in ipairs(type(cands) == "table" and cands or {}) do
-        if type(candidate) == "table" then
-            local time = finiteNumber(candidate.time)
-            candidate.flux_boost = time and nearestFlux(time) or 0
-            candidate.vad_align = time and vadMargin(time) or 0
-        end
-    end
-end
-
-function Lzt.loadLazyData(fps)
-    local rs = {}
-    for t, p in pairs(fps) do for _, s in ipairs(Lzt.parseLazyFile(p, t)) do table.insert(rs, s) end end
-    table.sort(rs, function(a, b) return a.start < b.start end)
-    local ss, se = {}, {}
-    for _, s in ipairs(rs) do
-        table.insert(ss, { time = s["end"],   duration = s.duration, threshold = s.threshold })
-        table.insert(se, { time = s.start,    duration = s.duration, threshold = s.threshold })
-    end
-    local byTime = function(a, b) return a.time < b.time end
-    table.sort(ss, byTime); table.sort(se, byTime)
-    return ss, se, rs
-end
-
-function Lzt.copyCandidate(ev) return { time = ev.time, duration = ev.duration, threshold = ev.threshold } end
-function Lzt.roundMs(x) return math.floor(x + 0.5) end
-function Lzt.orderedByStart(subs, sel)
-    local arr = {}
-    local seen = {}
-    for _, raw in ipairs(type(sel) == "table" and sel or {}) do
-        local i = tonumber(raw)
-        if i and i == math.floor(i) and i >= 1 and not seen[i] then
-            local ok, line = pcall(function() return subs[i] end)
-            local startTime = ok and line and finiteNumber(line.start_time) or nil
-            if startTime then
-                seen[i] = true
-                arr[#arr + 1] = { i = i, st = startTime }
-            end
-        end
-    end
-    table.sort(arr, function(a, b)
-        if a.st ~= b.st then return a.st < b.st end
-        return a.i < b.i
-    end)
-    local out = {}; for _, e in ipairs(arr) do table.insert(out, e.i) end; return out
-end
-function Lzt.stripLZ(effect) effect = effect or ""; return (effect:gsub("%s*%[LZ[^%]]*%]", "")) end
-
-function Lzt.tagDecider(l, os, oe, ns, ne, applyStart, applyEnd, enableTagging, tagMode, tagScope)
-    if not enableTagging or tagMode == "None" then return end
-    local chs = (applyStart and ns ~= os)
-    local che = (applyEnd and ne ~= oe)
-    local scopeS = (tagScope == "Both" or tagScope == "Start only")
-    local scopeE = (tagScope == "Both" or tagScope == "End only")
-    if tagMode == "Only 0ms" then
-        if scopeS and applyStart and not chs then Lzt.addLazyTag(l, "~0ms-s") end
-        if scopeE and applyEnd   and not che then Lzt.addLazyTag(l, "~0ms-e") end
-    elseif tagMode == "Only changes" then
-        if scopeS and chs then Lzt.addLazyTag(l, string.format("Δs=%+dms", ns - os)) end
-        if scopeE and che then Lzt.addLazyTag(l, string.format("Δe=%+dms", ne - oe)) end
-    elseif tagMode == "Both" then
-        if scopeS and applyStart then Lzt.addLazyTag(l, chs and string.format("Δs=%+dms", ns - os) or "~0ms-s") end
-        if scopeE and applyEnd   then Lzt.addLazyTag(l, che and string.format("Δe=%+dms", ne - oe) or "~0ms-e") end
-    end
-end
-
-function Lzt.rankFusionPick(cands, rt, isStart)
-    local candidateCount = #cands
-    if candidateCount == 0 then return nil end
-    if candidateCount == 1 then return cands[1] end
-    local function rankBy(fn, desc)
-        local t = {}; for i, c in ipairs(cands) do t[i] = { i = i, v = fn(c) } end
-        table.sort(t, function(a, b) if desc then return a.v > b.v else return a.v < b.v end end)
-        local r = {}; for k, rec in ipairs(t) do r[rec.i] = k end; return r
-    end
-    local rFlux = rankBy(function(c) return c.flux_boost or 0 end, true)
-    local rVad  = rankBy(function(c) return c.vad_align  or 0 end, true)
-    local rProx = rankBy(function(c) return math.abs(c.time - rt) end, false)
-    local rDur  = rankBy(function(c) return c.duration or 0 end, true)
-    local rSrc  = rankBy(function(c) return Lzt.getSourceConfidence(c.threshold) end, true)
-    local bestI, bestSum = 1, 1e9
-    for i = 1, candidateCount do
-        local s = (rFlux[i] / candidateCount) + (rVad[i] / candidateCount)
-            + (rProx[i] / candidateCount) + (rDur[i] / candidateCount) + (rSrc[i] / candidateCount)
-        if s < bestSum then bestSum = s; bestI = i end
-    end
-    return cands[bestI]
-end
-
-function Lzt.pickTime(cands, ref, isStart)
-    local cls = Lzt.findClusters(cands, Lzt.lazyConfig.cluster_max_dist)
-    local bc, bcm = nil, 0
-    for _, cl in ipairs(cls) do
-        local cm = 0; for _, p in ipairs(cl) do cm = cm + (p.score or 0) end
-        if cm > bcm then bcm = cm; bc = cl end
-    end
-    if bc then
-        local k = math.min(3, #bc); local nm = bcm / k
-        if nm > Lzt.lazyConfig.min_cluster_mass then return Lzt.weightedMedianTime(bc), true end
-    end
-    table.sort(cands, function(a, b) return (a.score or 0) > (b.score or 0) end)
-    if cands[1] and (cands[1].score or 0) > Lzt.lazyConfig.min_score_threshold then return cands[1].time, true end
-    local alt = Lzt.rankFusionPick(cands, ref, isStart); if alt then return alt.time, true end
-    return ref, false
-end
-
-function Lzt.runClusterAnalysis(subs, sel, lim, files, opts)
-    local ss, se, asg = Lzt.loadLazyData(files); if #ss == 0 then return 0 end
-    local modified = 0
-    local applyStart, applyEnd = opts.apply_start, opts.apply_end
-    local enableTagging, tagMode, tagScope = opts.enable_tagging, opts.tag_mode, opts.tag_scope
-    local seq = Lzt.orderedByStart(subs, sel)
-    for idx, ii in ipairs(seq) do
-        progress("Analyzing (Cluster, intra ±" .. tostring(lim) .. " ms)...", idx / math.max(#seq, 1) * 100)
-        local l = subs[ii]
-        if l.class == "dialogue" then
-            local os, oe = l.start_time, l.end_time
-            local ns, ne = os, oe
-            local den = Lzt.getDensity((os + oe) / 2, asg)
-            if applyStart then
-                local sc = {}
-                local hi = math.min(os + lim, oe - Lzt.lazyConfig.min_duration)
-                local k = Lzt.lowerBound(ss, os)
-                while ss[k] and ss[k].time <= hi do
-                    table.insert(sc, Lzt.copyCandidate(ss[k])); k = k + 1
-                end
-                if Lzt.auxFlux or Lzt.auxVad then Lzt.enrichWithAux(sc, Lzt.auxFlux, Lzt.auxVad, "onset") end
-                for _, cv in ipairs(sc) do cv.score = Lzt.calculateScore(cv, os, lim, den) end
-                if #sc > 0 then
-                    local pt, ok = Lzt.pickTime(sc, os, true)
-                    if ok then ns = Lzt.roundMs(pt) end
-                end
-            end
-            if applyEnd then
-                local ec = {}
-                local lo = math.max(oe - lim, os + Lzt.lazyConfig.min_duration)
-                local k = Lzt.lowerBound(se, lo)
-                while se[k] and se[k].time <= oe do
-                    table.insert(ec, Lzt.copyCandidate(se[k])); k = k + 1
-                end
-                if Lzt.auxFlux or Lzt.auxVad then Lzt.enrichWithAux(ec, Lzt.auxFlux, Lzt.auxVad, "offset") end
-                for _, cv in ipairs(ec) do cv.score = Lzt.calculateScore(cv, oe, lim, den) end
-                if #ec > 0 then
-                    local pt, ok = Lzt.pickTime(ec, oe, false)
-                    if ok then ne = Lzt.roundMs(pt) end
-                end
-            end
-            if applyStart or applyEnd then
-                local changed = (ns ~= os) or (ne ~= oe)
-                if changed then
-                    local ok, why = Lzt.validateIntra(ns, ne, os, oe)
-                    if not ok then
-                        local ok2, why2, ns2, ne2 = Lzt.clampIntra(ns, ne, os, oe)
-                        if ok2 then
-                            l.start_time = ns2; l.end_time = ne2; modified = modified + 1
-                            Lzt.tagDecider(l, os, oe, ns2, ne2, applyStart, applyEnd, enableTagging, tagMode, tagScope)
-                        else
-                            if enableTagging then Lzt.addLazyTag(l, "Reject:" .. (why2 or why)) end
-                        end
-                    else
-                        l.start_time = ns; l.end_time = ne; modified = modified + 1
-                        Lzt.tagDecider(l, os, oe, ns, ne, applyStart, applyEnd, enableTagging, tagMode, tagScope)
-                    end
-                else
-                    Lzt.tagDecider(l, os, oe, ns, ne, applyStart, applyEnd, enableTagging, tagMode, tagScope)
-                end
-                subs[ii] = l
-            end
-        end
-    end
-    return modified
-end
-
-function Lzt.normalizeVadToMs(vadData)
-    if not vadData or #vadData == 0 then return {} end
-    local scale = finiteNumber(vadData.time_scale)
-    if not scale or scale <= 0 then
-        local vmax = 0
-        for _, s in ipairs(vadData) do
-            local endTime = finiteNumber(s["end"])
-            if endTime and endTime > vmax then vmax = endTime end
-        end
-        scale = vmax > 10000 and 1 or 1000
-    end
-    local out = {}
-    for _, s in ipairs(vadData) do
-        local startTime, endTime = finiteNumber(s.start), finiteNumber(s["end"])
-        if startTime and endTime and endTime > startTime then
-            table.insert(out, { start = startTime * scale, ["end"] = endTime * scale })
-        end
-    end
-    table.sort(out, function(a, b) return a.start < b.start end)
-    return out
-end
-
-function Lzt.normalizeFluxToMs(fluxData)
-    if not fluxData or #fluxData == 0 then return fluxData end
-    local scale = finiteNumber(fluxData.time_scale)
-    if not scale or scale <= 0 then
-        local fmax = 0
-        for _, c in ipairs(fluxData) do
-            local time = finiteNumber(c.time)
-            if time and time > fmax then fmax = time end
-        end
-        scale = fmax > 10000 and 1 or 1000
-    end
-    if scale == 1 then return fluxData end
-    local out = {}
-    for _, c in ipairs(fluxData) do
-        local time = finiteNumber(c.time)
-        if time then out[#out+1] = { time = time * scale, type = c.type, score = c.score } end
-    end
-    return out
-end
-
-function Lzt.containingSilence(t, silences)
-    local lo, hi, cand = 1, #silences, nil
-    while lo <= hi do
-        local mid = math.floor((lo + hi) / 2)
-        if silences[mid].start <= t then cand = silences[mid]; lo = mid + 1
-        else hi = mid - 1 end
-    end
-    if cand and t <= cand["end"] then return cand end
-end
-
-function Lzt.mergeSilenceToIntervals(files)
-    local all = {}
-    for threshold, path in pairs(files or {}) do
-        local fh = io.open(path, "r")
-        if fh then
-            local cur
-            for line in fh:lines() do
-                local ss = line:match("silence_start:%s*(-?[%d%.]+)")
-                if ss then cur = math.max(0, tonumber(ss) * 1000) end
-                local se = line:match("silence_end:%s*(-?[%d%.]+)")
-                if se and cur and tonumber(se) * 1000 > cur then
-                    table.insert(all, { start = cur, ["end"] = tonumber(se) * 1000, threshold = threshold })
-                    cur = nil
-                end
-            end
-            fh:close()
-        end
-    end
-    table.sort(all, function(a, b) return a.start < b.start end)
-    local merged = {}
-    for _, sil in ipairs(all) do
-        if #merged == 0 then
-            table.insert(merged, { start = sil.start, ["end"] = sil["end"], count = 1 })
-        else
-            local last = merged[#merged]
-            if sil.start <= last["end"] + Lzt.lazyConfig.epsilon then
-                last["end"] = math.max(last["end"], sil["end"])
-                last.count = (last.count or 1) + 1
-            else
-                table.insert(merged, { start = sil.start, ["end"] = sil["end"], count = 1 })
-            end
-        end
-    end
-    return merged
-end
-
-function Lzt.findFluxExact(t, fluxData, wantType, tol)
-    tol = tol or 20
-    for _, f in ipairs(fluxData or {}) do
-        if f.type == wantType and math.abs((f.time or 0) - t) <= tol then return f.time end
-    end
-end
-function Lzt.findActivityBounds(osMs, oeMs, silences, fluxData)
-    local tStart, tEnd, hasFs, hasFe = nil, nil, false, false
-    local s0 = Lzt.containingSilence(osMs, silences)
-    local cand = s0 and (s0["end"] + 1) or osMs
-    if cand <= oeMs then
-        tStart = cand
-        local fx = Lzt.findFluxExact(tStart, fluxData, "onset", legacyActivityEdgeToleranceMs)
-        if fx and fx >= osMs then tStart = fx; hasFs = true end
-    end
-    local s1 = Lzt.containingSilence(oeMs, silences)
-    cand = s1 and (s1.start - 1) or oeMs
-    if cand >= osMs then
-        tEnd = cand
-        local fx = Lzt.findFluxExact(tEnd, fluxData, "offset", legacyActivityEdgeToleranceMs)
-        if fx and fx <= oeMs then tEnd = fx; hasFe = true end
-    end
-    return tStart, tEnd, hasFs, hasFe
-end
-
-function Lzt.runLazyFusionAnalysis(subs, sel, files, opts, fluxData)
-    local silences = Lzt.mergeSilenceToIntervals(files)
-    local applyStart, applyEnd = opts.apply_start, opts.apply_end
-    local enableTagging, tagMode, tagScope = opts.enable_tagging, opts.tag_mode, opts.tag_scope
-    local modified = 0
-    local seq = Lzt.orderedByStart(subs, sel)
-    for idx, ii in ipairs(seq) do
-        progress("Analyzing (LazyFusion v2 EFS)...", idx / math.max(#seq, 1) * 100)
-        local l = subs[ii]
-        if l.class == "dialogue" then
-            local osMs, oeMs = l.start_time, l.end_time
-            local ns, ne = osMs, oeMs
-            local tS, tE, hasFs, hasFe = Lzt.findActivityBounds(osMs, oeMs, silences, fluxData)
-            if tS and tE then
-                local ps = hasFs and 0 or legacyActivityPaddingMs
-                local pe = hasFe and 0 or legacyActivityPaddingMs
-                if applyStart then ns = tS - ps; if ns < 0 then ns = 0 end end
-                if applyEnd   then ne = tE + pe end
-                if ne - ns < Lzt.lazyConfig.min_duration then
-                    local minimum = Lzt.lazyConfig.min_duration
-                    if applyStart and applyEnd and oeMs - osMs >= minimum then
-                        local center, half = (tS + tE) / 2, minimum / 2
-                        ns, ne = center - half, center + half
-                        if ns < osMs then ns, ne = osMs, osMs + minimum end
-                        if ne > oeMs then ns, ne = oeMs - minimum, oeMs end
-                    elseif applyStart and not applyEnd then
-                        ns = math.max(osMs, ne - minimum)
-                    elseif applyEnd and not applyStart then
-                        ne = math.min(oeMs, ns + minimum)
-                    end
-                end
-            else
-                if enableTagging then Lzt.addLazyTag(l, "NoActivity") end
-            end
-            local changed = (math.abs(ns - osMs) > 1) or (math.abs(ne - oeMs) > 1)
-            if changed then
-                local ok, why = Lzt.validateIntra(ns, ne, osMs, oeMs)
-                if not ok then
-                    local ok2, why2, ns2, ne2 = Lzt.clampIntra(ns, ne, osMs, oeMs)
-                    if ok2 then
-                        l.start_time = Lzt.roundMs(ns2); l.end_time = Lzt.roundMs(ne2)
-                        modified = modified + 1
-                        Lzt.tagDecider(l, osMs, oeMs, ns2, ne2, applyStart, applyEnd, enableTagging, tagMode, tagScope)
-                    else
-                        if enableTagging then Lzt.addLazyTag(l, "Reject:" .. (why2 or why)) end
-                    end
-                else
-                    l.start_time = Lzt.roundMs(ns); l.end_time = Lzt.roundMs(ne)
-                    modified = modified + 1
-                    Lzt.tagDecider(l, osMs, oeMs, ns, ne, applyStart, applyEnd, enableTagging, tagMode, tagScope)
-                end
-            else
-                Lzt.tagDecider(l, osMs, oeMs, ns, ne, applyStart, applyEnd, enableTagging, tagMode, tagScope)
-            end
-            subs[ii] = l
-        end
-    end
-    return modified
-end
-
-Lzt.clamp = Core.clamp
-function Lzt.mergeIntervals(ints, eps)
-    table.sort(ints, function(a, b) return a.start < b.start end)
-    local out = {}
-    for _, it in ipairs(ints) do
-        if #out == 0 then out[1] = { start = it.start, ["end"] = it["end"] }
-        else
-            local last = out[#out]
-            if it.start <= last["end"] + (eps or 0) then
-                if it["end"] > last["end"] then last["end"] = it["end"] end
-            else
-                out[#out+1] = { start = it.start, ["end"] = it["end"] }
-            end
-        end
-    end
-    return out
-end
-function Lzt.intersect(a1, a2, b1, b2) local s = math.max(a1, b1); local e = math.min(a2, b2); if s < e then return s, e end end
-function Lzt.noiseInWindow(mergedSilence, windowStart, windowEnd, eps)
-    local cut = {}
-    for _, si in ipairs(mergedSilence) do
-        local s, e = Lzt.intersect(windowStart, windowEnd, si.start, si["end"])
-        if s and e then cut[#cut+1] = { start = s, ["end"] = e } end
-    end
-    cut = Lzt.mergeIntervals(cut, eps)
-    local noise = {}; local cur = windowStart
-    for _, si in ipairs(cut) do
-        if si.start > cur + (eps or 0) then noise[#noise+1] = { start = cur, ["end"] = si.start } end
-        cur = math.max(cur, si["end"])
-    end
-    if cur < windowEnd - (eps or 0) then noise[#noise+1] = { start = cur, ["end"] = windowEnd } end
-    return noise
-end
-function Lzt.totalMs(ints) local s = 0; for _, x in ipairs(ints) do s = s + (x["end"] - x.start) end; return s end
-function Lzt.mergeNoiseSmallGaps(noise, gapMs)
-    if #noise <= 1 then return noise end
-    local out = { { start = noise[1].start, ["end"] = noise[1]["end"] } }
-    for i = 2, #noise do
-        local last = out[#out]
-        local g = noise[i].start - last["end"]
-        if g <= gapMs then if noise[i]["end"] > last["end"] then last["end"] = noise[i]["end"] end
-        else out[#out+1] = { start = noise[i].start, ["end"] = noise[i]["end"] } end
-    end
-    return out
-end
-function Lzt.dropEdgeInconclusives(noise, windowStart, windowEnd, edgeMs)
-    if #noise == 0 then return noise end
-    local hasInner = false
-    for _, n in ipairs(noise) do if n.start > windowStart and n["end"] < windowEnd then hasInner = true; break end end
-    if not hasInner then return noise end
-    local out = {}
-    for _, n in ipairs(noise) do
-        local len = n["end"] - n.start
-        local el = (n.start <= windowStart + Lzt.tableConfig.eps); local er = (n["end"] >= windowEnd - Lzt.tableConfig.eps)
-        if (el or er) and len <= edgeMs then else out[#out+1] = n end
-    end
-    return (#out > 0) and out or noise
-end
-function Lzt.center(t1, t2) return (t1 + t2) / 2 end
-function Lzt.groupNoise(noise, mergeGapMs)
-    if #noise == 0 then return {} end
-    local groups, cur = {}, { noise[1] }
-    for i = 2, #noise do
-        local g = noise[i].start - noise[i-1]["end"]
-        if g <= mergeGapMs then cur[#cur+1] = noise[i]
-        else groups[#groups+1] = cur; cur = { noise[i] } end
-    end
-    groups[#groups+1] = cur; return groups
-end
-function Lzt.clusterSpan(group) return group[1].start, group[#group]["end"] end
-function Lzt.clusterScore(group, windowStart, windowEnd)
-    local gs = Lzt.totalMs(group); local s, e = Lzt.clusterSpan(group); local width = math.max(1, e - s)
-    local cov = gs / width
-    local prox = math.exp(-((Lzt.center(s, e) - Lzt.center(windowStart, windowEnd))^2) / (Lzt.tableConfig.sigma_ms^2))
-    local frag = (#group - 1) / #group
-    return Lzt.tableConfig.w_cov * cov + Lzt.tableConfig.w_prox * prox - Lzt.tableConfig.w_frag * frag
-end
-function Lzt.parseLazyFileTable(fp, t)
-    local segs, dur = {}, nil
-    local fh = io.open(fp, "r"); if not fh then return segs, dur end
-    local cur
-    for l in fh:lines() do
-        local hours, minutes, seconds = l:match("Duration:%s*(%d+):(%d+):([%d%.]+)")
-        if hours then dur = (tonumber(hours) * 3600 + tonumber(minutes) * 60 + tonumber(seconds)) * 1000 end
-        local ss = l:match("silence_start:%s*(-?[%d%.]+)"); if ss then cur = math.max(0, tonumber(ss) * 1000) end
-        local se, sd = l:match("silence_end:%s*(-?[%d%.]+)%s*|%s*silence_duration:%s*([%d%.]+)")
-        if se and cur and tonumber(se) * 1000 > cur then
-            local dms = tonumber(sd) * 1000
-            if dms >= ((Lzt.lazyConfig.thresholds[t] and Lzt.lazyConfig.thresholds[t].min_silence_dur) or 100) then
-                table.insert(segs, { start = cur, ["end"] = tonumber(se) * 1000, duration = dms, threshold = t })
-            end
-            cur = nil
-        end
-    end
-    fh:close(); return segs, dur
-end
-function Lzt.loadLazyDataTable(fps)
-    local rs, maxdur = {}, 0
-    for t, p in pairs(fps) do
-        local lst, dur = Lzt.parseLazyFileTable(p, t)
-        if dur and dur > maxdur then maxdur = dur end
-        for _, s in ipairs(lst) do table.insert(rs, s) end
-    end
-    table.sort(rs, function(a, b) return a.start < b.start end)
-    local ss, se = {}, {}
-    for _, s in ipairs(rs) do
-        table.insert(ss, { time = s["end"],  duration = s.duration, threshold = s.threshold })
-        table.insert(se, { time = s.start,   duration = s.duration, threshold = s.threshold })
-    end
-    return ss, se, rs, maxdur
-end
-function Lzt.buildNoiseTable(mergedSilences, windowStart, windowEnd, savePath)
-    local noise = Lzt.noiseInWindow(mergedSilences, windowStart, windowEnd, Lzt.tableConfig.eps)
-    noise = Lzt.mergeNoiseSmallGaps(noise, Lzt.tableConfig.merge_gap_ms)
-    if savePath then
-        local f = io.open(savePath, "w")
-        if f then
-            f:write("start_ms,end_ms,duration_ms\n")
-            for _, n in ipairs(noise) do f:write(string.format("%d,%d,%d\n", n.start, n["end"], n["end"] - n.start)) end
-            f:close()
-        end
-    end
-    return noise
-end
-
-function Lzt.runTableAnalysis(subs, sel, lim, files, opts)
-    local _, _, rs, maxdur = Lzt.loadLazyDataTable(files)
-    if not rs or #rs == 0 then return 0 end
-    local raw = {}
-    for _, s in ipairs(rs) do raw[#raw+1] = { start = s.start, ["end"] = s["end"] } end
-    local merged = Lzt.mergeIntervals(raw, Lzt.tableConfig.eps)
-    local base = files[40] or files[30] or files[50]
-    if opts.table_csv and base and maxdur and maxdur > 0 then
-        local folder = base:gsub("[^\\/]+$", "")
-        Lzt.buildNoiseTable(merged, 0, maxdur, folder .. "noise_table_global.csv")
-    end
-    local applyStart, applyEnd = opts.apply_start, opts.apply_end
-    local enableTag, tagMode, tagScope = opts.enable_tagging, opts.tag_mode, opts.tag_scope
-    local modified = 0
-    local seq = Lzt.orderedByStart(subs, sel)
-    for idx, ii in ipairs(seq) do
-        progress("Analyzing (Table, intra ±" .. tostring(lim) .. " ms)...", idx / math.max(#seq, 1) * 100)
-        local l = subs[ii]
-        if l.class == "dialogue" then
-            local os, oe = l.start_time, l.end_time
-            local minD = Lzt.lazyConfig.min_duration
-            local startLower, startUpper = os, math.min(oe - minD, os + lim)
-            local endLower, endUpper = math.max(os + minD, oe - lim), oe
-            if startUpper < startLower then startUpper = startLower end
-            if endUpper < endLower then endLower = endUpper end
-            local noise = Lzt.noiseInWindow(merged, os, oe, Lzt.tableConfig.eps)
-            noise = Lzt.mergeNoiseSmallGaps(noise, Lzt.tableConfig.merge_gap_ms)
-            noise = Lzt.dropEdgeInconclusives(noise, os, oe, Lzt.tableConfig.edge_drop_ms)
-            if #noise > 1 then
-                local pruned = {}
-                for _, n in ipairs(noise) do if (n["end"] - n.start) >= Lzt.tableConfig.min_noise_ms then pruned[#pruned+1] = n end end
-                if #pruned > 0 then noise = pruned end
-            end
-            local ns, ne = os, oe; local changed = false
-            if #noise == 0 then
-            elseif #noise == 1 then
-                local n = noise[1]
-                if applyStart then ns = Lzt.clamp(n.start, startLower, startUpper) end
-                if applyEnd   then ne = Lzt.clamp(n["end"], endLower, endUpper) end
-                if ne - ns < minD then
-                    if applyStart and applyEnd then
-                        local c = Lzt.center(n.start, n["end"])
-                        ns = Lzt.clamp(math.floor(c - minD/2 + 0.5), startLower, startUpper)
-                        ne = Lzt.clamp(ns + minD, endLower, endUpper)
-                    elseif applyStart then
-                        ns = Lzt.clamp(ne - minD, startLower, startUpper)
-                    elseif applyEnd then
-                        ne = Lzt.clamp(ns + minD, endLower, endUpper)
-                    end
-                end
-                changed = (ns ~= os) or (ne ~= oe)
-            else
-                local groups = Lzt.groupNoise(noise, Lzt.tableConfig.merge_gap_ms)
-                local bestG, bestScore = groups[1], -1e9
-                for _, group in ipairs(groups) do
-                    local sc = Lzt.clusterScore(group, os, oe)
-                    if sc > bestScore then bestScore = sc; bestG = group end
-                end
-                local cs, ce = Lzt.clusterSpan(bestG)
-                if bestG[1].start <= os + Lzt.tableConfig.eps and (bestG[1]["end"] - bestG[1].start) <= Lzt.tableConfig.edge_drop_ms and #bestG > 1 then
-                    cs = bestG[2].start
-                end
-                if bestG[#bestG]["end"] >= oe - Lzt.tableConfig.eps and (bestG[#bestG]["end"] - bestG[#bestG].start) <= Lzt.tableConfig.edge_drop_ms and #bestG > 1 then
-                    ce = bestG[#bestG-1]["end"]
-                end
-                if applyStart then ns = Lzt.clamp(cs, startLower, startUpper) end
-                if applyEnd   then ne = Lzt.clamp(ce, endLower, endUpper) end
-                if ne - ns < minD then
-                    local big = bestG[1]; local blen = big["end"] - big.start
-                    for _, n in ipairs(bestG) do
-                        local len = n["end"] - n.start
-                        if len > blen then big = n; blen = len end
-                    end
-                    if applyStart then ns = Lzt.clamp(big.start, startLower, startUpper) end
-                    if applyEnd then ne = Lzt.clamp(big["end"], endLower, endUpper) end
-                    if ne - ns < minD then
-                        if applyStart and applyEnd then
-                            local c = Lzt.center(ns, ne)
-                            ns = Lzt.clamp(math.floor(c - minD/2 + 0.5), startLower, startUpper)
-                            ne = Lzt.clamp(ns + minD, endLower, endUpper)
-                        elseif applyStart then
-                            ns = Lzt.clamp(ne - minD, startLower, startUpper)
-                        elseif applyEnd then
-                            ne = Lzt.clamp(ns + minD, endLower, endUpper)
-                        end
-                    end
-                end
-                changed = (ns ~= os) or (ne ~= oe)
-            end
-            if applyStart or applyEnd then
-                if changed then
-                    local ok, why = Lzt.validateIntra(ns, ne, os, oe)
-                    if not ok then
-                        local ok2, why2, ns2, ne2 = Lzt.clampIntra(ns, ne, os, oe)
-                        if ok2 then
-                            l.start_time, l.end_time = ns2, ne2
-                            modified = modified + 1
-                            Lzt.tagDecider(l, os, oe, ns2, ne2, applyStart, applyEnd, enableTag, tagMode, tagScope)
-                        else
-                            if enableTag then Lzt.addLazyTag(l, "Reject:" .. (why2 or why)) end
-                        end
-                    else
-                        l.start_time, l.end_time = ns, ne
-                        modified = modified + 1
-                        Lzt.tagDecider(l, os, oe, ns, ne, applyStart, applyEnd, enableTag, tagMode, tagScope)
-                    end
-                    subs[ii] = l
-                else
-                    Lzt.tagDecider(l, os, oe, ns, ne, applyStart, applyEnd, enableTag, tagMode, tagScope)
-                    subs[ii] = l
-                end
-            end
-        end
-    end
-    return modified
-end
-
-function Lzt.run(subs, sel, paths, opts)
-    opts = type(opts) == "table" and opts or {}
-    paths = type(paths) == "table" and paths or {}
-    Lzt.auxVad, Lzt.auxFlux = nil, nil
-    local files = {}
-    local function addFile(threshold, path)
-        if type(path) ~= "string" or path == "" then return end
-        local handle = io.open(path, "r")
-        if not handle then return end
-        local hasData = handle:read(1) ~= nil
-        handle:close()
-        if hasData then files[threshold] = path end
-    end
-    addFile(30, paths.sil30)
-    addFile(40, paths.sil40)
-    addFile(50, paths.sil50)
-    if not (files[30] or files[40] or files[50]) then return nil end
-    local selected = Lzt.orderedByStart(subs, sel)
-    local originals = {}
-    for _, i in ipairs(selected) do
-        local line = subs[i]
-        if line and line.class == "dialogue" then
-            originals[i] = Core.deepCopy(line)
-            line.effect = Lzt.stripLZ(line.effect)
-            subs[i] = line
-        end
-    end
-    local function execute()
-        if opts.silences_only then
-            return Lzt.runLazyFusionAnalysis(subs, selected, files, opts, nil)
-        end
-        local method = opts.method
-        local flux = (type(paths.flux) == "string" and paths.flux ~= "")
-            and Lzt.normalizeFluxToMs(Lzt.parseFLUXtsv(paths.flux)) or nil
-        if method == "LazyFusion" then
-            return Lzt.runLazyFusionAnalysis(subs, selected, files, opts, flux)
-        elseif method == "Table (±ms)" then
-            local single = {}
-            if files[40] then single[40] = files[40]
-            elseif files[30] then single[30] = files[30]
-            else single[50] = files[50] end
-            local lim = math.max(0, finiteNumber(opts.limit) or defaultLegacyLimitMs)
-            return Lzt.runTableAnalysis(subs, selected, lim, single, opts)
-        end
-        Lzt.auxVad = (type(paths.vad) == "string" and paths.vad ~= "")
-            and Lzt.normalizeVadToMs(Lzt.parseVADtsv(paths.vad)) or nil
-        Lzt.auxFlux = flux
-        local lim = math.max(0, finiteNumber(opts.limit) or defaultLegacyLimitMs)
-        return Lzt.runClusterAnalysis(subs, selected, lim, files, opts)
-    end
-    local ok, result = pcall(execute)
-    Lzt.auxVad, Lzt.auxFlux = nil, nil
-    if not ok then
-        for index, line in pairs(originals) do subs[index] = line end
-        error(result, 0)
-    end
-    return result
-end
-
 local Timing = {
     VERSION = moduleVersion,
     version = moduleVersion,
@@ -1687,11 +731,7 @@ local Timing = {
     parseSilenceFile = parseSilenceFile, parseVadFile = parseVadFile,
     parseFluxFile = parseFluxFile, parseEnvFile = parseEnvFile,
     parseKeyframeFile = parseKeyframeFile, getKeyframes = getKeyframes,
-    scriptDirAndBase = scriptDirAndBase, listDir = listDir,
-    classifyDataFile = classifyDataFile, chapterOf = chapterOf,
-    discoverPaths = discoverPaths, pathKeys = pathKeys,
     buildSignals = buildSignals, detectVoice = detectVoice, tune = tune,
-    lzt = Lzt,
 }
 
 Timing.reconstructor = (function()
@@ -1700,7 +740,6 @@ local Reconstructor = {
     _VERSION = "1.0.0",
 }
 
-local Context = require("kite.AssContext")
 local checkCancelled = LineOps.checkCancelled
 local spacingWidthIterations = 32
 local spacingClusterIterations = 12
@@ -2846,7 +1885,7 @@ Reconstructor.format_time = formatTime
 Reconstructor.DEFAULTS = shallowCopy(defaults)
 
 local function showMessage(message)
-    return require("kite.UI").message(message,{title="Macaria Revert",button="OK"})
+    return KiteUI.message(message,{title="Macaria Revert",button="OK"})
 end
 local function subtitleLine(line)
     return {
@@ -2929,8 +1968,8 @@ local function canRun(subs, sel)
 end
 
 function Reconstructor.run(subs, selection)
-    local UI = require("kite.UI")
-    local store = require("kite.UI").Settings.open("kite.MacariaRevert", "1.0.0", {main=defaults})
+    local UI = KiteUI
+    local store = KiteUI.Settings.open("kite.MacariaRevert", "1.0.0", {main=defaults})
     local state = mergedOptions(store:values("main"))
     state.res_x, state.res_y = nil, nil
     local report = "Select generated events. Preview lists the proposed bases. Reconstruct inserts them as comments after the selection."
@@ -3096,33 +2135,7 @@ local LANG = {
         lazyt_json_filter  = "JSON (*.json)|*.json|All files (*.*)|*.*",
         lazyt_err_parse    = "Could not read the waveform JSON:\n%s",
         lazyt_err_no_wave  = "This mode needs a waveform JSON (peaks). Pick one to continue.",
-        at_title           = "Auto Timing — %s",
-        at_lbl_detector    = "Method:",
-        at_msg_done        = "Auto Timing · %s\n%s",
-        at_hint            = "Lazy = JSON. Busy = Kite Timing files (+ JSON).",
-        at_hint_mode       = "Full=method+KFs. Raw=method only. Post=current+KFs. Legacy=no KFs.",
-        at_lbl_data        = "Busy files:",
-        at_busy_hint       = "Busy uses signal files from Kite Timing. Waveform JSON can be added in the main window.",
-        at_chk_discover    = "Find signal files next to the subtitle",
-        at_chk_discover_legacy = "Find silence files next to the subtitle",
-        at_lbl_sil         = "Silences 30/40/50:",
-        at_lbl_vad         = "VAD intervals:",
-        at_lbl_flux        = "Flux events:",
-        at_lbl_env         = "RMS/dB envelope:",
-        at_sec_legacy      = "── Legacy ──",
-        at_legacy_hint     = "Legacy uses silence files and does not use video keyframes.",
-        at_lbl_method      = "Method:",
-        at_lbl_limit       = "Limit (ms):",
-        at_chk_silonly     = "Silences only (ignore method)",
-        at_data_title      = "Pick Busy files (matched by name)",
-        at_legacy_data_title = "Pick Legacy silence files",
-        at_err_module      = "Busy and Legacy need the Kite Timing module. Install or update it with DependencyControl.",
-        at_err_busy_input  = "Busy needs a waveform JSON or at least one Busy file.",
-        at_err_sil         = "Legacy needs at least one silence file.",
-        at_legacy_done     = "Legacy: %d lines modified.",
         btn_data           = "Busy Files...",
-        btn_legacy         = "Legacy...",
-        btn_run_legacy     = "Execute",
         msg_config_saved   = "Config saved.",
 
         data_import_paste_hint = "Paste 'Dialogue:' lines (or use one of the modes).",
@@ -3228,33 +2241,7 @@ local LANG = {
         lazyt_json_filter  = "JSON (*.json)|*.json|Todos los archivos (*.*)|*.*",
         lazyt_err_parse    = "No pude leer el JSON de onda:\n%s",
         lazyt_err_no_wave  = "Este modo necesita un JSON de onda (picos). Elige uno para continuar.",
-        at_title           = "Auto Timing — %s",
-        at_lbl_detector    = "Método:",
-        at_msg_done        = "Auto Timing · %s\n%s",
-        at_hint            = "Lazy = JSON. Busy = archivos Kite Timing (+ JSON).",
-        at_hint_mode       = "Completo=método+KFs. Bruto=solo método. Post=actual+KFs. Legacy=sin KFs.",
-        at_lbl_data        = "Archivos Busy:",
-        at_busy_hint       = "Busy usa archivos de señales de Kite Timing. El JSON de onda se suma desde la ventana principal.",
-        at_chk_discover    = "Buscar archivos Busy junto al subtítulo",
-        at_chk_discover_legacy = "Buscar silencios junto al subtítulo",
-        at_lbl_sil         = "Silencios 30/40/50:",
-        at_lbl_vad         = "Intervalos VAD:",
-        at_lbl_flux        = "Eventos flux:",
-        at_lbl_env         = "Envelope RMS/dB:",
-        at_sec_legacy      = "── Legacy ──",
-        at_legacy_hint     = "Legacy usa archivos de silencios y no usa keyframes del video.",
-        at_lbl_method      = "Método:",
-        at_lbl_limit       = "Límite (ms):",
-        at_chk_silonly     = "Solo silencios (ignora el método)",
-        at_data_title      = "Elige archivos Busy (por nombre)",
-        at_legacy_data_title = "Elige silencios para Legacy",
-        at_err_module      = "Busy y Legacy necesitan el módulo Kite Timing. Instálalo o actualízalo con DependencyControl.",
-        at_err_busy_input  = "Busy necesita un JSON de onda o al menos un archivo Busy.",
-        at_err_sil         = "Legacy necesita al menos un archivo de silencios.",
-        at_legacy_done     = "Legacy: %d líneas modificadas.",
         btn_data           = "Archivos Busy...",
-        btn_legacy         = "Legacy...",
-        btn_run_legacy     = "Execute",
         msg_config_saved   = "Configuración guardada.",
         data_import_paste_hint = "Pega líneas 'Dialogue:' (o usa uno de los modos).",
     },
@@ -3359,33 +2346,7 @@ local LANG = {
         lazyt_json_filter  = "JSON (*.json)|*.json|Todos os arquivos (*.*)|*.*",
         lazyt_err_parse    = "Não consegui ler o JSON da onda:\n%s",
         lazyt_err_no_wave  = "Este modo precisa de um JSON da onda (picos). Escolha um para continuar.",
-        at_title           = "Auto Timing — %s",
-        at_lbl_detector    = "Método:",
-        at_msg_done        = "Auto Timing · %s\n%s",
-        at_hint            = "Lazy = JSON. Busy = arquivos Kite Timing (+ JSON).",
-        at_hint_mode       = "Completo=método+KFs. Bruto=só método. Pós=atual+KFs. Legacy=sem KFs.",
-        at_lbl_data        = "Arquivos Busy:",
-        at_busy_hint       = "Busy usa arquivos de sinais do Kite Timing. O JSON da onda pode ser somado na janela principal.",
-        at_chk_discover    = "Buscar arquivos Busy junto da legenda",
-        at_chk_discover_legacy = "Buscar silêncios junto da legenda",
-        at_lbl_sil         = "Silêncios 30/40/50:",
-        at_lbl_vad         = "Intervalos VAD:",
-        at_lbl_flux        = "Eventos flux:",
-        at_lbl_env         = "Envelope RMS/dB:",
-        at_sec_legacy      = "── Legacy ──",
-        at_legacy_hint     = "Legacy usa arquivos de silêncios e não usa keyframes do vídeo.",
-        at_lbl_method      = "Método:",
-        at_lbl_limit       = "Limite (ms):",
-        at_chk_silonly     = "Só silêncios (ignora o método)",
-        at_data_title      = "Escolha arquivos Busy (por nome)",
-        at_legacy_data_title = "Escolha silêncios para Legacy",
-        at_err_module      = "Busy e Legacy precisam do módulo Kite Timing. Instale ou atualize com DependencyControl.",
-        at_err_busy_input  = "Busy precisa de um JSON da onda ou ao menos um arquivo Busy.",
-        at_err_sil         = "Legacy precisa de ao menos um arquivo de silêncios.",
-        at_legacy_done     = "Legacy: %d linhas modificadas.",
         btn_data           = "Arquivos Busy...",
-        btn_legacy         = "Legacy...",
-        btn_run_legacy     = "Execute",
         msg_config_saved   = "Configuração salva.",
         data_import_paste_hint = "Cole linhas 'Dialogue:' (ou use um dos modos).",
     },
@@ -3938,7 +2899,6 @@ end)()
 
 Timing.Waveform = (function()
 local M = {}
-local Core = require("kite.Core")
 local floor, max, abs = math.floor, math.max, math.abs
 local trim = Core.trim
 local integerArray
@@ -4021,9 +2981,13 @@ function M.read(path, progress, checkCancelled)
             sum = sum + max(abs(pending), abs(value))
             prefix[count] = sum
             pending = nil
-            if count % 100000 == 0 then progress("Reading waveform peaks...", 15*count/best.count) end
+            if count % 100000 == 0 then
+                checkCancelled()
+                progress("Reading waveform peaks...", 15*count/best.count)
+            end
         end
     end
+    checkCancelled()
     if pending ~= nil or count ~= best.count then error("The number of peak pairs differs from the declared point count.", 0) end
     return {prefix=prefix, n=count, point_ms=best.pm, origin=origin, duration=duration}
 end

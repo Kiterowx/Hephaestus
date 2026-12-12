@@ -94,26 +94,27 @@ fn managed(home: &Path) -> Option<PathBuf> {
 
 pub fn resolve(mode: &str, profile: &Path, home: &Path) -> Result<bool> {
     match mode {
-        "existing" => Ok(false),
-        "auto" if !standard_profile(profile) => Ok(false),
-        "auto" => Ok(managed(home).is_some() || existing(profile).is_none()),
+        "auto" if standard_profile(profile) => Ok(managed(home).is_some() || existing(profile).is_none()),
+        "existing" | "auto" => {
+            existing(profile).ok_or("Select a compatible Aegisub profile with a 64-bit executable, LuaJIT and video frame access.")?;
+            Ok(false)
+        }
         "managed" if standard_profile(profile) => Ok(true),
         "managed" => Err("The included Aegisub build uses the default Aegisub profile. Select that profile or use your portable copy.".into()),
         _ => Err("Choose auto, existing or managed for --host.".into()),
     }
 }
 
-pub fn missing_existing(mode: &str, profile: &Path) -> bool {
-    (mode == "existing" || mode == "auto" && !standard_profile(profile))
-        && existing(profile).is_none()
+pub fn detect(home: &Path, profile: &Path) -> Result<PathBuf> {
+    let local = standard_profile(profile).then(|| managed(home)).flatten();
+    local
+        .filter(|p| compatible(p))
+        .or_else(|| existing(profile))
+        .ok_or_else(|| "Could not locate a compatible Aegisub executable for this profile.".into())
 }
 
 pub fn launch(home: &Path, profile: &Path) -> Result<()> {
-    let local = standard_profile(profile).then(|| managed(home)).flatten();
-    let path = local
-        .or_else(|| existing(profile))
-        .ok_or("Could not locate a compatible Aegisub executable for this profile.")?
-        .canonicalize()?;
+    let path = detect(home, profile)?.canonicalize()?;
     let wide: Vec<_> = path.as_os_str().encode_wide().chain([0]).collect();
     if wide.len() < 190 {
         Command::new(path).spawn()?;

@@ -76,9 +76,10 @@ struct View {
     last: Option<[i32; 2]>,
     split: f32,
     image: Arc<RenderImage>,
+    original: Option<Arc<RenderImage>>,
+    dirty: bool,
     canvas_bounds: Rc<Cell<Bounds<Pixels>>>,
     history: Vec<(Vec<Change>, Vec<Change>)>,
-    ink_edited: Vec<bool>,
     focus: gpui::FocusHandle,
     mode: &'static str,
     error: Option<String>,
@@ -88,15 +89,15 @@ struct View {
     job: u64,
 }
 
-fn frame_image(data: &Editor, i: usize, split: Option<f32>, patch: bool) -> Arc<RenderImage> {
+fn frame_image(data: &Editor, i: usize, tool: Tool) -> Arc<RenderImage> {
     let r = &data.regions[i];
     let (w, h) = data.frame.dimensions();
     let out = RgbaImage::from_fn(w, h, |x, y| {
         let opacity = f32::from(r.mask.get_pixel(x, y)[0]) / 255.;
         let source = data.frame.get_pixel(x, y);
-        let rgb = match split {
-            Some(f) if (x as f32) < f * w as f32 => source.0,
-            Some(_) if patch => {
+        let rgb = match tool {
+            Tool::Original => source.0,
+            Tool::Patch => {
                 if let Some(layer) = r.rendered.as_ref().and_then(|p| p.layer.as_ref())
                     && r.patch.is_some()
                     && x >= layer.x
@@ -116,7 +117,7 @@ fn frame_image(data: &Editor, i: usize, split: Option<f32>, patch: bool) -> Arc<
                     source.0
                 }
             }
-            Some(_) if r.repaired.is_some() => r.repaired.as_ref().unwrap().get_pixel(x, y).0,
+            Tool::Compare => r.repaired.as_ref().map_or(source.0, |p| p[(x, y)].0),
             _ if r.ink.as_ref().is_some_and(|ink| ink[(x, y)][0] > 0) => [210, 68, 94],
             _ if opacity > 0. => std::array::from_fn(|c| {
                 (f32::from(source[c]) * (1. - opacity * 0.5) + [54., 178., 130.][c] * opacity * 0.5)
@@ -132,16 +133,14 @@ fn frame_image(data: &Editor, i: usize, split: Option<f32>, patch: bool) -> Arc<
 impl View {
     fn refresh(&mut self) {
         if let Some(data) = &self.data {
-            self.image = frame_image(
-                data,
-                self.active,
-                if self.tool == Tool::Original {
-                    Some(1.)
-                } else {
-                    matches!(self.tool, Tool::Compare | Tool::Patch).then_some(self.split)
-                },
-                self.tool == Tool::Patch,
-            );
+            self.dirty = false;
+            self.image = frame_image(data, self.active, self.tool);
+            if matches!(self.tool, Tool::Compare | Tool::Patch) {
+                self.original
+                    .get_or_insert_with(|| frame_image(data, self.active, Tool::Original));
+            } else {
+                self.original = None;
+            }
         }
     }
 
@@ -218,7 +217,7 @@ impl View {
             ink: r.ink.clone(),
             points: r.prompts.clone(),
             bounds: r.bounds,
-            ink_edited: self.ink_edited[self.active],
+            ink_edited: r.ink_edited,
             ink_sensitivity: data.sensitivity,
             classic_ink: data.profile == "autogrask-classic",
             sensitivity,
@@ -230,7 +229,7 @@ impl View {
             if i == self.active {
                 continue;
             }
-            if !self.ink_edited[i] {
+            if !region.ink_edited {
                 region.ink = None;
             }
             region.invalidate_patch();
@@ -275,7 +274,7 @@ impl View {
                 ),
                 points: std::mem::replace(&mut r.prompts, last.points),
                 bounds: std::mem::replace(&mut r.bounds, last.bounds),
-                ink_edited: std::mem::replace(&mut self.ink_edited[self.active], last.ink_edited),
+                ink_edited: std::mem::replace(&mut r.ink_edited, last.ink_edited),
                 ink_sensitivity: data.sensitivity,
                 classic_ink,
                 sensitivity: last
@@ -297,8 +296,8 @@ impl View {
         let (w, h) = r.mask.dimensions();
         let ink = matches!(self.tool, Tool::InkAdd | Tool::InkErase);
         if ink {
-            self.ink_edited[self.active] = true;
-        } else if !self.ink_edited[self.active] {
+            r.ink_edited = true;
+        } else if !r.ink_edited {
             r.ink = None;
         }
         if ink && r.ink.is_none() {
@@ -408,7 +407,7 @@ impl View {
                 let r = &mut self.data.as_mut().unwrap().regions[self.active];
                 r.mask = mask;
                 r.ink = None;
-                self.ink_edited[self.active] = false;
+                r.ink_edited = false;
                 r.invalidate_patch();
                 self.refresh();
             }
@@ -422,6 +421,17 @@ impl View {
     fn gesture(&mut self, p: [i32; 2], new: bool) {
         let p = self.snapped(p);
         if new {
+            if matches!(self.tool, Tool::AddPoint | Tool::RemovePoint | Tool::Box) {
+                let r = &self.data.as_ref().unwrap().regions[self.active];
+                let count = r.prompts.len() + usize::from(self.tool != Tool::Box);
+                let boxed = self.tool == Tool::Box || r.bounds.is_some();
+                self.error = hephaestus_mask::Models::check_points(count, boxed).err();
+                if self.error.is_some() {
+                    self.start = None;
+                    self.last = None;
+                    return;
+                }
+            }
             self.start = Some(p);
             self.last = Some(p);
             if !matches!(self.tool, Tool::Compare | Tool::Patch | Tool::Original) {
@@ -436,8 +446,11 @@ impl View {
                     .push([p[0], p[1], i32::from(self.tool == Tool::AddPoint)]);
             }
             Tool::Brush | Tool::Erase | Tool::InkAdd | Tool::InkErase => {
+                if !new && self.last == Some(p) {
+                    return;
+                }
                 self.brush(self.last.unwrap_or(p), p);
-                self.refresh();
+                self.dirty = true;
             }
             Tool::Box => {
                 self.data.as_mut().unwrap().regions[self.active].bounds = Some([
@@ -449,7 +462,6 @@ impl View {
             }
             Tool::Compare | Tool::Patch => {
                 self.split = p[0] as f32 / self.data.as_ref().unwrap().frame.width() as f32;
-                self.refresh();
             }
             _ => {}
         }
@@ -513,6 +525,7 @@ impl View {
                     let r = &mut data.regions[i];
                     r.mask = mask;
                     r.ink = None;
+                    r.ink_edited = false;
                     r.invalidate_patch();
                     Ok(None)
                 })(),
@@ -520,6 +533,7 @@ impl View {
                     let r = &mut data.regions[i];
                     r.mask = hephaestus_mask::surface::morph(&r.mask, 1, action == "grow");
                     r.ink = None;
+                    r.ink_edited = false;
                     r.invalidate_patch();
                     Ok(None)
                 }
@@ -569,19 +583,6 @@ impl View {
                             view.save_change(change);
                         }
                         view.clear_lasso();
-                        if matches!(
-                            action,
-                            "segment"
-                                | "inside"
-                                | "whole"
-                                | "ink"
-                                | "threshold"
-                                | "find"
-                                | "grow"
-                                | "shrink"
-                        ) {
-                            view.ink_edited[view.active] = false;
-                        }
                         view.error = None;
                         if action == "inpaint" {
                             view.tool = Tool::Compare;
@@ -614,6 +615,9 @@ impl Drop for View {
 
 impl Render for View {
     fn render(&mut self, _: &mut Window, cx: &mut Context<Self>) -> impl IntoElement {
+        if self.dirty {
+            self.refresh();
+        }
         let root = div()
             .track_focus(&self.focus)
             .on_key_down(cx.listener(|v, e: &gpui::KeyDownEvent, w, cx| {
@@ -838,7 +842,7 @@ pub fn edit(data: Editor) -> Result<Option<Value>, String> {
     } else {
         "fill"
     };
-    let image = frame_image(&data, 0, None, false);
+    let image = frame_image(&data, 0, Tool::AddPoint);
     let outcome: ResultValue = Rc::new(RefCell::new(Ok(None)));
     let output = Rc::clone(&outcome);
     Application::new().run(move |cx: &mut App| {
@@ -864,7 +868,6 @@ pub fn edit(data: Editor) -> Result<Option<Value>, String> {
             let history = (0..data.regions.len())
                 .map(|_| (Vec::new(), Vec::new()))
                 .collect();
-            let ink_edited = vec![false; data.regions.len()];
             let progress = Arc::clone(&data.progress);
             cx.new(|cx| {
                 if data.immediate {
@@ -896,9 +899,10 @@ pub fn edit(data: Editor) -> Result<Option<Value>, String> {
                     last: None,
                     split: 0.5,
                     image,
+                    original: None,
+                    dirty: false,
                     canvas_bounds: Rc::new(Cell::new(Bounds::default())),
                     history,
-                    ink_edited,
                     focus,
                     mode,
                     error: None,

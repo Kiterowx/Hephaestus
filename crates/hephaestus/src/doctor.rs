@@ -2,25 +2,37 @@ use hephaestus_mask::{Models, Settings};
 use hephaestus_ui::{Device, Finding, Report};
 use serde_json::{Map, Value, json};
 use std::{
-    collections::BTreeSet,
     ffi::OsString,
-    fs::{self, OpenOptions},
+    fs::OpenOptions,
     io::{BufRead, BufReader, Read, Write},
     path::{Path, PathBuf},
 };
 
-const SCRIPTS: [(&str, &[&str]); 7] = [
-    ("blur", &["Core", "UI", "AssContext"]),
-    ("drawing", &["UI", "Core", "ShapeOptimizer"]),
-    ("mask", &["UI", "Core", "ShapeOptimizer"]),
-    (
-        "motion",
-        &["MotionEngine", "UI", "AssContext", "ShapeOptimizer"],
-    ),
-    ("muxing", &[]),
-    ("timing", &["Timing"]),
-    ("warp", &["Core", "AssContext", "MotionEngine"]),
-];
+fn check(result: Result<String, String>) -> Value {
+    match result {
+        Ok(detail) => json!({"ready":true,"detail":detail,"required":true}),
+        Err(detail) => json!({"ready":false,"detail":detail,"required":true}),
+    }
+}
+
+fn profile_checks(home: &Path, profile: &Path, checks: &mut Map<String, Value>) {
+    checks.insert(
+        "Aegisub".into(),
+        check(
+            hephaestus_package::host::detect(home, profile)
+                .map(|p| p.display().to_string())
+                .map_err(|e| e.to_string()),
+        ),
+    );
+    checks.insert(
+        "Automation".into(),
+        check(
+            hephaestus_package::check_profile(home, profile)
+                .map(|count| format!("{count} automation files found"))
+                .map_err(|e| e.to_string()),
+        ),
+    );
+}
 
 pub fn report(home: &Path, profile: &Path, module: &str, device: Device) -> Result<Report, String> {
     use std::os::windows::process::CommandExt;
@@ -33,7 +45,7 @@ pub fn report(home: &Path, profile: &Path, module: &str, device: Device) -> Resu
         .creation_flags(0x08000000)
         .output()
         .map_err(|e| e.to_string())?;
-    let value: Value = serde_json::from_slice(&run.stdout).map_err(|_| {
+    let mut value: Value = serde_json::from_slice(&run.stdout).map_err(|_| {
         format!(
             "Diagnostics failed: {}",
             String::from_utf8_lossy(&run.stderr)
@@ -42,7 +54,8 @@ pub fn report(home: &Path, profile: &Path, module: &str, device: Device) -> Resu
     if !value["checks"].is_object() || !value["version"].is_string() {
         return Err("Invalid diagnostics report.".into());
     }
-    let mut findings: Vec<Finding> = value["checks"]
+    profile_checks(home, profile, value["checks"].as_object_mut().unwrap());
+    let findings: Vec<Finding> = value["checks"]
         .as_object()
         .into_iter()
         .flatten()
@@ -53,64 +66,6 @@ pub fn report(home: &Path, profile: &Path, module: &str, device: Device) -> Resu
             detail: check["detail"].as_str().unwrap_or_default().to_owned(),
         })
         .collect();
-    let root = program
-        .parent()
-        .and_then(Path::parent)
-        .ok_or("Invalid installation path.")?;
-    let mut file = |name: String, path: PathBuf| {
-        let exists = path.is_file();
-        let owned = matches!(name.as_str(), "Automation script" | "Lua kite.Automatons");
-        let ready = exists
-            && (!owned
-                || path.strip_prefix(profile).is_ok_and(|relative| {
-                    fs::read(root.join(relative)).is_ok_and(|expected| {
-                        fs::read(&path).is_ok_and(|actual| expected == actual)
-                    })
-                }));
-        findings.push(Finding {
-            name,
-            ready,
-            required: true,
-            detail: if ready {
-                path.strip_prefix(profile)
-                    .unwrap_or(&path)
-                    .display()
-                    .to_string()
-            } else if exists {
-                format!("Different from the installed version: {}", path.display())
-            } else {
-                format!("Missing {}", path.display())
-            },
-        });
-    };
-    let automation = profile.join("automation");
-    file(
-        "Automation script".into(),
-        automation.join("autoload").join("kite.Hephaestus.lua"),
-    );
-    let include = automation.join("include").join("kite");
-    let mut scripts = BTreeSet::from(["Automatons"]);
-    for (id, names) in SCRIPTS {
-        if module == "all" || module == id {
-            scripts.extend(names.iter().copied());
-        }
-    }
-    for name in scripts {
-        let lua = include.join(format!("{name}.lua"));
-        let moon = include.join(format!("{name}.moon"));
-        file(
-            format!("Lua kite.{name}"),
-            if moon.is_file() { moon } else { lua },
-        );
-    }
-    if module == "all" || module == "timing" {
-        for tool in ["ffmpeg", "ffprobe"] {
-            file(
-                tool.into(),
-                root.join("tools").join("bin").join(format!("{tool}.exe")),
-            );
-        }
-    }
     Ok(Report {
         version: value["version"].as_str().unwrap_or_default().to_owned(),
         ready: run.status.success()
@@ -120,48 +75,99 @@ pub fn report(home: &Path, profile: &Path, module: &str, device: Device) -> Resu
     })
 }
 
-fn collect(home: &Path, module: &str, device: &str) -> Result<Value, String> {
-    let all = module == "all";
-    if hephaestus_ui::Device::parse(device).is_none() {
+fn media_tool(root: &Path, name: &str) -> Result<String, String> {
+    use std::os::windows::process::CommandExt;
+    let path = root.join("tools/bin").join(format!("{name}.exe"));
+    let out = std::process::Command::new(&path)
+        .arg("-version")
+        .creation_flags(0x08000000)
+        .output()
+        .map_err(|e| format!("{}: {e}", path.display()))?;
+    if !out.status.success() {
+        return Err(format!("{name} failed to start ({})", out.status));
+    }
+    String::from_utf8_lossy(&out.stdout)
+        .lines()
+        .next()
+        .filter(|line| line.starts_with(name))
+        .map(str::to_owned)
+        .ok_or_else(|| format!("Unexpected {name} version output."))
+}
+
+fn collect(
+    home: &Path,
+    profile: Option<&Path>,
+    module: &str,
+    device: &str,
+) -> Result<Value, String> {
+    if Device::parse(device).is_none() {
         return Err("Unknown compute device.".into());
     }
-    if !all
-        && ![
-            "blur", "drawing", "mask", "motion", "muxing", "timing", "warp",
-        ]
-        .contains(&module)
+    let program = hephaestus_package::installed_program(home).map_err(|e| e.to_string())?;
+    if std::env::current_exe()
+        .and_then(|p| p.canonicalize())
+        .map_err(|e| e.to_string())?
+        != program.canonicalize().map_err(|e| e.to_string())?
     {
-        return Err("Unknown module.".into());
+        return Err(format!("Run diagnostics with {}.", program.display()));
+    }
+    let root = program
+        .parent()
+        .and_then(Path::parent)
+        .ok_or("Invalid installation path.")?;
+    let installed = hephaestus_package::installed_modules(home);
+    let requested = match module {
+        "installed" => installed.clone(),
+        "all" => hephaestus_package::MODULES.map(str::to_owned).into(),
+        id if hephaestus_package::MODULES.contains(&id) => [id.to_owned()].into(),
+        _ => return Err("Unknown module.".into()),
+    };
+    if requested.is_empty() {
+        return Err("No tools are installed.".into());
     }
     let mut checks = Map::new();
-    let mut add = |label: &str, result: Result<String, String>| {
-        checks.insert(
-            label.to_owned(),
-            match result {
-                Ok(detail) => json!({"ready":true,"detail":detail}),
-                Err(detail) => json!({"ready":false,"detail":detail}),
-            },
-        );
+    if let Some(profile) = profile {
+        profile_checks(home, profile, &mut checks);
+    }
+    let mut add = |label: &str, result| {
+        checks.insert(label.to_owned(), check(result));
     };
-    if all || ["blur", "drawing", "mask", "warp"].contains(&module) {
+    for missing in requested.difference(&installed) {
+        add(
+            missing,
+            Err(format!("The {missing} tool is not installed.")),
+        );
+    }
+    let selected = |id: &str| requested.contains(id) && installed.contains(id);
+    if ["motion", "drawing", "timing"].into_iter().any(selected) {
+        for tool in ["ffmpeg", "ffprobe"] {
+            add(tool, media_tool(root, tool));
+        }
+    }
+    if ["blur", "drawing", "mask", "warp"]
+        .into_iter()
+        .any(selected)
+    {
         add(
             "libass",
             hephaestus_ass::Renderer::installed(64, 64).map(|_| "Renderer loaded".into()),
         );
     }
-    if all || module == "motion" {
+    if selected("motion") {
         add(
             "Motion CPU",
             std::thread::available_parallelism()
                 .map(|n| format!("Native tracker, {n} logical processors available"))
                 .map_err(|e| e.to_string()),
         );
-        add("Motion CUDA", hephaestus_motion::cuda_device());
+        if device != "cpu" {
+            add("Motion CUDA", hephaestus_motion::cuda_device());
+        }
     }
-    if all || module == "mask" {
+    if selected("mask") {
         add(
             "ONNX Runtime",
-            Models::providers(home).map(|p| p.join(", ")),
+            Models::providers(home, device != "cpu").map(|p| p.join(", ")),
         );
         let mut models = Models::new(Settings {
             home: home.to_owned(),
@@ -176,36 +182,32 @@ fn collect(home: &Path, module: &str, device: &str) -> Result<Value, String> {
             );
         }
     }
-    if all || module == "timing" {
-        add(
-            "Vocal separation runtime",
-            hephaestus_timing::check_vocal_runtime(home),
-        );
+    if selected("timing") {
+        for profile in hephaestus_package::installed_vocal_profiles(home) {
+            add(
+                &format!("Vocals ({profile})"),
+                hephaestus_timing::check_vocal_profile(home, &profile, device),
+            );
+        }
         add(
             "Silero VAD",
             hephaestus_timing::check_voice(home)
                 .map(|_| "Model verified and session loaded".into()),
         );
     }
-    if all || module == "muxing" {
+    if selected("muxing") {
         add("MKVToolNix", hephaestus_muxing::versions());
     }
     let mut ready = true;
     for (name, check) in &mut checks {
-        let required = match name.as_str() {
-            "Motion CUDA" => device == "cuda",
-            "Vocal separation runtime" => {
-                hephaestus_package::installed_vocal_profiles(home).contains("quality")
-            }
-            _ => true,
-        };
+        let required = name != "Motion CUDA" || device == "cuda";
         check["required"] = json!(required);
         ready &= !required || check["ready"] == true;
     }
     Ok(json!({"version":env!("CARGO_PKG_VERSION"),"device":device,"ready":ready,"checks":checks}))
 }
 pub fn run(args: &[OsString]) -> Result<(), String> {
-    const USAGE: &str = "hephaestus doctor --home DIRECTORY [--module all|blur|drawing|mask|motion|muxing|timing|warp] [--device auto|cpu|cuda|directml]";
+    const USAGE: &str = "hephaestus doctor --home DIRECTORY [--aegisub DIRECTORY] [--module installed|all|blur|drawing|mask|motion|muxing|timing|warp] [--device auto|cpu|cuda]";
     if let [flag, path] = args
         && flag == "--session"
     {
@@ -231,7 +233,8 @@ pub fn run(args: &[OsString]) -> Result<(), String> {
             let v: Value = serde_json::from_slice(&bytes).map_err(|e| e.to_string())?;
             collect(
                 Path::new(v["home"].as_str().ok_or(USAGE)?),
-                v["module"].as_str().unwrap_or("all"),
+                v["aegisub"].as_str().map(Path::new),
+                v["module"].as_str().unwrap_or("installed"),
                 v["device"].as_str().unwrap_or("auto"),
             )
         })()
@@ -241,7 +244,8 @@ pub fn run(args: &[OsString]) -> Result<(), String> {
             .map_err(|e| e.to_string());
     }
     let mut home: Option<PathBuf> = None;
-    let mut module = "all";
+    let mut profile = None;
+    let mut module = "installed";
     let mut device = "auto";
     let mut iter = args.iter();
     while let Some(key) = iter.next() {
@@ -252,12 +256,21 @@ pub fn run(args: &[OsString]) -> Result<(), String> {
         let value = iter.next().ok_or(USAGE)?;
         match key.to_str() {
             Some("--home") => home = Some(PathBuf::from(value)),
+            Some("--aegisub") => profile = Some(PathBuf::from(value)),
             Some("--module") => module = value.to_str().ok_or(USAGE)?,
             Some("--device") => device = value.to_str().ok_or(USAGE)?,
             _ => return Err(USAGE.into()),
         }
     }
-    let result = collect(&home.ok_or(USAGE)?, module, device)?;
+    let result =
+        collect(&home.ok_or(USAGE)?, profile.as_deref(), module, device).unwrap_or_else(|error| {
+            json!({
+                "version": env!("CARGO_PKG_VERSION"),
+                "device": device,
+                "ready": false,
+                "checks": {"Installation":check(Err(error))}
+            })
+        });
     println!(
         "{}",
         serde_json::to_string_pretty(&result).map_err(|e| e.to_string())?

@@ -1,8 +1,8 @@
-package.preload["Yutils"] = function() return require("tstools.Yutils") end
+package.preload["Yutils"] = package.preload["Yutils"] or function() return require("tstools.Yutils") end
 
 local DependencyControl = require("l0.DependencyControl")
 local depctrl = DependencyControl({
-    name="kite.MotionEngine", moduleName="kite.MotionEngine", version="3.9.2", author="Kiterow",
+    name="kite.MotionEngine", moduleName="kite.MotionEngine", version="3.9.3", author="Kiterow",
     description="Shared motion engine for Moka Motion and AutoMotion", url="https://github.com/Kiterowx/Kite-Aegisub-Scripts", feed="https://raw.githubusercontent.com/Kiterowx/Kite-Aegisub-Scripts/main/DependencyControl.json",
     {
         {"tstools.Yutils", version = "1.0.0", feed = "https://raw.githubusercontent.com/TypesettingTools/Yutils/master/DependencyControl.json"},
@@ -13,31 +13,18 @@ local depctrl = DependencyControl({
         {"arch.Perspective",version="1.2.1",feed="https://raw.githubusercontent.com/TypesettingTools/arch1t3cht-Aegisub-Scripts/main/DependencyControl.json"},
         {"arch.Util",version="0.1.0",feed="https://raw.githubusercontent.com/TypesettingTools/arch1t3cht-Aegisub-Scripts/main/DependencyControl.json"},
         {"ZF.main",version="2.3.0",feed="https://raw.githubusercontent.com/TypesettingTools/zeref-Aegisub-Scripts/main/DependencyControl.json"},
-        {"kite.Core",version="2.0.2",feed="https://raw.githubusercontent.com/Kiterowx/Kite-Aegisub-Scripts/main/DependencyControl.json"},
-        {"kite.UI",version="2.0.3",feed="https://raw.githubusercontent.com/Kiterowx/Kite-Aegisub-Scripts/main/DependencyControl.json"},
-        {"kite.PyBridge",version="2.0.2",feed="https://raw.githubusercontent.com/Kiterowx/Kite-Aegisub-Scripts/main/DependencyControl.json"},
-        {"kite.AssContext",version="2.0.1",feed="https://raw.githubusercontent.com/Kiterowx/Kite-Aegisub-Scripts/main/DependencyControl.json"},
-        {"kite.ShapeOptimizer",version="2.0.1",feed="https://raw.githubusercontent.com/Kiterowx/Kite-Aegisub-Scripts/main/DependencyControl.json"}
+        {"kite.Core",version="2.1.0",feed="https://raw.githubusercontent.com/Kiterowx/Kite-Aegisub-Scripts/main/DependencyControl.json"},
+        {"kite.UI",version="2.0.5",feed="https://raw.githubusercontent.com/Kiterowx/Kite-Aegisub-Scripts/main/DependencyControl.json"},
+        {"kite.PyBridge",version="2.0.5",feed="https://raw.githubusercontent.com/Kiterowx/Kite-Aegisub-Scripts/main/DependencyControl.json"},
+        {"kite.AssContext",version="2.1.0",feed="https://raw.githubusercontent.com/Kiterowx/Kite-Aegisub-Scripts/main/DependencyControl.json"},
+        {"kite.ShapeOptimizer",version="2.0.2",feed="https://raw.githubusercontent.com/Kiterowx/Kite-Aegisub-Scripts/main/DependencyControl.json"}
     }
 })
-depctrl:requireModules()
+local LineCollection, Tags, ASS, AMath, APersp, ArchUtil, ZF, KiteCore, KiteUI, PyBridge, AssContext, ShapeOptimizer = select(2, depctrl:requireModules())
 local script_name = "Moka Motion"
-local script_description = "Motion engine for Moka Motion and AutoMotion"
-local script_version = "3.9.2"
+local script_version = "3.9.3"
 local script_namespace = "kite.MokaMotion"
-local LineCollection = require("a-mo.LineCollection")
-local Tags = require("a-mo.Tags")
-local ASS = require("l0.ASSFoundation")
-local AMath = require("arch.Math")
-local APersp = require("arch.Perspective")
-local ArchUtil = require("arch.Util")
-local ZF = require("ZF.main")
-local KiteUI = require("kite.UI")
-local PyBridge = require("kite.PyBridge")
-local Media = require("kite.PyBridge").Media
-local LineOps = require("kite.Core").LineOps
-local KiteCore = require("kite.Core")
-local AssContext = require("kite.AssContext")
+local LineOps, Media = KiteCore.LineOps, PyBridge.Media
 local clipboard = require("aegisub.clipboard")
 local ShiftFrameKaraoke
 local FBFOptimizer = { }
@@ -1067,35 +1054,20 @@ ExpandSparseShapeSamples = function(samples, diagnostics)
   if last_frame - first_frame + 1 == #samples then
     return samples
   end
-  local by_frame
-  do
-    local _tbl_0 = { }
-    for _index_0 = 1, #samples do
-      local sample = samples[_index_0]
-      _tbl_0[sample.source_frame] = sample
-    end
-    by_frame = _tbl_0
-  end
-  local out, held, held_count = { }, nil, 0
-  for frame = first_frame, last_frame do
-    LineOps.checkCancelled()
-    local sample = by_frame[frame]
-    if sample then
-      held = sample
-      out[#out + 1] = sample
-    else
-      local fallback = held
-      if not (fallback) then
-        fallback = samples[1]
-      end
+  local out, held_count = {samples[1]}, 0
+  for i = 2, #samples do
+    local previous, current = samples[i - 1], samples[i]
+    for frame = previous.source_frame + 1, current.source_frame - 1 do
+      LineOps.checkCancelled()
       out[#out + 1] = {
         source_frame = frame,
-        masks = fallback.masks,
+        masks = previous.masks,
         interpolated = true,
         held = true
       }
       held_count = held_count + 1
     end
+    out[#out + 1] = current
   end
   diagnostics[#diagnostics + 1] = tostring(held_count) .. " missing Shape frames were held without compressing time; strict synchronization may reject them."
   return out
@@ -1155,6 +1127,9 @@ ParseShapeData = function(input)
   local by_frame, frames = { }, { }
   for _index_0 = 1, #masks do
     local mask = masks[_index_0]
+    if not finite(mask.frame) or math.abs(mask.frame) > 2147483647 then
+      return nil, "Shape frame is outside the supported timeline."
+    end
     if not (by_frame[mask.frame]) then
       by_frame[mask.frame] = { }
       frames[#frames + 1] = mask.frame
@@ -2078,102 +2053,13 @@ NormalizePath = function(path)
   if path == "" then
     return nil, "Empty ASS path."
   end
-  if ZF then
-    local ok, shape = pcall(function()
-      return ZF.shape(path)
-    end)
-    if not (ok and shape) then
-      return nil, "ZF.shape rejected the path: " .. tostring(shape)
-    end
-    local okBuild, built = pcall(function()
-      return trim(shape:build())
-    end)
-    if okBuild and built and built ~= "" then
-      return built
-    end
+  local ok, built = pcall(function()
+    return trim(ZF.shape(path):build())
+  end)
+  if not ok or built == "" then
+    return nil, "ZF.shape could not build the mask: " .. tostring(built)
   end
-  return path
-end
-local ManualBounds
-ManualBounds = function(path)
-  local min_x, min_y, max_x, max_y = math.huge, math.huge, -math.huge, -math.huge
-  local isX, found = true, false
-  for token in tostring(path or ""):gmatch("%S+") do
-    if token == "m" or token == "l" or token == "b" then
-      isX = true
-    else
-      local number = tonumber(token)
-      if number then
-        if isX then
-          min_x, max_x = math.min(min_x, number), math.max(max_x, number)
-        else
-          min_y, max_y = math.min(min_y, number), math.max(max_y, number)
-          found = true
-        end
-        isX = not isX
-      end
-    end
-  end
-  if not (found) then
-    return nil
-  end
-  return {
-    l = min_x,
-    t = min_y,
-    r = max_x,
-    b = max_y,
-    w = max_x - min_x,
-    h = max_y - min_y
-  }
-end
-local PathBounds
-PathBounds = function(path)
-  if ZF then
-    local ok, shape = pcall(function()
-      return ZF.shape(path)
-    end)
-    if ok and shape and shape.l and shape.t and shape.w and shape.h then
-      return {
-        l = shape.l,
-        t = shape.t,
-        r = shape.l + shape.w,
-        b = shape.t + shape.h,
-        w = shape.w,
-        h = shape.h
-      }
-    end
-  end
-  return ManualBounds(path)
-end
-local ManualShiftPath
-ManualShiftPath = function(path, dx, dy, decimals)
-  local out, isX = { }, true
-  for token in tostring(path or ""):gmatch("%S+") do
-    if token == "m" or token == "l" or token == "b" then
-      out[#out + 1], isX = token, true
-    else
-      local number = tonumber(token)
-      if number then
-        out[#out + 1] = FormatNumber(number + (isX and dx or dy), decimals)
-        isX = not isX
-      else
-        out[#out + 1] = token
-      end
-    end
-  end
-  return table.concat(out, " ")
-end
-local ShiftPath
-ShiftPath = function(path, dx, dy, decimals)
-  if ZF then
-    local ok, moved = pcall(function()
-      return trim(ZF.shape(path):move(dx, dy):build())
-    end)
-    if ok and moved and moved ~= "" then
-      return moved
-    end
-  end
-  return ManualShiftPath(path, dx, dy, decimals)
+  return built
 end
 local BuildShapeContext
 BuildShapeContext = function(opts, meta, script_res)
@@ -2290,15 +2176,13 @@ end
 local ShapeText
 ShapeText = function(path, opts)
   local decimals = clamp(opts.decimals, 0, 6)
-  local bounds = PathBounds(path) or {
-    l = 0,
-    t = 0,
-    w = 0,
-    h = 0
-  }
-  local local_path = ShiftPath(path, -bounds.l, -bounds.t, decimals)
+  local shape = ZF.shape(path)
+  local left, top = shape.l, shape.t
+  assert(finite(left) and finite(top), "The mask has invalid coordinates.")
+  local local_path = trim(shape:move(-left, -top):build())
+  assert(local_path ~= "", "The mask has no drawing commands.")
   local tags = opts.shape_tags or DEFAULTS.shape_tags
-  return "{\\an7\\pos(" .. tostring(FormatNumber(bounds.l, decimals)) .. "," .. tostring(FormatNumber(bounds.t, decimals)) .. ")\\fscx100\\fscy100" .. tostring(tags) .. "\\p1}" .. tostring(local_path) .. "{\\p0}"
+  return "{\\an7\\pos(" .. tostring(FormatNumber(left, decimals)) .. "," .. tostring(FormatNumber(top, decimals)) .. ")\\fscx100\\fscy100" .. tostring(tags) .. "\\p1}" .. tostring(local_path) .. "{\\p0}"
 end
 local RenderShapeLineText
 RenderShapeLineText = function(line, mode, path, opts)
@@ -3386,7 +3270,7 @@ EffectiveTransformSample = function(sample, reference, options, prefix)
   end
   return copy
 end
-local mapPathCoordinates = require("kite.ShapeOptimizer").AssDrawing.mapCoordinates
+local mapPathCoordinates = ShapeOptimizer.AssDrawing.mapCoordinates
 local RectClipToPath
 RectClipToPath = function(content)
   local args = LineOps.splitArguments(content)
@@ -3412,7 +3296,7 @@ RectClipToPath = function(content)
 end
 local ClipToFloatPath
 ClipToFloatPath = function(content)
-  local AssDrawing = require("kite.ShapeOptimizer").AssDrawing
+  local AssDrawing = ShapeOptimizer.AssDrawing
   content = trim(content)
   local rectangle = RectClipToPath(content)
   if rectangle then
@@ -6194,7 +6078,6 @@ MotionMain = function(inverse, initialDraft)
         else
           return sel
         end
-        _continue_0 = true
       until true
       if not _continue_0 then
         break
@@ -6253,7 +6136,6 @@ ShapeMain = function(mode)
         else
           return sel
         end
-        _continue_0 = true
       until true
       if not _continue_0 then
         break
@@ -6326,7 +6208,6 @@ PowerPinMain = function(subs, sel, active)
       else
         return sel
       end
-      _continue_0 = true
     until true
     if not _continue_0 then
       break
@@ -7655,6 +7536,8 @@ BuildTrimCommands = function(source, window, paths, settings)
         paths.temp_mkv,
         "-map",
         "0:V:0",
+        "-map_chapters",
+        "-1",
         "-c",
         "copy",
         "-movflags",

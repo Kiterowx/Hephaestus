@@ -1,21 +1,21 @@
 local DependencyControl = require("l0.DependencyControl")
 local depctrl = DependencyControl({
     name = "kite.PyBridge",
-    version = "2.0.4",
+    version = "2.0.5",
     description = "Shared process, filesystem and project-media utilities for Kite macros",
     author = "Kiterow",
     url = "https://github.com/Kiterowx/Kite-Aegisub-Scripts",
     moduleName = "kite.PyBridge",
     feed = "https://raw.githubusercontent.com/Kiterowx/Kite-Aegisub-Scripts/main/DependencyControl.json",
     {
-        {"kite.Core", version = "2.0.0", feed= "https://raw.githubusercontent.com/Kiterowx/Kite-Aegisub-Scripts/main/DependencyControl.json"},
+        {"kite.Core", version = "2.1.0", feed= "https://raw.githubusercontent.com/Kiterowx/Kite-Aegisub-Scripts/main/DependencyControl.json"},
         {"aka.command", version = "1.0.2", feed= "https://raw.githubusercontent.com/Akatmks/Akatsumekusa-Aegisub-Scripts/master/DependencyControl.json"},
     },
 })
-depctrl:requireModules()
+local Core, command = depctrl:requireModules()
 
 local PyBridge = (function()
-local moduleVersion = "2.0.4"
+local moduleVersion = "2.0.5"
 local PyBridge = { VERSION = moduleVersion, version = moduleVersion }
 local unpack = table.unpack or unpack
 
@@ -25,15 +25,13 @@ local function safeRequire(name)
     return nil
 end
 
-local Core = assert(safeRequire("kite.Core"), "kite.Core is required")
-local command = require("aka.command")
 local lfs = safeRequire("lfs")
 local ffi = safeRequire("ffi")
 
 
 PyBridge.isWindows = package.config:sub(1, 1) == "\\"
 PyBridge.separator = PyBridge.isWindows and "\\" or "/"
-PyBridge.available = command ~= nil and type(command.run_cmd_c) == "function"
+PyBridge.available = type(command.run_cmd_c) == "function" and type(command.p) == "function"
 
 local nativeSleep
 local nativeProcessExists
@@ -293,15 +291,7 @@ local function writeFile(path, data)
 end
 
 local function quote(value)
-    value = tostring(value or "")
-    if command and type(command.p) == "function" then
-        local ok, quoted = pcall(command.p, value)
-        if ok and type(quoted) == "string" and quoted ~= "" then return quoted end
-    end
-    if PyBridge.isWindows then
-        return '"' .. value:gsub("%%", "%%%%"):gsub('"', '\\"') .. '"'
-    end
-    return "'" .. value:gsub("'", "'\\''") .. "'"
+    return command.p(tostring(value or ""))
 end
 
 local function program(value, fallback)
@@ -391,7 +381,7 @@ local function sleep(milliseconds)
     end
     local seconds = string.format("%.3f", milliseconds / 1000)
     local ok, _, code = os.execute("sleep " .. seconds)
-    return ok == true or code == 0
+    return ok == true or ok == 0 or code == 0
 end
 
 local function chain(...)
@@ -779,14 +769,7 @@ local Media = (function(PyBridge)
 local moduleVersion = "1.4.0"
 local Media = { VERSION = moduleVersion, version = moduleVersion }
 
-local function safeRequire(name)
-    local ok, value = pcall(require, name)
-    if ok then return value end
-    return nil
-end
-
-local Core = assert(safeRequire("kite.Core"), "kite.Core is required")
-local LineOps = assert(safeRequire("kite.Core"), "kite.Core is required").LineOps
+local LineOps = Core.LineOps
 local pngSignature = "\137PNG\r\n\26\n"
 local pngMinimumSize = 33
 local pngHeaderSize = 13

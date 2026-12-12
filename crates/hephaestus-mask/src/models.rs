@@ -36,21 +36,16 @@ impl Models {
         }
     }
 
-    pub fn providers(home: &std::path::Path) -> Result<Vec<String>, String> {
-        let runtime = hephaestus_ort::Runtime::load(home, true)?;
+    pub fn providers(home: &std::path::Path, gpu: bool) -> Result<Vec<String>, String> {
+        let runtime = hephaestus_ort::Runtime::load(home, gpu)?;
         let mut names = vec!["CPU".to_owned()];
-        if runtime.has_cuda_provider
+        if gpu
+            && runtime.has_cuda_provider
             && ep::CUDA::default()
                 .is_available()
                 .map_err(|e| e.to_string())?
         {
             names.push("CUDA".into());
-        }
-        if ep::DirectML::default()
-            .is_available()
-            .map_err(|e| e.to_string())?
-        {
-            names.push("DirectML".into());
         }
         Ok(names)
     }
@@ -105,10 +100,8 @@ impl Models {
                 self.settings.device.as_str()
             };
             let devices: &[&str] = match requested {
-                "auto" if !self.runtime.as_ref().unwrap().has_cuda_provider => &["directml", "cpu"],
-                "auto" => &["cuda", "directml", "cpu"],
-                "cpu" => &["cpu"],
-                "directml" => &["directml"],
+                "auto" if self.runtime.as_ref().unwrap().has_cuda_provider => &["cuda", "cpu"],
+                "auto" | "cpu" => &["cpu"],
                 "cuda" => &["cuda"],
                 _ => return Err(format!("Unknown compute device: {requested}")),
             };
@@ -138,19 +131,6 @@ impl Models {
                                 return Err("CUDA is unavailable".into());
                             }
                             builder
-                                .with_execution_providers([ep.build().error_on_failure()])
-                                .map_err(|e| e.to_string())?
-                        }
-                        "directml" => {
-                            let ep = ep::DirectML::default();
-                            if !ep.is_available().map_err(|e| e.to_string())? {
-                                return Err("DirectML is unavailable".into());
-                            }
-                            builder
-                                .with_memory_pattern(false)
-                                .map_err(|e| e.to_string())?
-                                .with_parallel_execution(false)
-                                .map_err(|e| e.to_string())?
                                 .with_execution_providers([ep.build().error_on_failure()])
                                 .map_err(|e| e.to_string())?
                         }
@@ -200,6 +180,14 @@ impl Models {
         }
     }
 
+    pub fn check_points(count: usize, boxed: bool) -> Result<(), String> {
+        match (count, boxed) {
+            (5.., true) => Err("Use up to four points with a box.".into()),
+            (7.., false) => Err("Use up to six points without a box.".into()),
+            _ => Ok(()),
+        }
+    }
+
     pub fn segment(
         &mut self,
         image: &RgbImage,
@@ -208,7 +196,8 @@ impl Models {
         guide: Option<&GrayImage>,
     ) -> Result<GrayImage, String> {
         let (w, h) = image.dimensions();
-        let mut points: Vec<_> = prompts.to_vec();
+        Self::check_points(prompts.len(), box_.is_some())?;
+        let mut points = prompts.to_vec();
         if points.is_empty() && box_.is_none() {
             return Err("Add a point or a box.".into());
         }
@@ -216,6 +205,13 @@ impl Models {
             *x < 0 || *y < 0 || *x >= w as i32 || *y >= h as i32 || !matches!(c, 0 | 1)
         }) {
             return Err("Invalid mask point.".into());
+        }
+        if let Some(g) = guide
+            && prompts
+                .iter()
+                .any(|&[x, y, c]| c == 1 && g[(x as u32, y as u32)][0] == 0)
+        {
+            return Err("Place positive points inside the clip.".into());
         }
         let mut bounds: Vec<_> = points.iter().map(|p| (p[0], p[1])).collect();
         if let Some(g) = guide {
@@ -264,10 +260,6 @@ impl Models {
         }
         let mut coords = vec![0f32; 12];
         let mut labels = vec![-1f32; 6];
-        let limit = if box_.is_some() { 4 } else { 6 };
-        if points.len() > limit {
-            points.drain(..points.len() - limit);
-        }
         if let Some([a, b, c, d]) = box_ {
             points.splice(..0, [[a, b, 2], [c, d, 3]]);
         }
@@ -309,7 +301,6 @@ impl Models {
         let valid_w = ((mw as f64 * sw as f64 / 1024.).round_ties_even() as usize).max(1);
         let mut candidates: Vec<_> = (0..scores.len()).collect();
         candidates.sort_by(|&a, &b| scores[b].total_cmp(&scores[a]).then(b.cmp(&a)));
-        let mut fallback = None;
         for idx in candidates {
             let m = &masks[idx * mw * mh..(idx + 1) * mw * mh];
             let mut full = GrayImage::new(w, h);
@@ -324,17 +315,15 @@ impl Models {
                     }
                 }
             }
-            if !prompts
-                .iter()
-                .any(|[x, y, l]| *l == 0 && full.get_pixel(*x as u32, *y as u32)[0] > 0)
-            {
+            if prompts.iter().all(|&[x, y, label]| {
+                let p = (x as u32, y as u32);
+                let selected = full[p][0] > 0 && guide.is_none_or(|g| g[p][0] > 0);
+                selected == (label == 1)
+            }) {
                 return Ok(full);
             }
-            if fallback.is_none() {
-                fallback = Some(full);
-            }
         }
-        fallback.ok_or_else(|| "No mask candidates.".into())
+        Err("No mask matches all points. Adjust the points or box.".into())
     }
 
     pub(super) fn lama_tile(&mut self, bgr: Vec<f32>, mask: Vec<f32>) -> Result<Vec<u8>, String> {

@@ -47,7 +47,7 @@ impl NumberEditor for View {
                     let region = &mut data.regions[self.active];
                     region.ink = None;
                     region.invalidate_patch();
-                    self.ink_edited[self.active] = false;
+                    region.ink_edited = false;
                     if self.tool == Tool::Patch {
                         self.process("preview", w, cx);
                     } else if self.tool == Tool::Compare {
@@ -341,8 +341,8 @@ impl View {
                                 return;
                             }
                             d.profile = key.into();
-                            for (i, r) in d.regions.iter_mut().enumerate() {
-                                if !v.ink_edited[i] {
+                            for r in &mut d.regions {
+                                if !r.ink_edited {
                                     r.ink = None;
                                 }
                                 r.invalidate_patch();

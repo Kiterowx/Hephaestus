@@ -457,25 +457,18 @@ fn export_tools(d: &Value, sender: mpsc::Sender<Event>) -> Result<Value, String>
     } else {
         spans.push((0, 0, 0));
     }
-    let mut outputs = Vec::new();
-    for (i, (a, b, n)) in spans.into_iter().enumerate() {
-        let suffix = if d["span"] == "Each line" {
-            format!("_{}_{}_{}", i + 1, a, b)
-        } else if n > 0 {
-            format!("_{a}_{b}")
-        } else {
-            String::new()
-        };
-        let dest = folder.join(format!("{stem}{suffix}.waveform.json"));
-        req["output"] = json!(dest);
-        if n > 0 {
-            req["range"] = json!({"startMs": a, "endMs": b, "lineCount": n});
-        }
-        export::run(req.clone(), Path::new("."), &mut p, None)
-            .map_err(|e| format!("{e}\nFiles already saved: {}", outputs.len()))?;
-        outputs.push(dest);
+    if d["span"] == "Each line" {
+        return export::waveform_lines(req, &spans, &mut p);
     }
-    Ok(json!({"outputs": outputs}))
+    let (a, b, n) = spans[0];
+    let suffix = if n > 0 {
+        req["range"] = json!({"startMs": a, "endMs": b, "lineCount": n});
+        format!("_{a}_{b}")
+    } else {
+        String::new()
+    };
+    req["output"] = json!(folder.join(format!("{stem}{suffix}.waveform.json")));
+    export::run(req, Path::new("."), &mut p, None)
 }
 
 pub(super) fn background(data: Value, pipe: File) -> Result<Value, String> {
@@ -1497,18 +1490,18 @@ fn show(mut data: Value, view: View) -> Result<Value, String> {
                     "Selected lines"
                 });
             }
-            if !data["loud"].is_object() {
-                data["loud"] = json!({
-                    "scream_avg_db": -14.0,
-                    "scream_sample_db": -3.0,
-                    "scream_loud_ratio": 25.0,
-                    "scream_min_samples": 8.0,
-                    "scream_robust_z": 1.5,
+            if !data["loud_defaults"].is_object() {
+                data["loud_defaults"] = json!({
+                    "scream_avg_db": -13.0,
+                    "scream_sample_db": -17.0,
+                    "scream_loud_ratio": 35.0,
+                    "scream_min_samples": 3.0,
+                    "scream_robust_z": 0.5,
                     "scream_clean_previous": true,
                 });
             }
-            if data["loud_defaults"].is_null() {
-                data["loud_defaults"] = data["loud"].clone();
+            if !data["loud"].is_object() {
+                data["loud"] = data["loud_defaults"].clone();
             }
         }
     }

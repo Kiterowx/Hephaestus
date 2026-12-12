@@ -187,7 +187,13 @@ impl Source {
             && request.options.trace_profile == "compact";
         if !request.pixel {
             if let Some(tree) = &self.tree {
-                if vector(tree.root(), request, &mut result)? {
+                let bounds = tree.root().abs_bounding_box();
+                if bounds.left() >= 0.
+                    && bounds.top() >= 0.
+                    && bounds.right() <= tree.size().width()
+                    && bounds.bottom() <= tree.size().height()
+                    && vector(tree.root(), request, &mut result)?
+                {
                     return Ok(result);
                 }
                 result.lines.clear();
@@ -683,22 +689,11 @@ pub fn run(args: &[OsString]) -> Result<(), String> {
                     *path = parent.join(&*path);
                 }
             }
+            let output = hephaestus_frame::Output::reserve(Path::new(destination))?;
             let result = request.converted(BTreeMap::new(), false, |_| true)?;
-            let destination = Path::new(destination);
-            let parent = destination
-                .parent()
-                .filter(|p| !p.as_os_str().is_empty())
-                .unwrap_or(Path::new("."));
-            let mut file = tempfile::NamedTempFile::new_in(parent).map_err(|e| e.to_string())?;
-            {
-                let mut writer = std::io::BufWriter::new(file.as_file_mut());
-                serde_json::to_writer(&mut writer, &result).map_err(|e| e.to_string())?;
-                writer.flush().map_err(|e| e.to_string())?;
-            }
-            file.as_file_mut().sync_all().map_err(|e| e.to_string())?;
-            file.persist(destination)
-                .map(|_| ())
-                .map_err(|e| e.to_string())
+            output.write_with(|writer| {
+                serde_json::to_writer(writer, &result).map_err(|e| e.to_string())
+            })
         }
         [flag, pipe] if flag == "--session" => {
             let name = pipe

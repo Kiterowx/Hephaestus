@@ -24,14 +24,9 @@ pub fn valid_url(url: &str) -> bool {
     if url.bytes().any(|b| b <= 32 || b >= 127) || url.contains(['\\', '#', '@']) {
         return false;
     }
-    if let Some(tail) = url.strip_prefix("https://") {
-        return tail
-            .split_once('/')
-            .is_some_and(|(server, path)| !server.is_empty() && !path.is_empty());
-    }
-    url.strip_prefix("http://127.0.0.1:")
+    url.strip_prefix("https://")
         .and_then(|tail| tail.split_once('/'))
-        .is_some_and(|(port, path)| port.parse::<u16>().is_ok() && !path.is_empty())
+        .is_some_and(|(server, path)| !server.is_empty() && !path.is_empty())
 }
 
 pub(super) struct Partials {
@@ -81,7 +76,7 @@ impl Partials {
             return Ok(());
         }
         fs::create_dir_all(&self.dir)?;
-        if !crate::legacy_assets::ordinary(self.dir.parent().unwrap(), &self.dir)? {
+        if !crate::ordinary(self.dir.parent().unwrap(), &self.dir)? {
             return Err("Invalid partial download directory.".into());
         }
         for entry in fs::read_dir(&self.dir)? {
@@ -216,11 +211,7 @@ fn fetch(
             "--show-error",
             "--location",
             "--proto",
-            if url.starts_with("https:") {
-                "=https"
-            } else {
-                "=http"
-            },
+            "=https",
             "--proto-redir",
             "=https",
             "--connect-timeout",
@@ -334,21 +325,14 @@ pub(super) struct Existing {
 
 impl Existing {
     pub fn new(home: &Path, profile: &Path, previous: &serde_json::Value) -> Self {
-        let mut models = vec![home.join("models/audio")];
-        for name in ["config/kite.Automatons.json", "config/kite.Olympus.json"] {
-            if let Ok(v) = load_object(&profile.join(name)) {
-                if let Some(p) = v["separator_models"].as_str() {
-                    models.push(p.into());
-                }
-                if let Some(p) = v["separator"].as_str() {
-                    models.push(Path::new(p).join("models"));
-                }
+        let mut models = Vec::new();
+        if let Ok(v) = load_object(&profile.join("config/kite.Automatons.json")) {
+            if let Some(p) = v["separator_models"].as_str() {
+                models.push(p.into());
             }
-        }
-        if let Ok(v) = load_object(&home.join("olympus.json"))
-            && let Some(paths) = v["audio_models"].as_object()
-        {
-            models.extend(paths.values().filter_map(|v| v.as_str()).map(PathBuf::from));
+            if let Some(p) = v["separator"].as_str() {
+                models.push(Path::new(p).join("models"));
+            }
         }
         Self {
             home: home.into(),
@@ -374,17 +358,13 @@ impl Existing {
                 "quality/bs-roformer.yaml" => "quality/model_bs_roformer_ep_317_sdr_12.9755.yaml",
                 _ => tail,
             };
-            let managed = self.home.join("providers/separator/models");
-            for root in self.models.iter().chain([&managed]) {
+            for root in &self.models {
                 for relative in [tail, old] {
                     paths.push(root.join(relative));
                     if let Some(name) = Path::new(relative).file_name() {
                         paths.push(root.join(name));
                     }
                 }
-            }
-            if let Some(release) = &self.release {
-                paths.push(release.join("providers/separator/models").join(old));
             }
         }
         paths
@@ -403,7 +383,7 @@ impl Existing {
         for p in self.candidates(a) {
             if verify_with(&p, a, progress)? {
                 if a.path.starts_with("providers/separator/models/")
-                    && crate::legacy_assets::ordinary(&self.home, &p)?
+                    && crate::ordinary(&self.home, &p)?
                     && std::fs::hard_link(&p, cache.join(&a.hash)).is_ok()
                 {
                     let linked = cache.join(&a.hash);

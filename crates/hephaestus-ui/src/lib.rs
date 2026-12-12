@@ -16,7 +16,6 @@ pub enum Device {
     Auto,
     Cpu,
     Cuda,
-    DirectMl,
 }
 
 impl Device {
@@ -25,12 +24,11 @@ impl Device {
             Self::Auto => "auto",
             Self::Cpu => "cpu",
             Self::Cuda => "cuda",
-            Self::DirectMl => "directml",
         }
     }
 
     pub fn parse(name: &str) -> Option<Self> {
-        [Self::Auto, Self::Cpu, Self::Cuda, Self::DirectMl]
+        [Self::Auto, Self::Cpu, Self::Cuda]
             .into_iter()
             .find(|d| d.as_str() == name)
     }
@@ -62,7 +60,7 @@ pub struct Report {
 pub struct Services {
     pub load_settings: fn(&Path, &Path) -> Settings,
     pub doctor: fn(&Path, &Path, &str, Device) -> Result<Report, String>,
-    pub devices: fn(&Path) -> (Vec<Device>, Option<String>),
+    pub devices: fn() -> (Vec<Device>, Option<String>),
     pub save: fn(&Path, &Settings) -> Result<(), String>,
 }
 

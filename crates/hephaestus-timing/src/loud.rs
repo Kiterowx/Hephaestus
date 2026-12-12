@@ -48,11 +48,12 @@ pub(super) fn analyze(
     let mut cmd = Command::new(ffmpeg);
     cmd.args(["-hide_banner", "-nostats", "-nostdin", "-v", "error", "-i"])
         .arg(audio)
+        .args(["-t", &format!("{:.6}", total / 1000.)])
         .arg("-map")
         .arg(format!("0:a:{track}"))
         .args([
             "-af",
-            "astats=metadata=1:reset=1,ametadata=print:key=lavfi.astats.Overall.Peak_level:file=-",
+            "aresample=48000,asetnsamples=n=960:p=0,astats=metadata=1:reset=1,ametadata=print:key=lavfi.astats.Overall.Peak_level:file=-",
             "-f",
             "null",
             "NUL",
@@ -76,7 +77,7 @@ pub(super) fn analyze(
             s
         })
     });
-    crate::monitor::track(&child);
+    let _tracking = crate::monitor::track(&child);
     let read = (|| -> Result<Vec<(f64, f64)>, String> {
         let (mut v, mut t, mut shown) = (Vec::new(), None, 0.0);
         for line in BufReader::new(out).lines() {
@@ -124,25 +125,15 @@ pub(super) fn analyze(
         return Err(format!("FFmpeg failed: {}", err.trim()));
     }
     samples.sort_by(|a, b| a.0.total_cmp(&b.0));
-    let mut gaps: Vec<f64> = samples
-        .windows(2)
-        .map(|w| w[1].0 - w[0].0)
-        .filter(|g| *g > 0.0)
-        .collect();
-    let last_gap = if gaps.is_empty() {
-        0.0
-    } else {
-        median(&mut gaps)
-    };
     let spans: Vec<(f64, f64, f64)> = samples
         .iter()
         .enumerate()
-        .map(|(i, &(s, db))| (s, samples.get(i + 1).map_or(s + last_gap, |n| n.0), db))
+        .map(|(i, &(s, db))| (s, samples.get(i + 1).map_or(s + 20., |n| n.0.min(s + 20.)), db))
         .collect();
     let scores: Vec<Option<(f64, f64, usize)>> = items
         .iter()
         .map(|&(_, s, e)| {
-            let (mut w, mut pw, mut loud, mut n) = (0.0, 0.0, 0usize, 0usize);
+            let (mut w, mut pw, mut loud, mut n) = (0.0, 0.0, 0.0, 0usize);
             for &(a, b, db) in &spans[spans.partition_point(|x| x.1 <= s)..] {
                 if a >= e {
                     break;
@@ -153,11 +144,11 @@ pub(super) fn analyze(
                     pw += o * 10f64.powf(db / 10.0);
                     n += 1;
                     if db >= sample_db {
-                        loud += 1;
+                        loud += o;
                     }
                 }
             }
-            (w > 0.0).then(|| (10.0 * (pw / w).log10(), loud as f64 / n as f64, n))
+            (w > 0.0).then(|| (10.0 * (pw / w).log10(), loud / w, n))
         })
         .collect();
     let mut avgs: Vec<f64> = scores.iter().flatten().map(|s| s.0).collect();

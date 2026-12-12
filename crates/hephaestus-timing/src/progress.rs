@@ -159,7 +159,7 @@ pub(super) fn run_child(
         .stderr(errors.try_clone().map_err(|e| e.to_string())?)
         .spawn()
         .map_err(|e| format!("{name}: {e}"))?;
-    monitor::track(&child);
+    let _tracking = monitor::track(&child);
     let stream = BufReader::new(child.stdout.take().unwrap());
     let read = stream.split(b'\n').try_for_each(|bytes| {
         line(String::from_utf8_lossy(&bytes?).trim_end());

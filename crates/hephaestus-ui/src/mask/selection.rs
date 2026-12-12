@@ -202,12 +202,12 @@ impl View {
                     ink: r.ink.clone(),
                     points: r.prompts.clone(),
                     bounds: r.bounds,
-                    ink_edited: self.ink_edited[self.active],
+                    ink_edited: r.ink_edited,
                     ink_sensitivity: data.sensitivity,
                     classic_ink: data.profile == "autogrask-classic",
                     sensitivity: None,
                 };
-                if !self.ink_edited[self.active] {
+                if !r.ink_edited {
                     r.ink = None;
                 }
                 if let Some(ink) = &mut r.ink {
@@ -284,6 +284,7 @@ impl View {
         };
         let selection = if editing { r.bounds } else { None };
         let frame = Arc::clone(&self.image);
+        let original = self.original.clone();
         let bound = Rc::clone(&self.canvas_bounds);
         let split = matches!(self.tool, Tool::Compare | Tool::Patch).then_some(self.split);
         let camera = self.camera;
@@ -310,6 +311,14 @@ impl View {
                 let (o, s) = camera.fit(b, w, h);
                 let bounds = Bounds::new(o, size(px(w as f32 * s), px(h as f32 * s)));
                 let _ = win.paint_image(bounds, Default::default(), frame, 0, false);
+                if let (Some(f), Some(source)) = (split, original) {
+                    let mask = gpui::ContentMask {
+                        bounds: Bounds::new(o, size(px(w as f32 * s * f), px(h as f32 * s))),
+                    };
+                    win.with_content_mask(Some(mask), |win| {
+                        let _ = win.paint_image(bounds, Default::default(), source, 0, false);
+                    });
+                }
                 let at = |x: f32, y: f32| point(o.x + px(s * x), o.y + px(s * y));
                 for [x, y, c] in points {
                     let p = at(x as f32 + 0.5, y as f32 + 0.5);

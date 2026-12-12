@@ -3,7 +3,7 @@ members = ["crates/hephaestus", "crates/hephaestus-ass", "crates/hephaestus-blur
 resolver = "3"
 
 [workspace.package]
-version = "2.2.0"
+version = "2.2.1"
 authors = ["Kiterow"]
 license = "MIT"
 

@@ -56,13 +56,20 @@ pub(super) fn lab(rgb: Channels) -> Channels {
     .map(|v| f64::from(v.clamp(0, 255)))
 }
 fn quantile(mut data: Vec<f64>, p: f64) -> f64 {
+    quantile_in_place(&mut data, p)
+}
+fn quantile_in_place(data: &mut [f64], p: f64) -> f64 {
     if data.is_empty() {
         return 0.;
     }
-    data.sort_unstable_by(f64::total_cmp);
     let t = p * (data.len() - 1) as f64;
     let i = t as usize;
-    data[i] + (t - i as f64) * (data[t.ceil() as usize] - data[i])
+    let (_, mid, upper) = data.select_nth_unstable_by(i, f64::total_cmp);
+    if t == i as f64 {
+        return *mid;
+    }
+    let next = upper.iter().copied().min_by(f64::total_cmp).unwrap();
+    *mid + (t - i as f64) * (next - *mid)
 }
 fn basis(x: f64, y: f64) -> [f64; 6] {
     [1., x, y, x * x, x * y, y * y]
@@ -507,9 +514,14 @@ pub(crate) fn patch_lines_with(
             valid[(x, y)][0] = 255;
         }
     }
-    let [l, t, r, b] = extent(&valid)?;
-    let mut local = image::imageops::crop_imm(&valid, l, t, r - l + 1, b - t + 1).to_image();
     let solid = colors.keys().all(|p| p[3] == 255);
+    let [left, top, right, bottom] = extent(&valid)?;
+    let mut local = if solid {
+        image::imageops::crop_imm(&valid, left, top, right - left + 1, bottom - top + 1).to_image()
+    } else {
+        GrayImage::new(0, 0)
+    };
+    drop(valid);
     let mut colors: Vec<_> = colors.into_iter().collect();
     if bands.is_empty() {
         colors.sort_by(|(a, ap), (b, bp)| bp.len().cmp(&ap.len()).then(a.cmp(b)));
@@ -526,15 +538,23 @@ pub(crate) fn patch_lines_with(
     progress.stage("Tracing ASS patch", colors.len() as u64, false)?;
     for (index, ([red, green, blue, a], pixels)) in colors.into_iter().enumerate() {
         progress.step(index as u64)?;
-        if !solid {
-            local.fill(0);
+        let (l, t) = if solid {
+            (left, top)
+        } else {
+            let (l, t, r, b) = pixels
+                .iter()
+                .fold((right, bottom, left, top), |(l, t, r, b), &(x, y)| {
+                    (l.min(x), t.min(y), r.max(x), b.max(y))
+                });
+            local = GrayImage::new(r - l + 1, b - t + 1);
             for &(x, y) in &pixels {
                 local[(x - l, y - t)][0] = 255;
             }
-        }
+            (l, t)
+        };
         let rings = pixel_contours_with(&local, || progress.check())?;
         let mut text = format!(
-            r"{{\an7\pos({l},{t})\fscx100\fscy100\bord0\shad0\1c&H{blue:02X}{green:02X}{red:02X}&\1a&H{:02X}&\p2}}",
+            r"{{\an7\pos({l},{t})\fscx100\fscy100\frz0\bord0\shad0\1c&H{blue:02X}{green:02X}{red:02X}&\1a&H{:02X}&\p2}}",
             255 - a
         );
         for pixels in rings {
@@ -638,8 +658,8 @@ pub fn gradient(surface: &Surface, mask: &GrayImage) -> (RgbaImage, Vec<[u8; 3]>
     if luma(axis) < 0. {
         axis = axis.map(|v| -v);
     }
-    let values: Vec<_> = selected().map(|p| dot(p, axis)).collect();
-    let low = quantile(values.clone(), 0.005);
+    let mut values: Vec<_> = selected().map(|p| dot(p, axis)).collect();
+    let low = quantile_in_place(&mut values, 0.005);
     let high = quantile(values, 0.995);
     let range = high - low;
     let bands = if range < 1. {
@@ -1022,19 +1042,25 @@ pub(crate) fn analyze_with(
     let radius = ((w.min(h) as f64 * 0.015).round_ties_even() as u32).clamp(2, 7);
     let inside = morph(&valid, radius, false);
     let coords = |m: &GrayImage| {
-        m.enumerate_pixels()
-            .filter(|(_, _, v)| v[0] > 0)
-            .map(|(x, y, _)| (x, y))
-            .collect::<Vec<_>>()
+        const LIMIT: usize = 80_000;
+        let count = m.iter().filter(|&&v| v > 0).count();
+        let mut points = Vec::with_capacity(count.min(LIMIT));
+        let selected = m.enumerate_pixels().filter(|(_, _, v)| v[0] > 0);
+        for (index, (x, y, _)) in selected.enumerate() {
+            if count <= LIMIT || index == points.len() * (count - 1) / (LIMIT - 1) {
+                points.push((x, y));
+            }
+        }
+        points
     };
     let mut points = coords(&inside);
+    drop(inside);
     if points.len() < 256 {
         points = coords(&valid);
     }
     if points.len() < 64 {
         return Err("The region is too small to reconstruct.".into());
     }
-    let points = sample(&points, 80000);
     let b = points.iter().fold([w, h, 0, 0], |b, &(x, y)| {
         [b[0].min(x), b[1].min(y), b[2].max(x), b[3].max(y)]
     });
@@ -1059,14 +1085,13 @@ pub(crate) fn analyze_with(
         };
         values.iter().map(|&x| f64::from(x > threshold)).collect()
     } else {
-        let colors: Vec<_> = crop.pixels().map(|p| lab(p.0.map(f64::from))).collect();
         let grad = |x: u32, y: u32| {
             let mut gx = [0.; 3];
             let mut gy = [0.; 3];
             for j in -1i64..=1 {
                 for i in -1i64..=1 {
-                    let p =
-                        colors[(reflect(y as i64 + j, h) * w + reflect(x as i64 + i, w)) as usize];
+                    let xy = (reflect(x as i64 + i, w), reflect(y as i64 + j, h));
+                    let p = lab(crop[xy].0.map(f64::from));
                     for k in 0..3 {
                         gx[k] += p[k] * i as f64 * if j == 0 { 2. } else { 1. };
                         gy[k] += p[k] * j as f64 * if i == 0 { 2. } else { 1. };
@@ -1121,10 +1146,12 @@ pub(crate) fn analyze_with(
         }
     }
     let field = c.ok_or("Not enough visible surface remained.")?;
+    drop(rows);
+    drop(points);
     let inside = morph(&valid, 1, false);
     let mut ink = GrayImage::new(w, h);
     let mut fill = frame.clone();
-    let mut errors = Vec::new();
+    let mut errors = Vec::with_capacity(valid.iter().filter(|&&v| v > 0).count());
     progress.stage("Separating ink", u64::from(h), false)?;
     for y in 0..h {
         progress.step(u64::from(y))?;
@@ -1143,6 +1170,10 @@ pub(crate) fn analyze_with(
             }
         }
     }
+    drop(crop);
+    drop(valid);
+    drop(inside);
+    let texture = quantile(errors, 0.65);
     progress.stage("Cleaning ink", 0, false)?;
     let ink = morph(&morph(&morph(&ink, 1, true), 1, false), 1, true);
     let mut full = GrayImage::new(frame.width(), frame.height());
@@ -1160,6 +1191,6 @@ pub(crate) fn analyze_with(
         spans: [(b[2] - b[0]).max(1) as f64, (b[3] - b[1]).max(1) as f64],
         fill,
         ink: full,
-        texture: quantile(errors, 0.65),
+        texture,
     })
 }

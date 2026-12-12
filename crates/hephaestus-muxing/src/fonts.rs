@@ -35,7 +35,7 @@ fn text_field<'a>(format: &[String], fields: &[&'a str], key: &str) -> Result<&'
         .ok_or_else(|| format!("Missing ASS field: {key}"))
 }
 
-fn tags(block: &str) -> Vec<&str> {
+pub(super) fn tags(block: &str) -> Vec<&str> {
     let mut start = None;
     let mut depth = 0usize;
     let mut result = Vec::new();
@@ -203,6 +203,39 @@ fn axis(face: &Face<'_>, tag: &[u8; 4], value: f32) -> bool {
         .any(|a| a.tag == Tag::from_bytes(tag) && (a.min_value..=a.max_value).contains(&value))
 }
 
+#[derive(Clone, Copy, Eq, Ord, PartialEq, PartialOrd)]
+enum NameMatch {
+    Family,
+    Face,
+    Alias,
+}
+
+fn style_distance(face: &Face<'_>, style: &Style) -> u32 {
+    // libass 0.17.5 scores synthetic bold and italic in ass_fontselect.c.
+    let mut weight = match face.weight().to_number() {
+        0 if face.is_bold() => 700,
+        0 => 400,
+        4 => 350,
+        5 => 400,
+        n @ 1..=9 => n * 100,
+        n => n,
+    };
+    if axis(face, b"wght", style.weight as f32) {
+        weight = style.weight;
+    } else if style.weight.saturating_sub(weight) > 150 && !face.is_bold() {
+        weight += 120;
+    }
+    let italic = face.is_italic() || face.is_oblique();
+    let slant = if style.italic == italic || axis(face, b"ital", u8::from(style.italic) as f32) {
+        0
+    } else if style.italic {
+        1
+    } else {
+        4
+    };
+    u32::from(style.weight.abs_diff(weight)) * 73 / 256 + slant
+}
+
 pub fn select(
     coverage: Coverage,
     explicit: &[PathBuf],
@@ -213,7 +246,7 @@ pub fn select(
     let mut mismatches = BTreeMap::new();
     let mut result = Vec::new();
     let mut seen = BTreeSet::new();
-    let mut fallbacks = BTreeMap::<Style, (u16, usize)>::new();
+    let mut fallbacks = BTreeMap::<Style, (bool, u32, usize)>::new();
     let mut chosen = BTreeSet::new();
     let mut filenames = BTreeSet::new();
     let mut contents = BTreeSet::new();
@@ -267,46 +300,39 @@ pub fn select(
                 Err(e) if required => return Err(format!("{}: {e}", path.display())),
                 Err(_) => continue,
             };
-            let names: BTreeSet<_> = face
-                .names()
-                .into_iter()
-                .filter(|n| {
-                    matches!(
-                        n.name_id,
-                        name_id::FAMILY
-                            | name_id::FULL_NAME
-                            | name_id::POST_SCRIPT_NAME
-                            | name_id::TYPOGRAPHIC_FAMILY
-                            | name_id::WWS_FAMILY
+            let mut names = BTreeMap::new();
+            let postscript = face.tables().cff.is_some() || face.tables().cff2.is_some();
+            for n in face.names() {
+                let kind = match n.name_id {
+                    name_id::FAMILY => NameMatch::Family,
+                    name_id::FULL_NAME if !postscript => NameMatch::Face,
+                    name_id::POST_SCRIPT_NAME if postscript => NameMatch::Face,
+                    name_id::FULL_NAME
+                    | name_id::POST_SCRIPT_NAME
+                    | name_id::TYPOGRAPHIC_FAMILY
+                    | name_id::WWS_FAMILY => NameMatch::Alias,
+                    _ => continue,
+                };
+                let (name, kind) = if n.platform_id == ttf_parser::PlatformId::Macintosh
+                    && n.encoding_id == 0
+                    && n.name.is_ascii()
+                {
+                    (
+                        String::from_utf8_lossy(n.name).into_owned(),
+                        NameMatch::Alias,
                     )
-                })
-                .filter_map(|n| {
-                    if n.platform_id == ttf_parser::PlatformId::Macintosh
-                        && n.encoding_id == 0
-                        && n.name.is_ascii()
-                    {
-                        return std::str::from_utf8(n.name).ok().map(str::to_owned);
-                    }
-                    n.to_string()
-                })
-                .map(|n| normalize_name(&n))
-                .collect();
+                } else if let Some(name) = n.to_string() {
+                    (name, kind)
+                } else {
+                    continue;
+                };
+                let entry = names.entry(normalize_name(&name)).or_insert(kind);
+                *entry = (*entry).min(kind);
+            }
             pending.retain(|style, chars| {
-                if !names.contains(&style.family) {
+                let Some(&kind) = names.get(&style.family) else {
                     return true;
-                }
-                let face_weight = face.weight().to_number();
-                let exact =
-                    style.weight == face_weight || axis(&face, b"wght", style.weight as f32);
-                let weight_ok = exact || (style.weight == 400 && face_weight < 600);
-                let italic_ok = style.italic == (face.is_italic() || face.is_oblique())
-                    || axis(&face, b"ital", u8::from(style.italic) as f32);
-                if !weight_ok || !italic_ok {
-                    mismatches
-                        .entry(style.clone())
-                        .or_insert_with(|| "no matching weight or italic face".to_string());
-                    return true;
-                }
+                };
                 if let Some(ch) = chars
                     .iter()
                     .find(|c| face.glyph_index(**c).is_none_or(|g| g.0 == 0))
@@ -314,13 +340,19 @@ pub fn select(
                     mismatches.insert(style.clone(), format!("missing glyph U+{:04X}", *ch as u32));
                     return true;
                 }
-                if exact {
+                let distance = if kind == NameMatch::Face {
+                    0
+                } else {
+                    style_distance(&face, style)
+                };
+                let alias = kind == NameMatch::Alias;
+                if !alias && distance == 0 {
                     chosen.insert(index);
                     fallbacks.remove(style);
                     used = true;
                     return false;
                 }
-                let candidate = (face_weight.abs_diff(style.weight), index);
+                let candidate = (alias, distance, index);
                 if fallbacks.get(style).is_none_or(|best| candidate < *best) {
                     fallbacks.insert(style.clone(), candidate);
                     used = true;
@@ -335,7 +367,7 @@ pub fn select(
             result.push((index, path.to_owned(), handle, Sha256::digest(&data)));
         }
     }
-    for (style, (_, index)) in fallbacks {
+    for (style, (_, _, index)) in fallbacks {
         pending.remove(&style);
         chosen.insert(index);
     }

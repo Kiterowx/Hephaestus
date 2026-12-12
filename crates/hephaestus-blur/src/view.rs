@@ -28,14 +28,13 @@ pub struct Input {
     strip: String,
     marker: String,
     line_start: i64,
+    frame_end: Option<i64>,
     scale: f64,
     script_size: Option<[u32; 2]>,
-    #[serde(default)]
-    track_data: String,
-    use_tracking: bool,
     remove_existing: bool,
 }
-type Point = [f64; 2];
+use super::track::Track;
+use hephaestus_frame::geometry::Point;
 type Output = Rc<RefCell<Result<Value, String>>>;
 struct Overlay {
     x: u32,
@@ -49,8 +48,9 @@ struct View {
     samples: Samples,
     curve: Curve,
     input: Input,
-    base: Point,
-    offsets: Option<Vec<Point>>,
+    points: Vec<Point>,
+    track: Option<Track>,
+    following: bool,
     dims: [u32; 2],
     frame: Arc<RenderImage>,
     index: usize,
@@ -58,6 +58,7 @@ struct View {
     overlay: Option<Overlay>,
     show: bool,
     graph: Arc<Vec<f64>>,
+    patches: Vec<usize>,
     tags: String,
     focus: FocusHandle,
     field: Option<(usize, String)>,
@@ -82,96 +83,6 @@ const NAMES: [&str; 9] = [
 ];
 const INCREMENTS: [f64; 9] = [1., 0.25, 0.05, 0.05, 1., 1., 5., 1., 1.];
 
-fn parse_position(
-    data: &str,
-    n: usize,
-    first: u32,
-    reference: usize,
-    dims: [u32; 2],
-) -> Result<Vec<Point>, String> {
-    let data = data.trim_start_matches('\u{feff}');
-    let json = if data.trim_start().starts_with('{') {
-        Some(serde_json::from_str::<Value>(data).map_err(|e| e.to_string())?)
-    } else {
-        None
-    };
-    let text = json
-        .as_ref()
-        .and_then(|v| v.get("ae"))
-        .and_then(Value::as_str)
-        .unwrap_or(data);
-    let mut rows = Vec::new();
-    let mut section = false;
-    let mut source_size = dims;
-    for line in text.lines() {
-        let parts: Vec<_> = line.split_whitespace().collect();
-        if parts.is_empty() {
-            if !rows.is_empty() {
-                break;
-            }
-            continue;
-        }
-        if !section {
-            if let ["Source", axis @ ("Width" | "Height"), value] = parts.as_slice() {
-                source_size[usize::from(*axis == "Height")] = value
-                    .parse::<u32>()
-                    .ok()
-                    .filter(|&v| v > 0)
-                    .ok_or("Invalid After Effects source dimensions.")?;
-            }
-            section = parts == ["Position"] || parts == ["Transform", "Position"];
-            continue;
-        }
-        if parts[0] == "Frame" {
-            continue;
-        }
-        if parts.len() < 3 {
-            break;
-        }
-        let frame = parts[0]
-            .parse::<i32>()
-            .map_err(|_| "Invalid After Effects frame index.")?;
-        if rows.last().is_some_and(|&(prev, _)| frame != prev + 1) {
-            return Err("The track skips one or more frames.".into());
-        }
-        let mut q = [0.; 2];
-        for j in 0..2 {
-            q[j] = parts[j + 1]
-                .parse::<f64>()
-                .map_err(|_| "Invalid After Effects coordinate.")?;
-            if !q[j].is_finite() {
-                return Err("Invalid After Effects coordinate.".into());
-            }
-        }
-        rows.push((frame, q));
-    }
-    let start = if let Some(record) = &json {
-        let origin = record
-            .get("start_frame")
-            .and_then(Value::as_u64)
-            .ok_or("The track has no start frame.")?;
-        (first as u64)
-            .checked_sub(origin)
-            .ok_or("The selection starts before the track.")? as usize
-    } else {
-        if rows.len() != n {
-            return Err("The After Effects track must cover the line's exact frame range.".into());
-        }
-        0
-    };
-    let selected = rows
-        .get(start..start + n)
-        .ok_or("The track ends before the line does.")?;
-    let base = selected[reference].1;
-    Ok(selected
-        .iter()
-        .map(|(_, p)| {
-            std::array::from_fn(|i| {
-                (p[i] - base[i]) * f64::from(dims[i]) / f64::from(source_size[i])
-            })
-        })
-        .collect())
-}
 fn button(text: &'static str, active: bool) -> gpui::Stateful<gpui::Div> {
     div()
         .id(text)
@@ -230,15 +141,18 @@ impl View {
                 let axis = i - 7;
                 let coordinate =
                     (v * self.video_per_unit(axis)).clamp(0., f64::from(self.dims[axis] - 1));
-                self.base[axis] += coordinate - self.point(self.index)[axis];
-                self.invalidate();
+                let mut point = self.point(self.index);
+                point[axis] = coordinate;
+                self.set_point(point);
                 return;
             }
         }
         self.refresh();
     }
     fn invalidate(&mut self) {
+        self.error.clear();
         self.curve.variance.clear();
+        self.patches.clear();
         self.tags.clear();
         self.graph = Default::default();
         self.update_overlay();
@@ -293,25 +207,57 @@ impl View {
         self.update_overlay();
     }
     fn point(&self, i: usize) -> Point {
-        let d = if self.input.use_tracking {
-            self.offsets.as_ref().map(|v| v[i]).unwrap_or([0.; 2])
+        self.points[i]
+    }
+    fn set_point(&mut self, point: Point) {
+        if self.following {
+            let Some(track) = &self.track else {
+                self.error = "Import a track first.".into();
+                self.following = false;
+                return;
+            };
+            match track.follow(self.index, point) {
+                Ok(points) => self.points = points,
+                Err(e) => {
+                    self.error = e;
+                    return;
+                }
+            }
         } else {
-            [0.; 2]
-        };
-        [self.base[0] + d[0], self.base[1] + d[1]]
+            let origin = self.samples.points[self.index];
+            for (at, p) in self.points.iter_mut().zip(&self.samples.points) {
+                *at = std::array::from_fn(|axis| point[axis] + (p[axis] - origin[axis]));
+            }
+        }
+        self.invalidate();
     }
     fn set_track(&mut self, text: &str) {
-        match parse_position(
-            text,
-            self.curve.times_ms.len(),
-            self.samples.first,
-            (self.samples.reference - self.samples.first) as usize,
-            self.dims,
-        ) {
-            Ok(values) => {
-                self.offsets = Some(values);
-                self.input.use_tracking = true;
-                self.error.clear();
+        let start = self.input.line_start as f64;
+        let times: Vec<_> = self
+            .curve
+            .times_ms
+            .iter()
+            .enumerate()
+            .map(|(i, &t)| {
+                let pts = start + t as f64;
+                let center = self.curve.boundaries_ms.as_ref().and_then(|b| {
+                    let a = start + *b.get(i)? as f64;
+                    let end = b
+                        .get(i + 1)
+                        .map(|t| start + *t as f64)
+                        .or(self.input.frame_end.map(|t| t as f64))?;
+                    Some((a + end) / 2.)
+                });
+                [pts, center.unwrap_or(pts)]
+            })
+            .collect();
+        let result = Track::parse(text, &times, self.samples.first, self.dims)
+            .and_then(|track| Ok((track.follow(self.index, self.point(self.index))?, track)));
+        match result {
+            Ok((points, track)) => {
+                self.track = Some(track);
+                self.following = true;
+                self.points = points;
                 self.invalidate();
             }
             Err(e) => self.error = e,
@@ -355,19 +301,12 @@ impl View {
             return;
         }
         self.commit_field();
-        if self.input.use_tracking && self.offsets.is_none() {
-            self.error = "Import a position track.".into();
-            cx.notify();
-            return;
-        }
-        self.samples.points = (0..self.curve.times_ms.len())
-            .map(|i| self.point(i))
-            .collect();
+        let mut samples = self.samples.clone();
+        samples.points.clone_from(&self.points);
         let Ok(mut pipe) = self.pipe.try_clone() else {
             self.error = "Could not open the video channel.".into();
             return;
         };
-        let samples = self.samples.clone();
         let n = samples.points.len();
         self.busy = true;
         let (done, pending) = mpsc::channel();
@@ -384,7 +323,9 @@ impl View {
                 v.busy = false;
                 match result {
                     Ok(values) => {
-                        v.curve.variance = values;
+                        v.curve.variance = values.scores;
+                        v.curve.minimum = values.minimum * v.input.scale;
+                        v.patches = values.patches;
                         v.refresh();
                     }
                     Err(e) => v.error = e,
@@ -458,6 +399,7 @@ impl Render for View {
             .map(|o| (o.x, o.y, o.w, o.h, o.image.clone()));
         let point_bg = self.point(self.index);
         let radius = self.samples.radius as f32;
+        let patches = self.patches.clone();
         let video = canvas(
             move |b, _, _| rect.set(b),
             move |b, _, win, _| {
@@ -477,6 +419,15 @@ impl Render for View {
                 let x = o.x + px(point_bg[0] as f32 * s);
                 let y = o.y + px(point_bg[1] as f32 * s);
                 let r = px(radius * s);
+                for &index in &patches {
+                    let [dx, dy] = sample::OFFSETS[index];
+                    let offset = r * 1.15;
+                    let origin = point(x + offset * dx as f32 - r, y + offset * dy as f32 - r);
+                    win.paint_quad(fill(
+                        Bounds::new(origin, size(r * 2., r * 2.)),
+                        gpui::rgba(0xffbd6a23),
+                    ));
+                }
                 let mut p = PathBuilder::stroke(px(1.5));
                 p.move_to(point(x - r, y - r));
                 p.line_to(point(x + r, y - r));
@@ -625,15 +576,17 @@ impl Render for View {
                 })),
             )
             .child(
-                button("Follow position track", self.input.use_tracking).on_click(cx.listener(
-                    |v, _, _, cx| {
-                        if !v.busy {
-                            v.input.use_tracking = !v.input.use_tracking;
-                            v.invalidate();
-                            cx.notify();
+                button("Follow track", self.following).on_click(cx.listener(|v, _, _, cx| {
+                    if !v.busy {
+                        let previous = v.following;
+                        v.following = !previous;
+                        v.set_point(v.point(v.index));
+                        if !v.error.is_empty() {
+                            v.following = previous;
                         }
-                    },
-                )),
+                        cx.notify();
+                    }
+                })),
             )
             .child(button("Import track", false).on_click(cx.listener(|v, _, _, cx| v.import(cx))))
             .child(
@@ -650,13 +603,13 @@ impl Render for View {
           .on_key_down(cx.listener(|v,e,_,cx|v.key(e,cx)))
           .child(div().flex_1().min_h_0().flex().gap_3().child(div().flex_1().overflow_hidden().on_mouse_down(MouseButton::Left,cx.listener(|v,e:&gpui::MouseDownEvent,_,cx|{
             if v.busy{return;}let(o,s)=fit(v.bounds.get(),v.dims);
-            let q=[f32::from(e.position.x-o.x)/s,f32::from(e.position.y-o.y)/s];let old=v.point(v.index);
-            if (0..2).all(|i|q[i]>=0.&&q[i]<v.dims[i] as f32){for i in 0..2{v.base[i]+=f64::from(q[i])-old[i];}v.invalidate();cx.notify();}
+            let q=[f32::from(e.position.x-o.x)/s,f32::from(e.position.y-o.y)/s];
+            if (0..2).all(|i|q[i]>=0.&&q[i]<v.dims[i] as f32){v.set_point(q.map(f64::from));cx.notify();}
           })).child(video)).child(controls))
           .child(div().h(px(64.)).cursor_pointer().on_mouse_down(MouseButton::Left,cx.listener(|v,e:&gpui::MouseDownEvent,_,cx|{
             let b=v.timeline.get();let t=(f32::from(e.position.x-b.origin.x)/f32::from(b.size.width).max(1.)).clamp(0.,1.);
             let times=&v.curve.times_ms;let at=times[0]+((times[times.len()-1]-times[0]) as f32*t).round() as i64;
-            let i=times.partition_point(|v|*v<at).min(times.len()-1);v.seek(i);cx.notify();
+            let mut i=times.partition_point(|v|*v<at).min(times.len()-1);if i>0 && at-times[i-1]<times[i]-at{i-=1;}v.seek(i);cx.notify();
           })).child(graph_el))
           .child(div().flex().gap_2().items_center().child(div().flex_1().child(if self.busy{"Measuring sharpness…".into()}else if !self.error.is_empty(){self.error.clone()}else{format!("f{} · ({:.1}, {:.1})",self.samples.first+self.index as u32,point_bg[0],point_bg[1])}))
             .child(button("Cancel",false).on_click(|_,w,_|w.remove_window()))
@@ -664,7 +617,7 @@ impl Render for View {
             .child(button("Apply",!self.busy && !self.tags.is_empty()).on_click(cx.listener(|v,_,w,_|{if !v.busy { v.commit_field(); } if !v.busy && !v.tags.is_empty(){
                 *v.output.borrow_mut()=Ok(json!({"transform":v.tags,"settings":{
                     "radius":v.samples.radius,"max_blur":v.value(1),"curve":v.curve.gamma,"quant_step":v.value(3),"smooth":v.curve.smooth,"min_run":v.curve.min_run,"trans_ms":v.curve.transition_ms,
-                    "mode":if matches!(v.curve.mode,Mode::Continuous){"Continuous (per-frame \\t)"}else{"Discrete (RLE transitions)"},"remove_existing":v.input.remove_existing,"use_tracking":v.input.use_tracking
+                    "mode":if matches!(v.curve.mode,Mode::Continuous){"Continuous (per-frame \\t)"}else{"Discrete (RLE transitions)"},"remove_existing":v.input.remove_existing
                 }}));w.remove_window();
             }}))))
     }
@@ -677,6 +630,8 @@ pub(super) fn edit(mut pipe: File, mut curve: Curve, input: Input) -> Result<Val
         .checked_sub(samples.first)
         .ok_or("The reference frame falls outside the line.")? as usize;
     if index >= n
+        || curve.times_ms.windows(2).any(|p| p[0] > p[1])
+        || curve.times_ms.iter().any(|&t| i32::try_from(t).is_err())
         || samples.points.len() != n
         || input.scale <= 0.
         || curve.duration_ms <= 0
@@ -713,25 +668,20 @@ pub(super) fn edit(mut pipe: File, mut curve: Curve, input: Input) -> Result<Val
             window.set_window_title("Hephaestus · Blur");
             cx.new(|c| {
                 let renderer = Renderer::installed(dims[0], dims[1]);
-                let mut error = renderer
+                let error = renderer
                     .as_ref()
                     .err()
                     .map(ToString::to_string)
                     .unwrap_or_default();
-                let offsets = if input.track_data.trim().is_empty() {
-                    None
-                } else {
-                    parse_position(&input.track_data, n, samples.first, index, dims)
-                        .map_err(|message| error = message)
-                        .ok()
-                };
                 let mut v = View {
                     pipe,
-                    base: samples.points[index],
+                    points: samples.points.clone(),
                     samples,
                     curve,
                     input,
-                    offsets,
+                    track: None,
+                    following: false,
+                    patches: Vec::new(),
                     dims,
                     frame,
                     index,

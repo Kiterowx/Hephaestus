@@ -30,6 +30,47 @@ fn audio_offset(file: &mut File) -> std::io::Result<u64> {
     }
 }
 
+pub(super) fn verified_model(model: &Path) -> Result<PathBuf, String> {
+    let model = ["mdx-net.onnx", "UVR-MDX-NET-Inst_HQ_5.onnx"]
+        .iter()
+        .map(|s| model.join(s))
+        .find(|s| s.is_file())
+        .ok_or("Missing MDX-Net model.")?;
+    let mut hash = Sha256::new();
+    std::io::copy(
+        &mut File::open(&model).map_err(|e| e.to_string())?,
+        &mut hash,
+    )
+    .map_err(|e| e.to_string())?;
+    if format!("{:x}", hash.finalize())
+        != "811cb24095d865763752310848b7ec86aeede0626cb05749ab35350e46897000"
+    {
+        return Err("Invalid MDX-Net model checksum.".into());
+    }
+    Ok(model)
+}
+
+pub(super) fn use_cuda(home: &Path, device: &str) -> Result<bool, String> {
+    let runtime = hephaestus_ort::Runtime::load(home, device != "cpu")?;
+    let gpu = device != "cpu" && runtime.has_cuda_provider;
+    if device == "cuda" && !gpu {
+        return Err("Install the CUDA provider for Timing.".into());
+    }
+    Ok(gpu)
+}
+
+pub(super) fn open_model(model: &Path, mut gpu: bool, device: &str) -> Result<(Session, bool), String> {
+    let session = match session(model, gpu) {
+        Err(_) if gpu && device == "auto" => {
+            gpu = false;
+            session(model, false)
+        }
+        v => v,
+    }
+    .map_err(|e| e.to_string())?;
+    Ok((session, gpu))
+}
+
 pub(super) fn separate(
     r: &Export,
     model: &Path,
@@ -66,41 +107,12 @@ pub(super) fn separate(
     )?;
     let started = Instant::now();
     p.stage(split, end, "Verifying MDX-Net")?;
-    let model = ["mdx-net.onnx", "UVR-MDX-NET-Inst_HQ_5.onnx"]
-        .iter()
-        .map(|s| model.join(s))
-        .find(|s| s.is_file())
-        .ok_or("Missing MDX-Net model.")?;
-    let mut hash = Sha256::new();
-    std::io::copy(
-        &mut File::open(&model).map_err(|e| e.to_string())?,
-        &mut hash,
-    )
-    .map_err(|e| e.to_string())?;
-    if format!("{:x}", hash.finalize())
-        != "811cb24095d865763752310848b7ec86aeede0626cb05749ab35350e46897000"
-    {
-        return Err("Invalid MDX-Net model checksum.".into());
-    }
+    let model = verified_model(model)?;
     p.stage(split, end, "Starting ONNX Runtime")?;
-    let runtime = hephaestus_ort::Runtime::load(
-        r.home.as_deref().unwrap_or(Path::new(".")),
-        device != "cpu",
-    )?;
-    let mut gpu = device != "cpu" && runtime.has_cuda_provider;
-    if device == "cuda" && !gpu {
-        return Err("Install the CUDA provider for Timing.".into());
-    }
+    let gpu = use_cuda(r.home.as_deref().unwrap_or(Path::new(".")), device)?;
     let init = Instant::now();
     p.stage(split, end, "Opening MDX-Net")?;
-    let mut session = match session(&model, gpu) {
-        Err(_) if gpu && device == "auto" => {
-            gpu = false;
-            session(&model, false)
-        }
-        v => v,
-    }
-    .map_err(|e| e.to_string())?;
+    let (mut session, gpu) = open_model(&model, gpu, device)?;
     let loaded = Instant::now();
     let mut file = File::options()
         .read(true)

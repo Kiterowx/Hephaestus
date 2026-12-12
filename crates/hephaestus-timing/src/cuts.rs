@@ -95,7 +95,7 @@ fn analyze(mut input: impl Read) -> io::Result<Vec<usize>> {
             peak = peak.max(scores[j]);
             count += 1;
         }
-        if score >= peak * 1.25 && score * count as f64 >= sum * 3. {
+        if score >= peak * 1.25 + 0.5 && score * count as f64 >= sum * 3. {
             cuts.push(i);
         }
     }
@@ -119,14 +119,11 @@ fn decode(
         "-progress",
         "pipe:2",
     ]);
-    let (filter, label) = if cuda {
-        cmd.args(["-hwaccel", "cuda", "-hwaccel_output_format", "cuda"]);
-        (
-            "scale_cuda=128:72:format=yuv420p,hwdownload,format=yuv420p",
-            "Detecting cuts (Rust / CUDA)",
-        )
+    let label = if cuda {
+        cmd.args(["-hwaccel", "cuda"]);
+        "Detecting cuts (Rust / CUDA)"
     } else {
-        ("scale=128:72", "Detecting cuts (Rust / CPU)")
+        "Detecting cuts (Rust / CPU)"
     };
     let mut child = cmd
         .arg("-i")
@@ -136,7 +133,7 @@ fn decode(
             &format!("0:V:{track}"),
             "-an",
             "-vf",
-            filter,
+            "scale=128:72:flags=bilinear",
             "-pix_fmt",
             "rgb24",
             "-fps_mode",
@@ -151,7 +148,7 @@ fn decode(
         .stderr(Stdio::piped())
         .spawn()
         .map_err(|e| e.to_string())?;
-    crate::monitor::track(&child);
+    let _tracking = crate::monitor::track(&child);
     let frames = child.stdout.take().unwrap();
     let reader = std::thread::spawn(move || analyze(frames));
     let report = ffmpeg_stderr(child.stderr.take().unwrap(), |us| {

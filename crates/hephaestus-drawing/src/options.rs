@@ -248,7 +248,7 @@ fn mask_lines(
     };
     if !shape.is_empty() {
         let line = format!(
-            r"{{\an7\pos({},{})\bord0\shad0\p4}}{}{{\p0}}",
+            r"{{\an7\pos({},{})\fscx100\fscy100\frz0\bord0\shad0\p4}}{}{{\p0}}",
             x + f64::from(left),
             y + f64::from(top),
             shape.trim_end()

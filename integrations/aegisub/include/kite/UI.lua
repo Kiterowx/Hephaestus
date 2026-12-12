@@ -1,24 +1,22 @@
 local DependencyControl = require("l0.DependencyControl")
 local depctrl = DependencyControl({
     name = "kite.UI",
-    version = "2.0.4",
+    version = "2.0.5",
     description = "Shared Kite dialogs, settings persistence and action utilities",
     author = "Kiterow",
     url = "https://github.com/Kiterowx/Kite-Aegisub-Scripts",
     moduleName = "kite.UI",
     feed = "https://raw.githubusercontent.com/Kiterowx/Kite-Aegisub-Scripts/main/DependencyControl.json",
     {
-        {"kite.Core", version = "2.0.0", feed= "https://raw.githubusercontent.com/Kiterowx/Kite-Aegisub-Scripts/main/DependencyControl.json"},
-        {"kite.PyBridge", version = "2.0.1", feed= "https://raw.githubusercontent.com/Kiterowx/Kite-Aegisub-Scripts/main/DependencyControl.json"},
+        {"kite.Core", version = "2.1.0", feed= "https://raw.githubusercontent.com/Kiterowx/Kite-Aegisub-Scripts/main/DependencyControl.json"},
+        {"kite.PyBridge", version = "2.0.5", feed= "https://raw.githubusercontent.com/Kiterowx/Kite-Aegisub-Scripts/main/DependencyControl.json"},
     },
 })
-depctrl:requireModules()
+local Core, PyBridge = depctrl:requireModules()
 
 local Settings = (function()
 local moduleVersion = "1.0.1"
 local Settings = {VERSION=moduleVersion, version=moduleVersion}
-local Core = require("kite.Core")
-local PyBridge = require("kite.PyBridge")
 local function safeRequire(name)
     local ok, value = pcall(require, name)
     if ok then return value end
@@ -277,26 +275,6 @@ end
 local Store = {}
 Store.__index = Store
 
-function Store:migrateNamespace()
-    if not self.handler or type(self.legacyNamespaces) ~= "table" then return false end
-    if type(self.handler.userConfig) ~= "table" or next(self.handler.userConfig) ~= nil then return false end
-    if type(self.handler.getSectionHandler) ~= "function" or type(self.handler.import) ~= "function" then return false end
-    for _, namespace in ipairs(self.legacyNamespaces) do
-        if type(namespace) == "string" and namespace ~= "" and namespace ~= self.namespace then
-            local ok, source = pcall(self.handler.getSectionHandler, self.handler, {namespace}, {}, true)
-            if ok and source and type(source.userConfig) == "table" and next(source.userConfig) ~= nil then
-                local imported, changed = pcall(self.handler.import, self.handler, source)
-                if imported and changed then
-                    local written = self:write()
-                    if written and type(source.delete) == "function" then pcall(source.delete, source) end
-                    return written and true or false
-                end
-            end
-        end
-    end
-    return false
-end
-
 function Store:load()
     if self.loaded then return self, true end
     if self.loadError then return self, false, self.loadError end
@@ -310,18 +288,18 @@ function Store:load()
     if not ok then self.loadError = tostring(found); return self, false, self.loadError end
     if not found and message then self.loadError=tostring(message);return self,false,self.loadError end
     if type(self.handler.c) ~= "table" then self.handler.c = {} end
-    self:migrateNamespace()
+    local saved = self.handler.userConfig or (found and self.handler.c) or {}
     local migrated = false
-    if not found then
-        for _, source in ipairs(self.legacySources) do
-            local decoded = readLegacy(source)
-            if decoded then
-                for section, defaults in pairs(self.defaults) do
-                    local incoming = decoded[section]
-                    if incoming == nil and source.target == section then incoming = decoded end
-                    if incoming ~= nil then
+    for section, defaults in pairs(self.defaults) do
+        if saved[section] == nil then
+            for _, source in ipairs(self.legacySources) do
+                if not source.target or source.target == section then
+                    local decoded = readLegacy(source)
+                    local incoming = decoded and (decoded[section] or (source.target and decoded))
+                    if type(incoming) == "table" then
                         self.handler.c[section] = sanitize(defaults, incoming)
                         migrated = true
+                        break
                     end
                 end
             end
@@ -415,7 +393,7 @@ function Store:write()
     return true
 end
 
-function Settings.open(namespace, version, defaults, legacySources, legacyNamespaces)
+function Settings.open(namespace, version, defaults, legacySources)
     assert(type(namespace) == "string" and namespace ~= "", "namespace required")
     defaults = type(defaults) == "table" and copy(defaults) or {}
     local handler
@@ -437,7 +415,6 @@ function Settings.open(namespace, version, defaults, legacySources, legacyNamesp
         version = tostring(version or "0.0.0"),
         defaults = defaults,
         legacySources = type(legacySources) == "table" and legacySources or {},
-        legacyNamespaces = type(legacyNamespaces) == "table" and legacyNamespaces or {},
         handler = handler,
         handlerError = handlerError,
         fileName = fileName,
@@ -510,7 +487,7 @@ return Settings
 end)()
 
 local UI = (function(Settings)
-local moduleVersion = "2.0.4"
+local moduleVersion = "2.0.5"
 local UI = { VERSION = moduleVersion, version = moduleVersion }
 
 local function safeRequire(name)
@@ -685,7 +662,11 @@ function Actions.catalog()
     local entries = {}
     local cached = {}
     local dir = Settings.path(catalogPath)
-    local opened, files, directory = pcall(function() return require("lfs").dir(dir) end)
+    local opened, files, directory = pcall(function()
+        local ok, lfs = pcall(require, "lfs")
+        if not ok then lfs = require("aegisub.lfs") end
+        return lfs.dir(dir)
+    end)
     if opened then
         for file in files, directory do
             local owner = file:match("^(kite%.[%w_%-]+)%.json$")
@@ -739,17 +720,10 @@ local menuRenames = {
     },
 }
 
-local function haveAegisub()
-    return aegisub and aegisub.decode_path
-end
-
 local function userPath(path)
-    if haveAegisub() then
-        return aegisub.decode_path(path)
-    end
-    local appdata = os.getenv("APPDATA") or ""
-    local rel = path:gsub("^%?user/?", ""):gsub("/", "\\")
-    return appdata .. "\\Aegisub\\" .. rel
+    local resolved = Settings.path(path)
+    if resolved:sub(1, 1) == "?" then error("Aegisub could not resolve " .. path, 0) end
+    return resolved
 end
 
 local function configPath()
@@ -986,10 +960,7 @@ function Hotkeys.targetMenu(menu, record)
         if anchorStart then
             localStart = anchorStart
             reason = "DependencyControl customMenu"
-        elseif #custom > 0 and #parts > 1 then
-            localStart = 2
-            reason = "DependencyControl customMenu fallback"
-        elseif #custom > 0 then
+        elseif #custom > 0 and #parts == 1 then
             localStart = 1
             reason = "DependencyControl customMenu missing"
         else
