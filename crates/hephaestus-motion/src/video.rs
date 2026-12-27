@@ -6,24 +6,9 @@ use std::{
 };
 
 fn media_command(name: &str) -> Command {
-    let path = std::env::current_exe()
-        .ok()
-        .and_then(|p| {
-            Some(
-                p.parent()?
-                    .parent()?
-                    .join("tools/bin")
-                    .join(format!("{name}.exe")),
-            )
-        })
-        .filter(|p| p.is_file())
-        .unwrap_or_else(|| PathBuf::from(name));
-    let mut command = Command::new(path);
-    #[cfg(windows)]
-    {
-        use std::os::windows::process::CommandExt;
-        command.creation_flags(0x08000000);
-    }
+    use hephaestus_platform::CommandWindow;
+    let mut command = Command::new(hephaestus_platform::tool(name));
+    command.hidden();
     command
 }
 

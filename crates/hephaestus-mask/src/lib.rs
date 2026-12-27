@@ -580,18 +580,7 @@ pub fn session(
     pipe: &OsStr,
     edit: impl FnOnce(Editor) -> Result<Option<Value>, String>,
 ) -> Result<(), String> {
-    if !pipe
-        .to_str()
-        .and_then(|s| s.strip_prefix(r"\\.\pipe\hephaestus-"))
-        .is_some_and(|s| s.len() == 32 && s.bytes().all(|b| b.is_ascii_hexdigit()))
-    {
-        return Err("Invalid mask session name.".into());
-    }
-    let mut file = fs::File::options()
-        .read(true)
-        .write(true)
-        .open(pipe)
-        .map_err(|e| e.to_string())?;
+    let mut file = hephaestus_platform::session(pipe)?;
     let response = (|| {
         let mut bytes = Vec::new();
         BufReader::new(&file)

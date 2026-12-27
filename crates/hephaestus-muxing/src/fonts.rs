@@ -211,7 +211,6 @@ enum NameMatch {
 }
 
 fn style_distance(face: &Face<'_>, style: &Style) -> u32 {
-    // libass 0.17.5 scores synthetic bold and italic in ass_fontselect.c.
     let mut weight = match face.weight().to_number() {
         0 if face.is_bold() => 700,
         0 => 400,
@@ -236,6 +235,73 @@ fn style_distance(face: &Face<'_>, style: &Style) -> u32 {
     u32::from(style.weight.abs_diff(weight)) * 73 / 256 + slant
 }
 
+fn system_directories() -> Vec<PathBuf> {
+    let mut dirs = Vec::new();
+    let absolute = |key: &str| {
+        env::var_os(key)
+            .map(PathBuf::from)
+            .filter(|p| p.is_absolute())
+    };
+    #[cfg(windows)]
+    for (var, subdir) in [
+        ("WINDIR", "Fonts"),
+        ("LOCALAPPDATA", "Microsoft/Windows/Fonts"),
+    ] {
+        if let Some(root) = absolute(var) {
+            dirs.push(root.join(subdir));
+        }
+    }
+    #[cfg(target_os = "macos")]
+    {
+        if let Some(home) = absolute("HOME") {
+            dirs.push(home.join("Library/Fonts"));
+        }
+        dirs.extend(["/Library/Fonts", "/System/Library/Fonts"].map(PathBuf::from));
+    }
+    #[cfg(target_os = "linux")]
+    {
+        let user =
+            absolute("XDG_DATA_HOME").or_else(|| Some(absolute("HOME")?.join(".local/share")));
+        if let Some(root) = user {
+            dirs.push(root.join("fonts"));
+        }
+        if let Some(home) = absolute("HOME") {
+            dirs.push(home.join(".fonts"));
+        }
+        let data = env::var_os("XDG_DATA_DIRS")
+            .filter(|s| !s.is_empty())
+            .unwrap_or_else(|| "/usr/local/share:/usr/share".into());
+        dirs.extend(
+            env::split_paths(&data)
+                .filter(|p| p.is_absolute())
+                .map(|p| p.join("fonts")),
+        );
+    }
+    dirs
+}
+
+fn font_tree(root: &Path) -> Vec<PathBuf> {
+    let mut dirs = vec![root.to_owned()];
+    let mut files = Vec::new();
+    while let Some(dir) = dirs.pop() {
+        let Ok(entries) = fs::read_dir(dir) else {
+            continue;
+        };
+        for entry in entries.flatten() {
+            let Ok(kind) = entry.file_type() else {
+                continue;
+            };
+            if kind.is_dir() && !kind.is_symlink() {
+                dirs.push(entry.path());
+            } else if font_extension(&entry.path()) && entry.path().is_file() {
+                files.push(entry.path());
+            }
+        }
+    }
+    files.sort();
+    files
+}
+
 pub fn select(
     coverage: Coverage,
     explicit: &[PathBuf],
@@ -250,22 +316,8 @@ pub fn select(
     let mut chosen = BTreeSet::new();
     let mut filenames = BTreeSet::new();
     let mut contents = BTreeSet::new();
-    let mut dirs = directories;
-    if system_fonts {
-        for (var, subdir) in [
-            ("WINDIR", "Fonts"),
-            ("LOCALAPPDATA", "Microsoft/Windows/Fonts"),
-        ] {
-            if let Some(root) = env::var_os(var) {
-                let path = PathBuf::from(root).join(subdir);
-                if path.is_dir() {
-                    dirs.push(path);
-                }
-            }
-        }
-    }
     let mut candidates = explicit.to_vec();
-    for dir in dirs {
+    for dir in directories {
         let mut files = Vec::new();
         for entry in fs::read_dir(&dir).map_err(|e| format!("{}: {e}", dir.display()))? {
             let path = entry.map_err(|e| e.to_string())?.path();
@@ -275,6 +327,11 @@ pub fn select(
         }
         files.sort();
         candidates.extend(files);
+    }
+    if system_fonts {
+        for dir in system_directories() {
+            candidates.extend(font_tree(&dir));
+        }
     }
     for (index, path) in candidates.iter().enumerate() {
         super::session::check_cancel()?;

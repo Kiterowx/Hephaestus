@@ -153,7 +153,9 @@ pub(super) fn run_child(
     name: &str,
     mut line: impl FnMut(&str),
 ) -> Result<(), String> {
-    let mut errors = tempfile::tempfile().map_err(|e| e.to_string())?;
+    let mut errors = crate::audio_cache()
+        .and_then(tempfile::tempfile_in)
+        .map_err(|e| e.to_string())?;
     let mut child = cmd
         .stdout(Stdio::piped())
         .stderr(errors.try_clone().map_err(|e| e.to_string())?)

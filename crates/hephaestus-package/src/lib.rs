@@ -1,7 +1,17 @@
+mod inspection;
+#[cfg(windows)]
+mod legacy;
+mod provider;
 mod retired;
-mod download;
+pub use inspection::inspect_offline;
+pub use provider::import_cuda;
+#[cfg(windows)]
 pub mod host;
-use flate2::read::DeflateDecoder;
+#[cfg(unix)]
+#[path = "host_unix.rs"]
+pub mod host;
+use hephaestus_platform::{CommandWindow, PROGRAM};
+use ring::digest::{Context, SHA256};
 use ring::signature::{ED25519, UnparsedPublicKey};
 use serde::{Deserialize, Serialize};
 use std::{
@@ -9,7 +19,6 @@ use std::{
     ffi::OsString,
     fs::{self, File},
     io::{self, Read, Seek, SeekFrom, Write},
-    os::windows::process::CommandExt,
     path::{Path, PathBuf},
     process::Command,
 };
@@ -44,15 +53,78 @@ pub struct Asset {
     pub unsupported: BTreeMap<String, serde_json::Value>,
 }
 
-pub use download::{pack_name, valid_url};
+pub const QUALITY_MODEL: &str = "providers/separator/models/quality/bs-roformer.ckpt";
+pub const QUALITY_SHA256: &str =
+    "5b84f37e8d444c8cb30c79d77f613a41c05868ff9c9ac6c7049c00aefae115aa";
+
+pub fn source_matches(src: &mut File, expected: &str) -> Result<bool> {
+    let mut hash = Context::new(&SHA256);
+    let mut buffer = vec![0; 256 * 1024];
+    loop {
+        let n = src.read(&mut buffer)?;
+        if n == 0 {
+            break;
+        }
+        hash.update(&buffer[..n]);
+    }
+    src.rewind()?;
+    Ok(hex::encode(hash.finish().as_ref()) == expected)
+}
+
+const LAUNCHER: &str = "automation/autoload/kite.Hephaestus.lua";
+fn desktop_file(path: &str) -> Option<&str> {
+    path.strip_prefix("tools/desktop/").filter(|name| {
+        matches!(
+            *name,
+            "Hephaestus"
+                | "Hephaestus.exe"
+                | "Hephaestus.app/Contents/MacOS/hephaestus"
+                | "Hephaestus.app/Contents/Info.plist"
+                | "Hephaestus.app/Contents/Resources/Hephaestus.icns"
+        )
+    })
+}
+
+fn desktop_executable(name: &str) -> bool {
+    desktop_file(name).is_some_and(|file| file == "Hephaestus" || file.ends_with("/MacOS/hephaestus"))
+}
+
+fn write_target(name: &str, path: &Path, bytes: &[u8]) -> Result<()> {
+    atomic(path, bytes)?;
+    if desktop_executable(name) {
+        executable(path)?;
+    }
+    Ok(())
+}
+
+const LOCATION: &str = "Hephaestus/location.txt";
+const SETTINGS: &str = "config/kite.Automatons.json";
+const TOOL_SETTINGS: &str = "config/kite.settings.json";
+
+fn legacy_version(state: &serde_json::Value) -> bool {
+    cfg!(windows) && matches!(state["version"].as_str(), Some("2.2.0" | "2.2.1"))
+}
+
+pub fn legacy_install(home: &Path) -> bool {
+    load_object(&home.join("native.json")).is_ok_and(|state| legacy_version(&state))
+}
 
 pub fn installed_modules(home: &Path) -> BTreeSet<String> {
     let state = load_object(&home.join("native.json")).unwrap_or_default();
     serde_json::from_value(state["modules"].clone()).unwrap_or_default()
 }
 
+fn redirected(m: &fs::Metadata) -> bool {
+    #[cfg(windows)]
+    {
+        use std::os::windows::fs::MetadataExt;
+        m.file_attributes() & 0x400 != 0
+    }
+    #[cfg(unix)]
+    m.is_symlink()
+}
+
 fn ordinary(home: &Path, path: &Path) -> Result<bool> {
-    use std::os::windows::fs::MetadataExt;
     let Ok(relative) = path.strip_prefix(home) else {
         return Ok(false);
     };
@@ -64,7 +136,7 @@ fn ordinary(home: &Path, path: &Path) -> Result<bool> {
             Err(e) if e.kind() == io::ErrorKind::NotFound => return Ok(false),
             Err(e) => return Err(e.into()),
         };
-        if metadata.file_attributes() & 0x400 != 0 || (metadata.is_dir() && cursor.join(".git").try_exists()?) {
+        if redirected(&metadata) || (metadata.is_dir() && cursor.join(".git").try_exists()?) {
             return Ok(false);
         }
         match components.next() {
@@ -79,7 +151,7 @@ pub const MODULES: [&str; 7] = [
     "blur", "drawing", "mask", "motion", "muxing", "timing", "warp",
 ];
 
-fn valid_target(path: &str) -> bool {
+pub fn valid_target(path: &str) -> bool {
     path.is_ascii()
         && path.len() < 256
         && path.split('/').all(|part| {
@@ -126,15 +198,10 @@ fn layout(manifest: &Manifest, embedded_size: u64) -> Result<()> {
     if manifest.version.is_empty() || manifest.files.is_empty() || manifest.files.len() > 65_536 {
         return Err("Invalid resource manifest.".into());
     }
-    if manifest
-        .packs
-        .iter()
-        .any(|(key, url)| !download::pack_name(key) || !download::valid_url(url))
-    {
-        return Err("Invalid release download.".into());
+    if !manifest.packs.is_empty() {
+        return Err("Only local resources are supported.".into());
     }
     let mut paths = BTreeSet::new();
-    let mut ends = BTreeMap::new();
     let mut embedded_end = 0;
     for file in &manifest.files {
         if !valid_target(&file.path)
@@ -146,26 +213,20 @@ fn layout(manifest: &Manifest, embedded_size: u64) -> Result<()> {
                 .all(|b| b.is_ascii_hexdigit() && !b.is_ascii_uppercase())
             || file.modules.iter().any(|m| !MODULES.contains(&m.as_str()))
             || file.size > 8u64 << 30
-            || file.packed == 0
-            || file.url.as_ref().is_some_and(|url| {
-                !download::valid_url(url)
-                    || file.pack.is_some()
-                    || file.offset != 0
-                    || file.packed != file.size
-            })
+            || (file.packed == 0) != (embedded_size == 0)
+            || file.url.is_some()
+            || file.pack.is_some()
         {
             return Err(format!("Invalid resource entry: {}", file.path).into());
         }
-        let end = match &file.pack {
-            Some(pack) if manifest.packs.contains_key(pack) => ends.entry(pack).or_insert(0),
-            Some(_) => return Err("Unknown release archive.".into()),
-            None if file.url.is_none() => &mut embedded_end,
-            None => continue,
-        };
+        let end = &mut embedded_end;
         if file.offset != *end {
             return Err("Invalid release archive index.".into());
         }
-        *end = file.offset.checked_add(file.packed).ok_or("Invalid release archive index.")?;
+        *end = file
+            .offset
+            .checked_add(file.packed)
+            .ok_or("Invalid release archive index.")?;
     }
     if embedded_end != embedded_size {
         return Err("Invalid embedded resource size.".into());
@@ -181,10 +242,24 @@ fn at<const N: usize>(file: &mut File, at: u64) -> io::Result<[u8; N]> {
 }
 
 pub fn executable_hash(file: &mut File, size: u64) -> Result<String> {
+    let magic = at::<4>(file, 0)?;
+    if &magic == b"\x7fELF" || mach_o(magic) {
+        if size < 64 || size > file.metadata()?.len() {
+            return Err("Invalid executable length.".into());
+        }
+        file.rewind()?;
+        return Ok(blake3::Hasher::new()
+            .update_reader(file.take(size))?
+            .finalize()
+            .to_hex()
+            .to_string());
+    }
     let pe = u32::from_le_bytes(at(file, 60)?) as u64;
-    if at::<4>(file, pe)? != *b"PE\0\0"
+    if !magic.starts_with(b"MZ")
+        || at::<6>(file, pe)? != *b"PE\0\0\x64\x86"
         || at::<2>(file, pe + 24)? != [11, 2]
         || pe + 24 + 152 > size
+        || size > file.metadata()?.len()
     {
         return Err("Expected a Windows x64 PE executable.".into());
     }
@@ -198,8 +273,23 @@ pub fn executable_hash(file: &mut File, size: u64) -> Result<String> {
     Ok(hash.finalize().to_hex().to_string())
 }
 
+pub fn mach_o(magic: [u8; 4]) -> bool {
+    matches!(
+        u32::from_be_bytes(magic),
+        0xcffaedfe | 0xcafebabe | 0xcafebabf
+    )
+}
+
+#[cfg(windows)]
+const PROGRAM_SUFFIX: &str = ".exe";
+#[cfg(unix)]
+const PROGRAM_SUFFIX: &str = ".bin";
+
+const SIDECAR: &str = "hephaestus.resources";
+
 struct Archive {
     file: File,
+    source: Option<PathBuf>,
     data: u64,
     stamp: String,
     manifest: Manifest,
@@ -207,7 +297,25 @@ struct Archive {
 
 impl Archive {
     fn open(path: &Path) -> Result<Self> {
+        Self::open_with_key(
+            path,
+            option_env!("HEPHAESTUS_RELEASE_PUBLIC_KEY").ok_or(
+                "The release verification key was not configured when building this executable.",
+            )?,
+        )
+    }
+
+    fn open_with_key(path: &Path, public_key: &str) -> Result<Self> {
         let mut file = File::open(path)?;
+        let resources = path.with_file_name(SIDECAR);
+        let detached = mach_o(at(&mut file, 0)?) || resources.try_exists()?;
+        if detached {
+            let meta = resources.symlink_metadata()?;
+            if !meta.is_file() || redirected(&meta) {
+                return Err("Invalid resource package.".into());
+            }
+            file = File::open(resources)?;
+        }
         let end = file.metadata()?.len();
         let mut ends = vec![end];
         if at::<2>(&mut file, 0)? == *b"MZ" {
@@ -237,19 +345,40 @@ impl Archive {
         file.read_exact(&mut bytes)?;
         let mut sig = [0; 64];
         file.read_exact(&mut sig)?;
-        let key = hex::decode(option_env!("HEPHAESTUS_RELEASE_PUBLIC_KEY").ok_or(
-            "The release verification key was not configured when building this executable.",
-        )?)?;
+        let key = hex::decode(public_key)?;
         UnparsedPublicKey::new(&ED25519, key)
             .verify(&bytes, &sig)
             .map_err(|_| "Invalid resource manifest signature.")?;
         let manifest: Manifest = serde_json::from_slice(&bytes)?;
-        layout(&manifest, packed)?;
-        if executable_hash(&mut file, data)? != manifest.executable {
+        validate(&manifest, packed)?;
+        if (data == 0) != detached || (packed == 0 && !detached) {
+            return Err("Unexpected package layout.".into());
+        }
+        let hash = if detached {
+            let mut exe = File::open(path)?;
+            let len = exe.metadata()?.len();
+            executable_hash(&mut exe, len)?
+        } else {
+            executable_hash(&mut file, data)?
+        };
+        if hash != manifest.executable {
             return Err("The executable does not match the signed manifest.".into());
         }
+        let source = if packed == 0 {
+            let absolute = std::path::absolute(path)?;
+            Some(
+                absolute
+                    .parent()
+                    .and_then(Path::parent)
+                    .ok_or("Invalid portable folder.")?
+                    .to_path_buf(),
+            )
+        } else {
+            None
+        };
         Ok(Self {
             file,
+            source,
             data,
             stamp: blake3::hash(&bytes).to_hex().to_string(),
             manifest,
@@ -262,7 +391,10 @@ fn verify(file: &Path, asset: &Asset) -> Result<bool> {
 }
 
 fn verify_with(file: &Path, asset: &Asset, progress: &InstallProgress) -> Result<bool> {
-    if !file.is_file() || file.metadata()?.len() != asset.size {
+    if !file.is_file()
+        || redirected(&file.symlink_metadata()?)
+        || file.metadata()?.len() != asset.size
+    {
         return Ok(false);
     }
     Ok(blake3::Hasher::new()
@@ -273,40 +405,19 @@ fn verify_with(file: &Path, asset: &Asset, progress: &InstallProgress) -> Result
         == asset.hash)
 }
 
-fn copy_limited(mut input: impl Read, target: &mut File, limit: u64) -> Result<()> {
-    if io::copy(&mut input.by_ref().take(limit + 1), target)? != limit {
-        return Err("Unexpected resource length.".into());
+#[cfg(unix)]
+fn free_space(path: &Path) -> Result<u64> {
+    use std::{ffi::CString, os::unix::ffi::OsStrExt};
+    let name = CString::new(path.as_os_str().as_bytes())?;
+    let mut stats = std::mem::MaybeUninit::<libc::statvfs>::uninit();
+    if unsafe { libc::statvfs(name.as_ptr(), stats.as_mut_ptr()) } != 0 {
+        return Err(io::Error::last_os_error().into());
     }
-    Ok(())
+    let stats = unsafe { stats.assume_init() };
+    Ok((stats.f_bavail as u64).saturating_mul(stats.f_frsize as u64))
 }
 
-fn unpack(
-    source: &mut File,
-    data: u64,
-    asset: &Asset,
-    cache: &Path,
-    work: &Path,
-    progress: &InstallProgress,
-) -> Result<PathBuf> {
-    let cached = cache.join(&asset.hash);
-    if verify_with(&cached, asset, progress)? {
-        return Ok(cached);
-    }
-    let mut file = NamedTempFile::new_in(work)?;
-    source.seek(SeekFrom::Start(data + asset.offset))?;
-    copy_limited(
-        progress.reader(DeflateDecoder::new(source.take(asset.packed))),
-        file.as_file_mut(),
-        asset.size,
-    )?;
-    if !verify_with(file.path(), asset, progress)? {
-        return Err(format!("BLAKE3 mismatch: {}", asset.path).into());
-    }
-    file.as_file().sync_all()?;
-    file.persist(&cached)?;
-    Ok(cached)
-}
-
+#[cfg(windows)]
 fn free_space(path: &Path) -> Result<u64> {
     use std::os::windows::ffi::OsStrExt;
     let name: Vec<_> = path.as_os_str().encode_wide().chain([0]).collect();
@@ -325,15 +436,34 @@ fn free_space(path: &Path) -> Result<u64> {
     Ok(free)
 }
 
+#[cfg(unix)]
+pub fn active_release_lock() -> Result<Option<File>> {
+    let Some(root) = hephaestus_platform::root() else {
+        return Ok(None);
+    };
+    if root.parent().and_then(Path::file_name) != Some(std::ffi::OsStr::new("releases"))
+        || !root
+            .file_name()
+            .and_then(|n| n.to_str())
+            .is_some_and(|id| valid_release(id))
+    {
+        return Ok(None);
+    }
+    let dir = File::open(root)?;
+    dir.try_lock_shared()
+        .map_err(|_| "An update is retiring this release. Reopen Hephaestus.")?;
+    Ok(Some(dir))
+}
+
 pub fn cleanup_pending(home: &Path) -> bool {
     load_object(&home.join("native.json"))
         .is_ok_and(|state| state["retired"].as_array().is_some_and(|a| !a.is_empty()))
 }
 
-pub fn installed_program(home: &Path) -> Result<PathBuf> {
+fn active_archive(home: &Path) -> Result<(PathBuf, serde_json::Value, Archive)> {
     let state = load_object(&home.join("native.json"))?;
     let id = release_id(&state).ok_or("Install Hephaestus before running Check.")?;
-    let path = home.join("releases").join(id).join("bin/hephaestus.exe");
+    let path = home.join("releases").join(id).join(PROGRAM);
     if !ordinary(home, &path)? {
         return Err("Invalid installed program location.".into());
     }
@@ -341,28 +471,75 @@ pub fn installed_program(home: &Path) -> Result<PathBuf> {
     if !matches_selection(&state, &archive) {
         return Err("The installation record does not match this release.".into());
     }
-    Ok(path)
+    Ok((path, state, archive))
+}
+
+pub fn installed_program(home: &Path) -> Result<PathBuf> {
+    active_archive(home).map(|(path, _, _)| path)
+}
+
+pub fn check_resources(home: &Path) -> Result<usize> {
+    let (program, state, archive) = active_archive(home)?;
+    let root = program
+        .parent()
+        .and_then(Path::parent)
+        .ok_or("Invalid release path.")?;
+    let modules = serde_json::from_value(state["modules"].clone())?;
+    let selected = recorded_selection(&state, &modules);
+    let managed = state["managed_host"].as_bool().unwrap_or(false);
+    let gpu = state["cuda"].as_bool().unwrap_or(false);
+    let mut count = 0;
+    for asset in archive
+        .manifest
+        .files
+        .iter()
+        .filter(|f| included(f, &selected, managed, gpu))
+    {
+        let path = root.join(&asset.path);
+        if !ordinary(root, &path)? || !verify(&path, asset)? {
+            return Err(format!(
+                "Missing or changed file: {}. Repair from the full offline package.",
+                asset.path
+            )
+            .into());
+        }
+        if asset.path.starts_with("tools/bin/") && !hephaestus_platform::executable(&path) {
+            return Err(format!("Missing execute permission: {}", asset.path).into());
+        }
+        count += 1;
+    }
+    Ok(count)
 }
 
 pub fn check_profile(home: &Path, profile: &Path) -> Result<usize> {
-    let config = load_object(&profile.join("config/kite.Automatons.json"))?;
-    let configured = Path::new(config["home"].as_str().ok_or("Missing Aegisub installation settings.")?);
+    let configured = default_home(profile)?;
     if configured.canonicalize()? != home.canonicalize()? {
         return Err(format!("This profile uses {}.", configured.display()).into());
     }
     let state = load_object(&home.join("native.json"))?;
-    let files = previous_scripts(home, &state).ok_or("The installed file list could not be verified.")?;
+    let files =
+        previous_scripts(home, &state).ok_or("The installed file list could not be verified.")?;
     for (name, hash) in &files {
-        let path = profile.join(name);
+        let path = target(home, profile, name)?;
         if !path.is_file() {
             return Err(format!("Missing {}", path.display()).into());
         }
+        if desktop_executable(name) && !hephaestus_platform::executable(&path) {
+            return Err(format!("Missing execute permission: {}", path.display()).into());
+        }
         if owned_script(name) {
-            if path.with_extension("moon").is_file() {
-                return Err(format!("Conflicting script: {}", path.with_extension("moon").display()).into());
+            if path.extension().is_some_and(|x| x == "lua") && path.with_extension("moon").is_file()
+            {
+                return Err(format!(
+                    "Conflicting script: {}",
+                    path.with_extension("moon").display()
+                )
+                .into());
             }
             if blake3::hash(&fs::read(&path)?).to_hex().as_str() != hash {
-                return Err(format!("Different from the installed version: {}", path.display()).into());
+                return Err(
+                    format!("Different from the installed version: {}", path.display()).into(),
+                );
             }
         }
     }
@@ -403,23 +580,35 @@ struct Backup {
 struct Journal {
     profile: PathBuf,
     files: Vec<Backup>,
+    #[serde(default)]
+    version: String,
+}
+
+fn check_path(base: &Path, path: &Path) -> Result<()> {
+    if !path.starts_with(base) {
+        return Err("Path outside the selected directory.".into());
+    }
+    for part in path.ancestors().take_while(|p| p.starts_with(base)) {
+        match fs::symlink_metadata(part) {
+            Ok(m) if redirected(&m) => {
+                return Err(format!("Redirected installation path: {}", part.display()).into());
+            }
+            Err(e) if e.kind() != io::ErrorKind::NotFound => return Err(e.into()),
+            _ => {}
+        }
+    }
+    Ok(())
 }
 
 fn target(home: &Path, profile: &Path, name: &str) -> Result<PathBuf> {
-    if name == "native.json" {
-        return Ok(home.join(name));
+    if matches!(name, "native.json" | SETTINGS | TOOL_SETTINGS) || desktop_file(name).is_some() {
+        let dest = home.join(desktop_file(name).unwrap_or(name));
+        check_path(home, &dest)?;
+        return Ok(dest);
     }
-    if name == "config/kite.Automatons.json" || name.starts_with("automation/") && valid_target(name)
-    {
+    if name == LOCATION || name == LAUNCHER {
         let dest = profile.join(name);
-        for part in dest.ancestors().take_while(|p| p.starts_with(profile)) {
-            use std::os::windows::fs::MetadataExt;
-            match fs::symlink_metadata(part) {
-                Ok(m) if m.file_attributes() & 0x400 != 0 => return Err(format!("Redirected profile path: {}", part.display()).into()),
-                Err(e) if e.kind() != io::ErrorKind::NotFound => return Err(e.into()),
-                _ => {}
-            }
-        }
+        check_path(profile, &dest)?;
         return Ok(dest);
     }
     Err("Invalid profile resource path.".into())
@@ -431,6 +620,9 @@ fn recover(home: &Path, profile: &Path) -> Result<()> {
         return Ok(());
     }
     let journal: Journal = serde_json::from_reader(File::open(pending.join("restore.json"))?)?;
+    if journal.version.is_empty() && legacy_install(home) {
+        return Err("Finish the interrupted installation with the 2.2 installer first.".into());
+    }
     if journal.profile != profile {
         return Err(format!(
             "Finish the interrupted activation for {} first.",
@@ -444,7 +636,11 @@ fn recover(home: &Path, profile: &Path) -> Result<()> {
             name => target(home, profile, name)?,
         };
         if entry.existed {
-            atomic(&dest, &fs::read(pending.join(index.to_string()))?)?;
+            write_target(
+                &entry.path,
+                &dest,
+                &fs::read(pending.join(index.to_string()))?,
+            )?;
         } else if dest.is_file() {
             fs::remove_file(dest)?;
         }
@@ -460,10 +656,40 @@ fn discard_journal(home: &Path) -> Result<()> {
     Ok(())
 }
 
+fn valid_release(id: &str) -> bool {
+    id == "portable" || (id.len() == 64 && id.bytes().all(|b| b.is_ascii_hexdigit()))
+}
+
 fn release_id(state: &serde_json::Value) -> Option<&str> {
-    state["release"]
-        .as_str()
-        .filter(|id| id.len() == 64 && id.bytes().all(|b| b.is_ascii_hexdigit()))
+    state["release"].as_str().filter(|id| valid_release(id))
+}
+
+pub fn initialize_portable(root: &Path, manifest: &Manifest) -> Result<()> {
+    let home = root.join("Hephaestus");
+    let release = home.join("releases/portable");
+    let modules: BTreeSet<String> = MODULES.map(String::from).into();
+    let profiles = bundled_profiles(manifest);
+    let stamp = blake3::hash(&serde_json::to_vec(manifest)?)
+        .to_hex()
+        .to_string();
+    let selection = variant_id(&stamp, &with_vocals(&modules, &profiles), false, false)?;
+    let state = serde_json::json!({
+        "release":"portable", "selection":selection, "version":manifest.version,
+        "modules":modules, "vocal_profiles":profiles, "managed_host":false, "cuda":false
+    });
+    atomic(
+        &home.join("native.json"),
+        &serde_json::to_vec_pretty(&state)?,
+    )?;
+    for asset in manifest
+        .files
+        .iter()
+        .filter(|file| owned_script(&file.path))
+    {
+        let dest = target(&home, root, &asset.path)?;
+        write_target(&asset.path, &dest, &fs::read(release.join(&asset.path))?)?;
+    }
+    Ok(())
 }
 
 fn selection_id(stamp: &str, modules: &BTreeSet<String>) -> Result<String> {
@@ -484,32 +710,53 @@ fn variant_id(stamp: &str, modules: &BTreeSet<String>, managed: bool, gpu: bool)
     selection_id(stamp, &keys)
 }
 
-fn cuda_available() -> bool {
-    use libloading::os::windows::Library;
-    unsafe {
-        let Ok(lib) = Library::load_with_flags("nvcuda.dll", 0x800) else {
-            return false;
-        };
-        let Ok(init) = lib.get::<unsafe extern "system" fn(u32) -> i32>(b"cuInit\0") else {
-            return false;
-        };
-        let Ok(count) =
-            lib.get::<unsafe extern "system" fn(*mut i32) -> i32>(b"cuDeviceGetCount\0")
-        else {
-            return false;
-        };
-        let Ok(version) =
-            lib.get::<unsafe extern "system" fn(*mut i32) -> i32>(b"cuDriverGetVersion\0")
-        else {
-            return false;
-        };
-        let (mut devices, mut driver) = (0, 0);
-        init(0) == 0
-            && count(&mut devices) == 0
-            && devices > 0
-            && version(&mut driver) == 0
-            && driver >= 12000
-    }
+fn cuda_in(manifest: &Manifest, home: &Path) -> bool {
+    let folder = "providers/cuda";
+    let names = ["onnxruntime", "onnxruntime_providers_cuda"].map(|name| {
+        format!(
+            "{folder}/{}{name}{}",
+            std::env::consts::DLL_PREFIX,
+            std::env::consts::DLL_SUFFIX
+        )
+    });
+    names
+        .iter()
+        .all(|name| manifest.files.iter().any(|a| a.path == *name))
+        || names.iter().all(|name| home.join(name).is_file())
+}
+
+fn bundled_cuda(manifest: &Manifest) -> bool {
+    manifest.files.iter().any(|asset| {
+        asset.path.starts_with("providers/cuda/")
+            || asset.path.starts_with("providers/separator/accelerator/")
+    })
+}
+
+fn bundled_profiles(manifest: &Manifest) -> BTreeSet<String> {
+    VOCAL_PROFILES
+        .iter()
+        .filter(|id| {
+            let prefix = format!("providers/separator/models/{id}/");
+            manifest
+                .files
+                .iter()
+                .any(|asset| asset.path.starts_with(&prefix))
+        })
+        .map(|id| id.to_string())
+        .collect()
+}
+
+pub fn packaged_profiles() -> BTreeSet<String> {
+    static PROFILES: std::sync::OnceLock<BTreeSet<String>> = std::sync::OnceLock::new();
+    PROFILES
+        .get_or_init(|| {
+            std::env::current_exe()
+                .ok()
+                .and_then(|p| Archive::open(&p).ok())
+                .map(|a| bundled_profiles(&a.manifest))
+                .unwrap_or_default()
+        })
+        .clone()
 }
 
 pub const VOCAL_PROFILES: [&str; 2] = ["fast", "quality"];
@@ -553,11 +800,7 @@ fn included(a: &Asset, selected: &BTreeSet<String>, host: bool, gpu: bool) -> bo
         selected.contains("+vocals-fast")
     } else if a.path.starts_with("providers/separator/models/quality/") {
         selected.contains("+vocals-quality")
-    } else if a.path.starts_with("providers/separator/")
-        || a.pack
-            .as_deref()
-            .is_some_and(|p| p.starts_with("speech-runtime"))
-    {
+    } else if a.path.starts_with("providers/separator/") {
         selected.contains("+vocals-quality")
     } else {
         true
@@ -566,99 +809,46 @@ fn included(a: &Asset, selected: &BTreeSet<String>, host: bool, gpu: bool) -> bo
         && (host || !a.path.starts_with("aegisub/"))
         && (gpu
             || !(a.path.starts_with("providers/cuda/")
-                || a.path.starts_with("providers/separator/accelerator/")
-                || a.pack
-                    .as_deref()
-                    .is_some_and(|p| p.starts_with("mask-cuda") || p.starts_with("speech-cuda"))))
-        && (a.modules.is_empty() || a.modules.iter().any(|m| selected.contains(m))
-            || (a.path.starts_with("providers/cuda/") && selected.contains("+vocals-fast")))
+                || a.path.starts_with("providers/separator/accelerator/")))
+        && (a.modules.is_empty()
+            || a.modules.iter().any(|m| selected.contains(m))
+            || (a.path.starts_with("providers/cuda/")
+                && (selected.contains("+vocals-fast") || selected.contains("+vocals-quality"))))
 }
 
 pub struct InstallSize {
-    pub download: u64,
     pub required: u64,
     pub available: u64,
 }
 
 pub fn install_size(
     home: &Path,
-    profile: &Path,
+    _profile: &Path,
     modules: &BTreeSet<String>,
     vocals: &BTreeSet<String>,
     managed: bool,
     device: &str,
 ) -> Result<InstallSize> {
-    use std::{os::windows::ffi::OsStrExt, ptr::null_mut};
-    use windows_sys::Win32::Storage::FileSystem::{GetVolumeInformationW, GetVolumePathNameW};
-    use windows_sys::Win32::System::SystemServices::FILE_SUPPORTS_HARD_LINKS;
     let exe = std::env::current_exe()?;
     let ar = Archive::open(&exe)?;
     supported(&ar.manifest)?;
-    let gpu = device == "cuda" || device == "auto" && cuda_available();
-    let state = load_object(&home.join("native.json"))?;
+    let gpu = bundled_cuda(&ar.manifest)
+        && cuda_in(&ar.manifest, home)
+        && (device == "cuda" || device == "auto" && hephaestus_platform::cuda::available());
     let mut selected = with_vocals(modules, vocals);
     selected.extend(installed_modules(home));
-    let existing = download::Existing::new(home, profile, &state);
-    let cache = home.join("resources");
     let folder = home
         .ancestors()
         .find(|p| p.is_dir())
         .ok_or("Installation drive is unavailable.")?;
-    let wide: Vec<_> = folder.as_os_str().encode_wide().chain([0]).collect();
-    let mut volume = [0; 32768];
-    let mut flags = 0;
-    let links = unsafe {
-        GetVolumePathNameW(wide.as_ptr(), volume.as_mut_ptr(), volume.len() as u32) != 0
-            && GetVolumeInformationW(
-                volume.as_ptr(),
-                null_mut(),
-                0,
-                null_mut(),
-                null_mut(),
-                &mut flags,
-                null_mut(),
-                0,
-            ) != 0
-            && flags & FILE_SUPPORTS_HARD_LINKS != 0
-    };
-    let mut missing = BTreeSet::new();
-    let mut seen = BTreeSet::new();
-    let mut costs = Vec::new();
-    let files: Vec<_> = ar
+    let assets = ar
         .manifest
         .files
         .iter()
-        .filter(|a| included(a, &selected, managed, gpu))
-        .collect();
-    for a in &files {
-        let matches = |p: &Path| p.metadata().is_ok_and(|s| s.is_file() && s.len() == a.size);
-        let known = !seen.insert(&a.hash) || matches(&cache.join(&a.hash));
-        if !known && !existing.candidates(a).iter().any(|p| matches(p)) {
-            missing.insert(a.hash.clone());
-        }
-        costs.push((a.size, known));
-    }
-    let cached = cache.is_dir() && {
-        let hash = blake3::Hasher::new()
-            .update_reader(File::open(&exe)?)?
-            .finalize();
-        cache.join(format!("{}.exe", hash.to_hex())).is_file()
-    };
-    let required = required_bytes(exe.metadata()?.len(), cached, links, costs.into_iter())?;
-    let mut lock_key = [0u8; 16];
-    let previous_key = File::open(home.join("native.lock"))
-        .and_then(|mut f| f.read_exact(&mut lock_key))
-        .is_ok();
-    let key = if previous_key {
-        hex::encode(lock_key)
-    } else {
-        String::new()
-    };
-    let partials = download::Partials::new(&cache, &key, &ar.stamp);
-    let (download, scratch, saved) = download::costs(&ar.manifest, &files, &missing, &partials);
+        .filter(|a| included(a, &selected, managed, gpu));
+    let required = required_bytes(&exe, &ar, assets)?;
     Ok(InstallSize {
-        download,
-        required: required.saturating_sub(saved) + scratch,
+        required,
         available: free_space(folder)?,
     })
 }
@@ -677,12 +867,14 @@ fn matches_selection(state: &serde_json::Value, archive: &Archive) -> bool {
         state["cuda"].as_bool().unwrap_or(false),
     );
     state["version"].as_str() == Some(archive.manifest.version.as_str())
-        && selection.is_ok_and(|id| state["selection"].as_str().or_else(|| release_id(state)) == Some(id.as_str()))
+        && selection.is_ok_and(|id| {
+            state["selection"].as_str().or_else(|| release_id(state)) == Some(id.as_str())
+        })
 }
 
 fn previous_scripts(home: &Path, state: &serde_json::Value) -> Option<BTreeMap<String, String>> {
     let release = home.join("releases").join(release_id(state)?);
-    let archive = Archive::open(&release.join("bin/hephaestus.exe")).ok()?;
+    let archive = Archive::open(&release.join(PROGRAM)).ok()?;
     if !matches_selection(state, &archive) {
         return None;
     }
@@ -693,7 +885,7 @@ fn previous_scripts(home: &Path, state: &serde_json::Value) -> Option<BTreeMap<S
             .files
             .into_iter()
             .filter(|f| {
-                f.path.starts_with("automation/")
+                owned_script(&f.path)
                     && (f.modules.is_empty() || f.modules.iter().any(|m| modules.contains(m)))
             })
             .map(|f| (f.path, f.hash))
@@ -702,11 +894,18 @@ fn previous_scripts(home: &Path, state: &serde_json::Value) -> Option<BTreeMap<S
 }
 
 fn owned_script(name: &str) -> bool {
-    name == "automation/autoload/kite.Hephaestus.lua" || name.starts_with("automation/include/kite/")
+    name == LAUNCHER || desktop_file(name).is_some()
 }
 
-fn replaceable_script(baseline: &BTreeMap<String, String>, name: &str, bytes: &[u8]) -> Result<bool> {
-    if baseline.get(name).is_some_and(|hash| blake3::hash(bytes).to_hex().as_str() == hash) {
+fn replaceable_script(
+    baseline: &BTreeMap<String, String>,
+    name: &str,
+    bytes: &[u8],
+) -> Result<bool> {
+    if baseline
+        .get(name)
+        .is_some_and(|hash| blake3::hash(bytes).to_hex().as_str() == hash)
+    {
         return Ok(true);
     }
     if !owned_script(name) {
@@ -722,17 +921,21 @@ fn replaceable_script(baseline: &BTreeMap<String, String>, name: &str, bytes: &[
     Err(format!("A different copy of {name} is in the Aegisub profile. Move it to a backup folder and run the installer again.").into())
 }
 
-fn check_scripts(home: &Path, profile: &Path, previous: &serde_json::Value, files: &[&Asset]) -> Result<BTreeMap<String, String>> {
-    let config = load_object(&target(home, profile, "config/kite.Automatons.json")?)?;
-    let baseline = config["home"].as_str().map(Path::new)
-        .filter(|other| other.is_absolute() && *other != home)
-        .and_then(|other| previous_scripts(other, &load_object(&other.join("native.json")).ok()?))
-        .or_else(|| previous_scripts(home, previous))
-        .unwrap_or_default();
+fn check_scripts(
+    home: &Path,
+    profile: &Path,
+    previous: &serde_json::Value,
+    files: &[&Asset],
+) -> Result<BTreeMap<String, String>> {
+    let baseline = previous_scripts(home, previous).unwrap_or_default();
     for asset in files.iter().filter(|f| owned_script(&f.path)) {
         let path = target(home, profile, &asset.path)?;
-        if path.with_extension("moon").is_file() {
-            return Err(format!("Conflicting script: {}", path.with_extension("moon").display()).into());
+        if path.extension().is_some_and(|x| x == "lua") && path.with_extension("moon").is_file() {
+            return Err(format!(
+                "Conflicting script: {}",
+                path.with_extension("moon").display()
+            )
+            .into());
         }
         if path.is_file() && !verify(&path, asset)? {
             replaceable_script(&baseline, &asset.path, &fs::read(&path)?)?;
@@ -751,17 +954,34 @@ fn deploy(
     state: &[u8],
 ) -> Result<()> {
     let mut actions = Vec::new();
-    for asset in files.iter().filter(|f| f.path.starts_with("automation/")) {
-        let dest = profile.join(&asset.path);
+    for asset in files.iter().filter(|f| owned_script(&f.path)) {
+        let dest = target(home, profile, &asset.path)?;
         if !verify(&dest, asset)? {
             actions.push((asset.path.clone(), fs::read(version.join(&asset.path))?));
+        } else if desktop_executable(&asset.path) && !hephaestus_platform::executable(&dest) {
+            executable(&dest)?;
         }
     }
-    let name = "config/kite.Automatons.json";
-    let path = profile.join(name);
+    let local = profile.join("Hephaestus");
+    if local != home && local.canonicalize().ok() != home.canonicalize().ok() {
+        if local.join("native.json").try_exists()? {
+            return Err("This folder already has a local Hephaestus installation.".into());
+        }
+        let absolute = home
+            .to_str()
+            .filter(|s| !s.contains(['\r', '\n']))
+            .ok_or("Invalid Hephaestus folder.")?;
+        actions.push((LOCATION.into(), absolute.as_bytes().to_vec()));
+    }
+    let name = SETTINGS;
+    let path = target(home, profile, name)?;
     let mut config = load_object(&path)?;
+    #[cfg(windows)]
+    if legacy_install(home) {
+        legacy::settings(home, profile, &mut config, &mut actions)?;
+    }
     config["version"] = 1.into();
-    config["home"] = serde_json::to_value(home)?;
+    config.as_object_mut().unwrap().remove("home");
     if device != "installed" {
         config["device"] = device.into();
     } else if config["device"] == "directml" {
@@ -787,7 +1007,7 @@ fn deploy(
             continue;
         }
         if let Some(original) = &old {
-            if name.starts_with("automation/") && !replaceable_script(baseline, &name, original)? {
+            if owned_script(&name) && !replaceable_script(baseline, &name, original)? {
                 continue;
             }
             let mut backup = File::create(stage.path().join(entries.len().to_string()))?;
@@ -795,10 +1015,10 @@ fn deploy(
             backup.sync_all()?;
         }
         entries.push(Backup {
-            path: name,
+            path: name.clone(),
             existed: old.is_some(),
         });
-        changed.push((dest, bytes));
+        changed.push((name, dest, bytes));
     }
     if changed.is_empty() {
         return Ok(());
@@ -808,16 +1028,18 @@ fn deploy(
         &serde_json::to_vec(&Journal {
             profile: profile.into(),
             files: entries,
+            version: env!("CARGO_PKG_VERSION").into(),
         })?,
     )?;
     fs::rename(stage.path(), home.join("native.pending"))?;
-    for (dest, bytes) in changed {
-        if let Err(write_error) = atomic(&dest, &bytes) {
+    for (name, dest, bytes) in changed {
+        if let Err(write_error) = write_target(&name, &dest, &bytes) {
             if let Err(rollback_error) = recover(home, profile) {
                 return Err(format!(
                     "Could not write {}: {write_error}. Rollback failed: {rollback_error}",
                     dest.display()
-                ).into());
+                )
+                .into());
             }
             return Err(write_error);
         }
@@ -830,11 +1052,23 @@ fn complete(
     files: &[&Asset],
     progress: &InstallProgress,
 ) -> Result<bool> {
-    match Archive::open(&path.join("bin/hephaestus.exe")) {
+    let program = path.join(PROGRAM);
+    check_path(path, &program)?;
+    if !hephaestus_platform::executable(&program) {
+        return Ok(false);
+    }
+    match Archive::open(&program) {
         Ok(archive) if archive.stamp == stamp => {}
-        Err(error) if error.downcast_ref::<io::Error>().is_some_and(|err| {
-            !matches!(err.kind(), io::ErrorKind::NotFound | io::ErrorKind::UnexpectedEof)
-        }) => return Err(error),
+        Err(error)
+            if error.downcast_ref::<io::Error>().is_some_and(|err| {
+                !matches!(
+                    err.kind(),
+                    io::ErrorKind::NotFound | io::ErrorKind::UnexpectedEof
+                )
+            }) =>
+        {
+            return Err(error);
+        }
         _ => return Ok(false),
     }
     for (index, asset) in files.iter().enumerate() {
@@ -846,7 +1080,11 @@ fn complete(
                 files.len() as u64,
             );
         }
-        if !verify_with(&path.join(&asset.path), asset, progress)? {
+        let dest = path.join(&asset.path);
+        check_path(path, &dest)?;
+        if (asset.path.starts_with("tools/bin/") && !hephaestus_platform::executable(&dest))
+            || !verify_with(&dest, asset, progress)?
+        {
             return Ok(false);
         }
     }
@@ -854,57 +1092,52 @@ fn complete(
 }
 
 fn verify_startup(version: &Path) -> Result<()> {
-    let program = version.join("bin/hephaestus.exe").canonicalize()?;
+    let program = version.join(PROGRAM).canonicalize()?;
     let check = Command::new(program)
         .arg("--help")
-        .creation_flags(0x08000000)
+        .hidden()
         .output()
-        .map_err(|error| format!("Windows could not start the installed executable: {error}"))?;
+        .map_err(|error| format!("Could not start the installed executable: {error}"))?;
     if !check.status.success() {
-        return Err(format!("The installed executable failed its startup check ({}).", check.status).into());
+        return Err(format!(
+            "The installed executable failed its startup check ({}).",
+            check.status
+        )
+        .into());
     }
     Ok(())
 }
 
-fn can_link(cache: &Path, stage: &Path) -> Result<bool> {
-    let probe = NamedTempFile::new_in(cache)?;
-    let link = stage.join(".hardlink");
-    match fs::hard_link(probe.path(), &link) {
-        Ok(()) => {
-            fs::remove_file(link)?;
-            Ok(true)
-        }
-        Err(_) => Ok(false),
+pub fn executable(path: &Path) -> Result<()> {
+    #[cfg(unix)]
+    {
+        use std::os::unix::fs::PermissionsExt;
+        fs::set_permissions(path, fs::Permissions::from_mode(0o700))?;
     }
-}
-
-fn materialize(src: &Path, dest: &Path, links: bool) -> Result<()> {
-    if !links || fs::hard_link(src, dest).is_err() {
-        if free_space(dest.parent().ok_or("Invalid resource path.")?)? < src.metadata()?.len() {
-            return Err("Insufficient space for a resource copy.".into());
-        }
-        fs::copy(src, dest)?;
-    }
+    #[cfg(windows)]
+    let _ = path;
     Ok(())
 }
 
-fn required_bytes(
-    program: u64,
-    cached: bool,
-    links: bool,
-    entries: impl Iterator<Item = (u64, bool)>,
+fn required_bytes<'a>(
+    program: &Path,
+    archive: &Archive,
+    entries: impl Iterator<Item = &'a Asset>,
 ) -> Result<u64> {
-    let mut total = if cached { 0 } else { program };
-    if !links {
-        total = total.checked_add(program).ok_or("Package size overflow.")?;
-    }
-    for (bytes, on_disk) in entries {
-        if !on_disk {
-            total = total.checked_add(bytes).ok_or("Package size overflow.")?;
-        }
-        if !links {
-            total = total.checked_add(bytes).ok_or("Package size overflow.")?;
-        }
+    let extra = if archive.data == 0 {
+        archive.file.metadata()?.len()
+    } else {
+        0
+    };
+    let mut total = program
+        .metadata()?
+        .len()
+        .checked_add(extra)
+        .ok_or("Package size overflow.")?;
+    for file in entries {
+        total = total
+            .checked_add(file.size)
+            .ok_or("Package size overflow.")?;
     }
     Ok(total)
 }
@@ -938,11 +1171,19 @@ impl InstallWork {
     }
 
     fn new(parent: &Path, key: &str) -> Result<Self> {
-        let owner = tempfile::Builder::new().prefix(&format!(".install-{key}"))
-            .rand_bytes(0).tempdir_in(parent)?;
+        let owner = tempfile::Builder::new()
+            .prefix(&format!(".install-{key}"))
+            .rand_bytes(0)
+            .tempdir_in(parent)?;
         File::create_new(owner.path().join(format!("owner-{key}")))?;
-        let files = tempfile::Builder::new().prefix("files").rand_bytes(0).tempdir_in(owner.path())?;
-        Ok(Self { files, _owner: owner })
+        let files = tempfile::Builder::new()
+            .prefix("files")
+            .rand_bytes(0)
+            .tempdir_in(owner.path())?;
+        Ok(Self {
+            files,
+            _owner: owner,
+        })
     }
 }
 
@@ -952,7 +1193,9 @@ fn work_key(lock: &mut File) -> Result<String> {
     if lock.metadata()?.len() >= key.len() as u64 {
         lock.read_exact(&mut key)?;
     } else {
-        SystemRandom::new().fill(&mut key).map_err(|_| "Cannot identify the installation work directory.")?;
+        SystemRandom::new()
+            .fill(&mut key)
+            .map_err(|_| "Cannot identify the installation work directory.")?;
         lock.write_all(&key)?;
         lock.sync_all()?;
     }
@@ -960,16 +1203,21 @@ fn work_key(lock: &mut File) -> Result<String> {
 }
 
 fn install(args: &[OsString], progress: &InstallProgress) -> Result<()> {
-    const USAGE: &str = "hephaestus install [--progress-window] [--home DIRECTORY] [--aegisub DIRECTORY] [--modules all|drawing,warp,...] [--vocals none|fast|quality|fast,quality] [--host auto|existing|managed] [--device auto|cpu|cuda|installed]";
+    const USAGE: &str = "hephaestus install [--offline] [--progress-window] [--home DIRECTORY] [--aegisub DIRECTORY] [--modules all|drawing,warp,...] [--vocals none|fast|quality|fast,quality] [--host auto|existing] [--device auto|cpu|cuda|installed]";
     if matches!(args,[a] if a=="--help" || a=="-h") {
         println!("{USAGE}");
         return Ok(());
     }
     let (mut home, mut profile, mut modules) = (None, None, None);
+    let mut offline = false;
     let mut vocals = None;
     let (mut host_mode, mut device) = ("auto", None);
     let mut it = args.iter();
     while let Some(flag) = it.next() {
+        if flag == "--offline" && !offline {
+            offline = true;
+            continue;
+        }
         let val = it.next().ok_or(USAGE)?;
         match flag.to_str() {
             Some("--vocals") if vocals.is_none() => vocals = Some(val.to_str().ok_or(USAGE)?),
@@ -983,9 +1231,7 @@ fn install(args: &[OsString], progress: &InstallProgress) -> Result<()> {
             _ => return Err(USAGE.into()),
         }
     }
-    let profile = profile
-        .or_else(|| std::env::var_os("APPDATA").map(|p| PathBuf::from(p).join("Aegisub")))
-        .ok_or(USAGE)?;
+    let profile = profile.or_else(hephaestus_platform::profile).ok_or(USAGE)?;
     let home = match home {
         Some(home) => home,
         None => default_home(&profile)?,
@@ -999,12 +1245,42 @@ fn install(args: &[OsString], progress: &InstallProgress) -> Result<()> {
     let exe = std::env::current_exe()?;
     let mut ar = Archive::open(&exe)?;
     supported(&ar.manifest)?;
+    for path in [
+        "native.lock",
+        "native.json",
+        "native.pending",
+        "resources",
+        "releases",
+    ] {
+        check_path(&home, &home.join(path))?;
+    }
+    target(&home, &profile, SETTINGS)?;
+    target(&home, &profile, LOCATION)?;
+    if home != profile.join("Hephaestus")
+        && profile.join("Hephaestus/native.json").is_file()
+        && home.canonicalize().ok() != profile.join("Hephaestus").canonicalize().ok()
+    {
+        return Err("This folder already has a local Hephaestus installation.".into());
+    }
     fs::create_dir_all(&home)?;
-    let mut lock = File::options()
+    let mut options = File::options();
+    #[cfg(unix)]
+    {
+        use std::os::unix::fs::OpenOptionsExt;
+        options.custom_flags(libc::O_NOFOLLOW).mode(0o600);
+    }
+    let mut lock = options
         .create(true)
         .read(true)
         .write(true)
         .open(home.join("native.lock"))?;
+    #[cfg(unix)]
+    {
+        use std::os::unix::fs::MetadataExt;
+        if lock.metadata()?.nlink() != 1 {
+            return Err("Invalid installation lock.".into());
+        }
+    }
     lock.try_lock()
         .map_err(|_| "Another installation is running.")?;
     let key = work_key(&mut lock)?;
@@ -1019,10 +1295,14 @@ fn install(args: &[OsString], progress: &InstallProgress) -> Result<()> {
             .cloned()
             .unwrap_or_else(|| serde_json::json!([])),
     )?;
-    let mut profiles = installed_vocal_profiles(&home);
+    let mut profiles = if vocals.is_none() {
+        installed_vocal_profiles(&home)
+    } else {
+        BTreeSet::new()
+    };
     let modules = modules.as_deref().unwrap_or("all");
     match (vocals, modules) {
-        (None, "all") => profiles.extend(VOCAL_PROFILES.map(str::to_owned)),
+        (None, "all") => profiles.extend(bundled_profiles(&ar.manifest)),
         (None | Some("none"), _) => {}
         (Some(value), _) => {
             for profile in value.split(',') {
@@ -1044,16 +1324,44 @@ fn install(args: &[OsString], progress: &InstallProgress) -> Result<()> {
     if selected.is_empty() || selected.iter().any(|s| !MODULES.contains(&s.as_str())) {
         return Err(USAGE.into());
     }
-    let device = device.unwrap_or(if old["cuda"].is_boolean() { "installed" } else { "auto" });
+    let legacy = legacy_version(&old);
+    #[cfg(windows)]
+    let reuse_quality = legacy
+        && !bundled_profiles(&ar.manifest).contains("quality")
+        && vocal_profiles(&old, &selected).contains("quality")
+        && profiles.remove("quality");
+    let needs_provider = selected.contains("mask") || !profiles.is_empty();
+    let can_cuda = cuda_in(&ar.manifest, &home)
+        || (!needs_provider && selected.contains("motion") && !cfg!(target_os = "macos"));
+    let device = match device {
+        None | Some("installed") if legacy => {
+            let config = target(&home, &profile, SETTINGS)?;
+            let saved = config.try_exists()?;
+            let previous = load_object(&if saved { config } else { profile.join(SETTINGS) })?;
+            match previous["device"].as_str() {
+                Some("cpu" | "directml") => "cpu",
+                Some("cuda") if can_cuda && saved => "cuda",
+                _ => "auto",
+            }
+        }
+        Some(value) => value,
+        None if old["cuda"].is_boolean() => "installed",
+        None => "auto",
+    };
     let gpu = match device {
         "cpu" => false,
         "installed" => old["cuda"]
             .as_bool()
             .ok_or("No installed compute device was found.")?,
-        "auto" => cuda_available(),
-        "cuda" => true,
+        "auto" => bundled_cuda(&ar.manifest) && can_cuda && hephaestus_platform::cuda::available(),
+        "cuda" if can_cuda => true,
+        "cuda" => return Err("CUDA is not included in this package. Install the CUDA provider or select auto or cpu.".into()),
         _ => return Err(USAGE.into()),
     };
+    if gpu && !can_cuda {
+        return Err("The old CUDA provider is not in this package. Choose --device auto to continue on CPU.".into());
+    }
+    let gpu = gpu && bundled_cuda(&ar.manifest);
     let choices = with_vocals(&selected, &profiles);
     let files = ar
         .manifest
@@ -1061,6 +1369,14 @@ fn install(args: &[OsString], progress: &InstallProgress) -> Result<()> {
         .iter()
         .filter(|f| included(f, &choices, managed, gpu))
         .collect::<Vec<_>>();
+    if let Some(missing) = profiles.difference(&bundled_profiles(&ar.manifest)).next() {
+        return Err(format!("The {missing} vocal profile is not included in this package.").into());
+    }
+    for asset in &files {
+        if owned_script(&asset.path) {
+            target(&home, &profile, &asset.path)?;
+        }
+    }
     let baseline = check_scripts(&home, &profile, &old, &files)?;
     let selection = variant_id(&ar.stamp, &choices, managed, gpu)?;
     let mut release = selection.clone();
@@ -1071,7 +1387,6 @@ fn install(args: &[OsString], progress: &InstallProgress) -> Result<()> {
     {
         release = active.to_owned();
     }
-    let partials = download::Partials::new(&cache, &key, &ar.stamp);
     let mut version = releases.join(&release);
     if !complete(&version, &ar.stamp, &files, progress)? {
         if version.exists() {
@@ -1083,49 +1398,18 @@ fn install(args: &[OsString], progress: &InstallProgress) -> Result<()> {
             release = hex::encode(nonce);
             version = releases.join(&release);
         }
-        let program_hash = blake3::Hasher::new()
-            .update_reader(File::open(&exe)?)?
-            .finalize();
-        let cached_program = cache.join(format!("{}.exe", program_hash.to_hex()));
-        let already_cached = cached_program.is_file()
-            && blake3::Hasher::new()
-                .update_reader(File::open(&cached_program)?)?
-                .finalize()
-                == program_hash;
-        let release_work = InstallWork::new(&releases, &key)?;
-        let cache_work = InstallWork::new(&cache, &key)?;
-        let stage = &release_work.files;
-        let work = cache_work.files.path();
-        let links = can_link(work, stage.path())?;
-        let mut costs = Vec::with_capacity(files.len());
-        let existing = download::Existing::new(&home, &profile, &old);
-        let mut missing = BTreeSet::new();
-        let mut seen = BTreeSet::new();
-        for (index, f) in files.iter().enumerate() {
-            progress.check()?;
-            if index % 16 == 0 {
-                progress.report(
-                    "Checking cached resources".into(),
-                    index as u64,
-                    files.len() as u64,
-                );
-            }
-            let known =
-                !seen.insert(f.hash.clone()) || existing.restore(&cache, work, f, progress)?;
-            if !known {
-                missing.insert(f.hash.clone());
-            }
-            costs.push((f.size, known));
+        if let Some(root) = ar.source.as_ref()
+            && let Some(missing) = files.iter().find(|f| !root.join(&f.path).is_file())
+        {
+            return Err(format!(
+                "Missing {}. Open the full offline package to add or repair tools.",
+                missing.path
+            )
+            .into());
         }
-        let needed = required_bytes(
-            exe.metadata()?.len(),
-            already_cached,
-            links,
-            costs.into_iter(),
-        )?;
-        partials.prepare(&ar.manifest, &files, &missing)?;
-        let (_, scratch, saved) = download::costs(&ar.manifest, &files, &missing, &partials);
-        let needed = needed.saturating_sub(saved) + scratch;
+        let release_work = InstallWork::new(&releases, &key)?;
+        let stage = &release_work.files;
+        let needed = required_bytes(&exe, &ar, files.iter().copied())?;
         let available = free_space(&home)?;
         if available < needed {
             return Err(format!(
@@ -1136,40 +1420,37 @@ fn install(args: &[OsString], progress: &InstallProgress) -> Result<()> {
             .into());
         }
         fs::create_dir(stage.path().join("bin"))?;
-        if !already_cached {
-            let mut temp = NamedTempFile::new_in(work)?;
-            io::copy(&mut File::open(&exe)?, temp.as_file_mut())?;
-            temp.as_file().sync_all()?;
-            temp.persist(&cached_program)?;
+        let binary = stage.path().join(PROGRAM);
+        fs::copy(&exe, &binary)?;
+        executable(&binary)?;
+        if ar.data == 0 {
+            let resources = binary.with_file_name(SIDECAR);
+            ar.file.rewind()?;
+            let mut out = File::create_new(&resources)?;
+            io::copy(&mut ar.file, &mut out)?;
+            out.sync_all()?;
         }
-        let binary = stage.path().join("bin/hephaestus.exe");
-        materialize(&cached_program, &binary, links)?;
-        download::receive(
-            &ar.manifest.packs,
-            &ar.manifest.files,
-            &files,
-            &mut missing,
-            &cache,
-            work,
-            progress,
-            &partials,
-        )?;
+        if Archive::open(&binary)?.stamp != ar.stamp {
+            return Err("The copied resource package changed during installation.".into());
+        }
         for (index, f) in files.iter().enumerate() {
             progress.check()?;
             if index % 16 == 0 {
                 progress.report("Installing files".into(), index as u64, files.len() as u64);
             }
-            let blob = if missing.remove(&f.hash) {
-                if f.pack.is_some() || f.url.is_some() {
-                    return Err("Missing release resource.".into());
-                }
-                unpack(&mut ar.file, ar.data, f, &cache, work, progress)?
-            } else {
-                cache.join(&f.hash)
-            };
             let dest = stage.path().join(&f.path);
             fs::create_dir_all(dest.parent().unwrap())?;
-            materialize(&blob, &dest, links)?;
+            inspection::write_asset(
+                &mut ar.file,
+                ar.data,
+                ar.source.as_deref(),
+                f,
+                Some(File::create_new(&dest)?),
+                progress,
+            )?;
+            if f.path.starts_with("tools/bin/") || f.path.starts_with("providers/separator/bin/") {
+                executable(&dest)?;
+            }
         }
         progress.commit()?;
         progress.report("Activating installation".into(), 0, 0);
@@ -1179,19 +1460,29 @@ fn install(args: &[OsString], progress: &InstallProgress) -> Result<()> {
                 return Err(format!(
                     "{error}\nCould not move {} back to staging: {cleanup}",
                     version.display()
-                ).into());
+                )
+                .into());
             }
             return Err(error);
         }
     } else if old["release"].as_str() != Some(release.as_str()) {
         verify_startup(&version)?;
     }
-    partials.prepare(&ar.manifest, &[], &BTreeSet::new())?;
-    partials.finish();
     progress.commit()?;
+    #[cfg(windows)]
+    if reuse_quality {
+        progress.report("Verifying the installed Quality model".into(), 0, 0);
+        if !legacy::quality(&home, &old)? {
+            eprintln!("The 2.2 Quality model is missing or damaged. Import a valid model to enable Quality.");
+        }
+    }
     progress.report("Activating installation".into(), 0, 0);
     let mut active = serde_json::json!({"release":release,"selection":selection,"version":ar.manifest.version,"modules":selected,"vocal_profiles":profiles,"managed_host":managed,"cuda":gpu});
-    let pending = retired::pending(&releases, &release, &old);
+    let pending = if legacy {
+        Vec::new()
+    } else {
+        retired::pending(&releases, &release, &old)
+    };
     if !pending.is_empty() {
         active["retired"] = serde_json::Value::Array(pending);
     }
@@ -1204,7 +1495,16 @@ fn install(args: &[OsString], progress: &InstallProgress) -> Result<()> {
         &baseline,
         &serde_json::to_vec_pretty(&active)?,
     )?;
-    progress.report("Removing verified files from previous installations".into(), 0, 0);
+    if legacy {
+        eprintln!("Hephaestus 2.2 files were preserved. Check the installation and import the matching CUDA provider if required.");
+        println!("{}", serde_json::to_string(&active)?);
+        return Ok(());
+    }
+    progress.report(
+        "Removing verified files from previous installations".into(),
+        0,
+        0,
+    );
     retired::collect(&home, &version, &old, &files).map_err(|e| {
         format!("The new version is installed. Run the installer again to finish removing the previous release. {e}")
     })?;
@@ -1215,24 +1515,35 @@ fn install(args: &[OsString], progress: &InstallProgress) -> Result<()> {
         } else {
             active["retired"] = serde_json::Value::Array(remaining);
         }
-        atomic(&home.join("native.json"), &serde_json::to_vec_pretty(&active)?)?;
+        atomic(
+            &home.join("native.json"),
+            &serde_json::to_vec_pretty(&active)?,
+        )?;
     }
     println!("{}", serde_json::to_string(&active)?);
     Ok(())
 }
 
 pub fn default_home(profile: &Path) -> Result<PathBuf> {
-    if let Ok(config) = load_object(&profile.join("config/kite.Automatons.json"))
-        && let Some(home) = config["home"].as_str().map(PathBuf::from)
-        && home.is_absolute() && home.parent().is_some()
-        && let Ok(state) = load_object(&home.join("native.json"))
-        && let Some(id) = release_id(&state)
-        && home.join("releases").join(id).join("bin/hephaestus.exe").is_file()
+    let local = profile.join("Hephaestus");
+    let link = target(&local, profile, LOCATION)?;
+    if !local.join("native.json").try_exists()? && link.try_exists()? {
+        if !link.is_file() || link.metadata()?.len() > 32768 {
+            return Err("Invalid installation location.".into());
+        }
+        let path = PathBuf::from(fs::read_to_string(&link)?);
+        if !path.is_absolute() || path.parent().is_none() || !path.join("native.json").is_file() {
+            return Err("The custom Hephaestus folder is missing. Select it again or remove Hephaestus/location.txt.".into());
+        }
+        return Ok(path);
+    }
+    #[cfg(windows)]
+    if !local.join("native.json").try_exists()?
+        && let Some(home) = legacy::home(profile)
     {
         return Ok(home);
     }
-    Ok(PathBuf::from(std::env::var_os("LOCALAPPDATA").ok_or("Local application data is unavailable.")?)
-        .join("Kiterow").join("Hephaestus"))
+    Ok(local)
 }
 
 #[derive(Default)]

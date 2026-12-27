@@ -1,0 +1,9392 @@
+	:¼¸
+Ê
+stft
+const0v1_0v1_1v1_2v1_3v1_4v1_5v1_6v1_7v1_8v1_9v1_10v1_11v1_12v1_13v1_14v1_15v1_16v1_17v1_18v1_19v1_20v1_21v1_22v1_23v1_24v1_25v1_26v1_27v1_28v1_29v1_30v1_31v1_32v1_33v1_34v1_35v1_36v1_37v1_38v1_39v1_40v1_41v1_42v1_43v1_44v1_45v1_46v1_47v1_48v1_49v1_50v1_51v1_52v1_53v1_54v1_55v1_56v1_57v1_58v1_59v1_60v1_61"Split*
+axis 
+/
+v1_0
+const2v2_0"ReduceL2*
+keepdims 
+
+v2_0
+const3v3_0"Max
+
+v1_0
+v3_0v4_0"Div
+
+v4_0
+const1v5_0"Mul
+3
+v5_0
+ band_split.to_features.0.0.gammav6_0"Mul
+e
+v6_0
+!band_split.to_features.0.1.weight
+band_split.to_features.0.1.biasv7_0"Gemm*
+transB 
+/
+v1_1
+const2v8_0"ReduceL2*
+keepdims 
+
+v8_0
+const3v9_0"Max
+
+v1_1
+v9_0v10_0"Div
+
+v10_0
+const1v11_0"Mul
+5
+v11_0
+ band_split.to_features.1.0.gammav12_0"Mul
+g
+v12_0
+!band_split.to_features.1.1.weight
+band_split.to_features.1.1.biasv13_0"Gemm*
+transB 
+0
+v1_2
+const2v14_0"ReduceL2*
+keepdims 
+
+v14_0
+const3v15_0"Max
+
+v1_2
+v15_0v16_0"Div
+
+v16_0
+const1v17_0"Mul
+5
+v17_0
+ band_split.to_features.2.0.gammav18_0"Mul
+g
+v18_0
+!band_split.to_features.2.1.weight
+band_split.to_features.2.1.biasv19_0"Gemm*
+transB 
+0
+v1_3
+const2v20_0"ReduceL2*
+keepdims 
+
+v20_0
+const3v21_0"Max
+
+v1_3
+v21_0v22_0"Div
+
+v22_0
+const1v23_0"Mul
+5
+v23_0
+ band_split.to_features.3.0.gammav24_0"Mul
+g
+v24_0
+!band_split.to_features.3.1.weight
+band_split.to_features.3.1.biasv25_0"Gemm*
+transB 
+0
+v1_4
+const2v26_0"ReduceL2*
+keepdims 
+
+v26_0
+const3v27_0"Max
+
+v1_4
+v27_0v28_0"Div
+
+v28_0
+const1v29_0"Mul
+5
+v29_0
+ band_split.to_features.4.0.gammav30_0"Mul
+g
+v30_0
+!band_split.to_features.4.1.weight
+band_split.to_features.4.1.biasv31_0"Gemm*
+transB 
+0
+v1_5
+const2v32_0"ReduceL2*
+keepdims 
+
+v32_0
+const3v33_0"Max
+
+v1_5
+v33_0v34_0"Div
+
+v34_0
+const1v35_0"Mul
+5
+v35_0
+ band_split.to_features.5.0.gammav36_0"Mul
+g
+v36_0
+!band_split.to_features.5.1.weight
+band_split.to_features.5.1.biasv37_0"Gemm*
+transB 
+0
+v1_6
+const2v38_0"ReduceL2*
+keepdims 
+
+v38_0
+const3v39_0"Max
+
+v1_6
+v39_0v40_0"Div
+
+v40_0
+const1v41_0"Mul
+5
+v41_0
+ band_split.to_features.6.0.gammav42_0"Mul
+g
+v42_0
+!band_split.to_features.6.1.weight
+band_split.to_features.6.1.biasv43_0"Gemm*
+transB 
+0
+v1_7
+const2v44_0"ReduceL2*
+keepdims 
+
+v44_0
+const3v45_0"Max
+
+v1_7
+v45_0v46_0"Div
+
+v46_0
+const1v47_0"Mul
+5
+v47_0
+ band_split.to_features.7.0.gammav48_0"Mul
+g
+v48_0
+!band_split.to_features.7.1.weight
+band_split.to_features.7.1.biasv49_0"Gemm*
+transB 
+0
+v1_8
+const2v50_0"ReduceL2*
+keepdims 
+
+v50_0
+const3v51_0"Max
+
+v1_8
+v51_0v52_0"Div
+
+v52_0
+const1v53_0"Mul
+5
+v53_0
+ band_split.to_features.8.0.gammav54_0"Mul
+g
+v54_0
+!band_split.to_features.8.1.weight
+band_split.to_features.8.1.biasv55_0"Gemm*
+transB 
+0
+v1_9
+const2v56_0"ReduceL2*
+keepdims 
+
+v56_0
+const3v57_0"Max
+
+v1_9
+v57_0v58_0"Div
+
+v58_0
+const1v59_0"Mul
+5
+v59_0
+ band_split.to_features.9.0.gammav60_0"Mul
+g
+v60_0
+!band_split.to_features.9.1.weight
+band_split.to_features.9.1.biasv61_0"Gemm*
+transB 
+1
+v1_10
+const2v62_0"ReduceL2*
+keepdims 
+
+v62_0
+const3v63_0"Max
+
+v1_10
+v63_0v64_0"Div
+
+v64_0
+const1v65_0"Mul
+6
+v65_0
+!band_split.to_features.10.0.gammav66_0"Mul
+i
+v66_0
+"band_split.to_features.10.1.weight
+ band_split.to_features.10.1.biasv67_0"Gemm*
+transB 
+1
+v1_11
+const2v68_0"ReduceL2*
+keepdims 
+
+v68_0
+const3v69_0"Max
+
+v1_11
+v69_0v70_0"Div
+
+v70_0
+const1v71_0"Mul
+6
+v71_0
+!band_split.to_features.11.0.gammav72_0"Mul
+i
+v72_0
+"band_split.to_features.11.1.weight
+ band_split.to_features.11.1.biasv73_0"Gemm*
+transB 
+1
+v1_12
+const2v74_0"ReduceL2*
+keepdims 
+
+v74_0
+const3v75_0"Max
+
+v1_12
+v75_0v76_0"Div
+
+v76_0
+const1v77_0"Mul
+6
+v77_0
+!band_split.to_features.12.0.gammav78_0"Mul
+i
+v78_0
+"band_split.to_features.12.1.weight
+ band_split.to_features.12.1.biasv79_0"Gemm*
+transB 
+1
+v1_13
+const2v80_0"ReduceL2*
+keepdims 
+
+v80_0
+const3v81_0"Max
+
+v1_13
+v81_0v82_0"Div
+
+v82_0
+const1v83_0"Mul
+6
+v83_0
+!band_split.to_features.13.0.gammav84_0"Mul
+i
+v84_0
+"band_split.to_features.13.1.weight
+ band_split.to_features.13.1.biasv85_0"Gemm*
+transB 
+1
+v1_14
+const2v86_0"ReduceL2*
+keepdims 
+
+v86_0
+const3v87_0"Max
+
+v1_14
+v87_0v88_0"Div
+
+v88_0
+const1v89_0"Mul
+6
+v89_0
+!band_split.to_features.14.0.gammav90_0"Mul
+i
+v90_0
+"band_split.to_features.14.1.weight
+ band_split.to_features.14.1.biasv91_0"Gemm*
+transB 
+1
+v1_15
+const2v92_0"ReduceL2*
+keepdims 
+
+v92_0
+const3v93_0"Max
+
+v1_15
+v93_0v94_0"Div
+
+v94_0
+const1v95_0"Mul
+6
+v95_0
+!band_split.to_features.15.0.gammav96_0"Mul
+i
+v96_0
+"band_split.to_features.15.1.weight
+ band_split.to_features.15.1.biasv97_0"Gemm*
+transB 
+1
+v1_16
+const2v98_0"ReduceL2*
+keepdims 
+
+v98_0
+const3v99_0"Max
+
+v1_16
+v99_0v100_0"Div
+
+v100_0
+const1v101_0"Mul
+8
+v101_0
+!band_split.to_features.16.0.gammav102_0"Mul
+k
+v102_0
+"band_split.to_features.16.1.weight
+ band_split.to_features.16.1.biasv103_0"Gemm*
+transB 
+2
+v1_17
+const2v104_0"ReduceL2*
+keepdims 
+
+v104_0
+const3v105_0"Max
+
+v1_17
+v105_0v106_0"Div
+
+v106_0
+const1v107_0"Mul
+8
+v107_0
+!band_split.to_features.17.0.gammav108_0"Mul
+k
+v108_0
+"band_split.to_features.17.1.weight
+ band_split.to_features.17.1.biasv109_0"Gemm*
+transB 
+2
+v1_18
+const2v110_0"ReduceL2*
+keepdims 
+
+v110_0
+const3v111_0"Max
+
+v1_18
+v111_0v112_0"Div
+
+v112_0
+const1v113_0"Mul
+8
+v113_0
+!band_split.to_features.18.0.gammav114_0"Mul
+k
+v114_0
+"band_split.to_features.18.1.weight
+ band_split.to_features.18.1.biasv115_0"Gemm*
+transB 
+2
+v1_19
+const2v116_0"ReduceL2*
+keepdims 
+
+v116_0
+const3v117_0"Max
+
+v1_19
+v117_0v118_0"Div
+
+v118_0
+const1v119_0"Mul
+8
+v119_0
+!band_split.to_features.19.0.gammav120_0"Mul
+k
+v120_0
+"band_split.to_features.19.1.weight
+ band_split.to_features.19.1.biasv121_0"Gemm*
+transB 
+2
+v1_20
+const2v122_0"ReduceL2*
+keepdims 
+
+v122_0
+const3v123_0"Max
+
+v1_20
+v123_0v124_0"Div
+
+v124_0
+const1v125_0"Mul
+8
+v125_0
+!band_split.to_features.20.0.gammav126_0"Mul
+k
+v126_0
+"band_split.to_features.20.1.weight
+ band_split.to_features.20.1.biasv127_0"Gemm*
+transB 
+2
+v1_21
+const2v128_0"ReduceL2*
+keepdims 
+
+v128_0
+const3v129_0"Max
+
+v1_21
+v129_0v130_0"Div
+
+v130_0
+const1v131_0"Mul
+8
+v131_0
+!band_split.to_features.21.0.gammav132_0"Mul
+k
+v132_0
+"band_split.to_features.21.1.weight
+ band_split.to_features.21.1.biasv133_0"Gemm*
+transB 
+2
+v1_22
+const2v134_0"ReduceL2*
+keepdims 
+
+v134_0
+const3v135_0"Max
+
+v1_22
+v135_0v136_0"Div
+
+v136_0
+const1v137_0"Mul
+8
+v137_0
+!band_split.to_features.22.0.gammav138_0"Mul
+k
+v138_0
+"band_split.to_features.22.1.weight
+ band_split.to_features.22.1.biasv139_0"Gemm*
+transB 
+2
+v1_23
+const2v140_0"ReduceL2*
+keepdims 
+
+v140_0
+const3v141_0"Max
+
+v1_23
+v141_0v142_0"Div
+
+v142_0
+const1v143_0"Mul
+8
+v143_0
+!band_split.to_features.23.0.gammav144_0"Mul
+k
+v144_0
+"band_split.to_features.23.1.weight
+ band_split.to_features.23.1.biasv145_0"Gemm*
+transB 
+2
+v1_24
+const2v146_0"ReduceL2*
+keepdims 
+
+v146_0
+const3v147_0"Max
+
+v1_24
+v147_0v148_0"Div
+
+v148_0
+const4v149_0"Mul
+8
+v149_0
+!band_split.to_features.24.0.gammav150_0"Mul
+k
+v150_0
+"band_split.to_features.24.1.weight
+ band_split.to_features.24.1.biasv151_0"Gemm*
+transB 
+2
+v1_25
+const2v152_0"ReduceL2*
+keepdims 
+
+v152_0
+const3v153_0"Max
+
+v1_25
+v153_0v154_0"Div
+
+v154_0
+const4v155_0"Mul
+8
+v155_0
+!band_split.to_features.25.0.gammav156_0"Mul
+k
+v156_0
+"band_split.to_features.25.1.weight
+ band_split.to_features.25.1.biasv157_0"Gemm*
+transB 
+2
+v1_26
+const2v158_0"ReduceL2*
+keepdims 
+
+v158_0
+const3v159_0"Max
+
+v1_26
+v159_0v160_0"Div
+
+v160_0
+const4v161_0"Mul
+8
+v161_0
+!band_split.to_features.26.0.gammav162_0"Mul
+k
+v162_0
+"band_split.to_features.26.1.weight
+ band_split.to_features.26.1.biasv163_0"Gemm*
+transB 
+2
+v1_27
+const2v164_0"ReduceL2*
+keepdims 
+
+v164_0
+const3v165_0"Max
+
+v1_27
+v165_0v166_0"Div
+
+v166_0
+const4v167_0"Mul
+8
+v167_0
+!band_split.to_features.27.0.gammav168_0"Mul
+k
+v168_0
+"band_split.to_features.27.1.weight
+ band_split.to_features.27.1.biasv169_0"Gemm*
+transB 
+2
+v1_28
+const2v170_0"ReduceL2*
+keepdims 
+
+v170_0
+const3v171_0"Max
+
+v1_28
+v171_0v172_0"Div
+
+v172_0
+const4v173_0"Mul
+8
+v173_0
+!band_split.to_features.28.0.gammav174_0"Mul
+k
+v174_0
+"band_split.to_features.28.1.weight
+ band_split.to_features.28.1.biasv175_0"Gemm*
+transB 
+2
+v1_29
+const2v176_0"ReduceL2*
+keepdims 
+
+v176_0
+const3v177_0"Max
+
+v1_29
+v177_0v178_0"Div
+
+v178_0
+const4v179_0"Mul
+8
+v179_0
+!band_split.to_features.29.0.gammav180_0"Mul
+k
+v180_0
+"band_split.to_features.29.1.weight
+ band_split.to_features.29.1.biasv181_0"Gemm*
+transB 
+2
+v1_30
+const2v182_0"ReduceL2*
+keepdims 
+
+v182_0
+const3v183_0"Max
+
+v1_30
+v183_0v184_0"Div
+
+v184_0
+const4v185_0"Mul
+8
+v185_0
+!band_split.to_features.30.0.gammav186_0"Mul
+k
+v186_0
+"band_split.to_features.30.1.weight
+ band_split.to_features.30.1.biasv187_0"Gemm*
+transB 
+2
+v1_31
+const2v188_0"ReduceL2*
+keepdims 
+
+v188_0
+const3v189_0"Max
+
+v1_31
+v189_0v190_0"Div
+
+v190_0
+const4v191_0"Mul
+8
+v191_0
+!band_split.to_features.31.0.gammav192_0"Mul
+k
+v192_0
+"band_split.to_features.31.1.weight
+ band_split.to_features.31.1.biasv193_0"Gemm*
+transB 
+2
+v1_32
+const2v194_0"ReduceL2*
+keepdims 
+
+v194_0
+const3v195_0"Max
+
+v1_32
+v195_0v196_0"Div
+
+v196_0
+const4v197_0"Mul
+8
+v197_0
+!band_split.to_features.32.0.gammav198_0"Mul
+k
+v198_0
+"band_split.to_features.32.1.weight
+ band_split.to_features.32.1.biasv199_0"Gemm*
+transB 
+2
+v1_33
+const2v200_0"ReduceL2*
+keepdims 
+
+v200_0
+const3v201_0"Max
+
+v1_33
+v201_0v202_0"Div
+
+v202_0
+const4v203_0"Mul
+8
+v203_0
+!band_split.to_features.33.0.gammav204_0"Mul
+k
+v204_0
+"band_split.to_features.33.1.weight
+ band_split.to_features.33.1.biasv205_0"Gemm*
+transB 
+2
+v1_34
+const2v206_0"ReduceL2*
+keepdims 
+
+v206_0
+const3v207_0"Max
+
+v1_34
+v207_0v208_0"Div
+
+v208_0
+const4v209_0"Mul
+8
+v209_0
+!band_split.to_features.34.0.gammav210_0"Mul
+k
+v210_0
+"band_split.to_features.34.1.weight
+ band_split.to_features.34.1.biasv211_0"Gemm*
+transB 
+2
+v1_35
+const2v212_0"ReduceL2*
+keepdims 
+
+v212_0
+const3v213_0"Max
+
+v1_35
+v213_0v214_0"Div
+
+v214_0
+const4v215_0"Mul
+8
+v215_0
+!band_split.to_features.35.0.gammav216_0"Mul
+k
+v216_0
+"band_split.to_features.35.1.weight
+ band_split.to_features.35.1.biasv217_0"Gemm*
+transB 
+2
+v1_36
+const2v218_0"ReduceL2*
+keepdims 
+
+v218_0
+const3v219_0"Max
+
+v1_36
+v219_0v220_0"Div
+
+v220_0
+const5v221_0"Mul
+8
+v221_0
+!band_split.to_features.36.0.gammav222_0"Mul
+k
+v222_0
+"band_split.to_features.36.1.weight
+ band_split.to_features.36.1.biasv223_0"Gemm*
+transB 
+2
+v1_37
+const2v224_0"ReduceL2*
+keepdims 
+
+v224_0
+const3v225_0"Max
+
+v1_37
+v225_0v226_0"Div
+
+v226_0
+const5v227_0"Mul
+8
+v227_0
+!band_split.to_features.37.0.gammav228_0"Mul
+k
+v228_0
+"band_split.to_features.37.1.weight
+ band_split.to_features.37.1.biasv229_0"Gemm*
+transB 
+2
+v1_38
+const2v230_0"ReduceL2*
+keepdims 
+
+v230_0
+const3v231_0"Max
+
+v1_38
+v231_0v232_0"Div
+
+v232_0
+const5v233_0"Mul
+8
+v233_0
+!band_split.to_features.38.0.gammav234_0"Mul
+k
+v234_0
+"band_split.to_features.38.1.weight
+ band_split.to_features.38.1.biasv235_0"Gemm*
+transB 
+2
+v1_39
+const2v236_0"ReduceL2*
+keepdims 
+
+v236_0
+const3v237_0"Max
+
+v1_39
+v237_0v238_0"Div
+
+v238_0
+const5v239_0"Mul
+8
+v239_0
+!band_split.to_features.39.0.gammav240_0"Mul
+k
+v240_0
+"band_split.to_features.39.1.weight
+ band_split.to_features.39.1.biasv241_0"Gemm*
+transB 
+2
+v1_40
+const2v242_0"ReduceL2*
+keepdims 
+
+v242_0
+const3v243_0"Max
+
+v1_40
+v243_0v244_0"Div
+
+v244_0
+const5v245_0"Mul
+8
+v245_0
+!band_split.to_features.40.0.gammav246_0"Mul
+k
+v246_0
+"band_split.to_features.40.1.weight
+ band_split.to_features.40.1.biasv247_0"Gemm*
+transB 
+2
+v1_41
+const2v248_0"ReduceL2*
+keepdims 
+
+v248_0
+const3v249_0"Max
+
+v1_41
+v249_0v250_0"Div
+
+v250_0
+const5v251_0"Mul
+8
+v251_0
+!band_split.to_features.41.0.gammav252_0"Mul
+k
+v252_0
+"band_split.to_features.41.1.weight
+ band_split.to_features.41.1.biasv253_0"Gemm*
+transB 
+2
+v1_42
+const2v254_0"ReduceL2*
+keepdims 
+
+v254_0
+const3v255_0"Max
+
+v1_42
+v255_0v256_0"Div
+
+v256_0
+const5v257_0"Mul
+8
+v257_0
+!band_split.to_features.42.0.gammav258_0"Mul
+k
+v258_0
+"band_split.to_features.42.1.weight
+ band_split.to_features.42.1.biasv259_0"Gemm*
+transB 
+2
+v1_43
+const2v260_0"ReduceL2*
+keepdims 
+
+v260_0
+const3v261_0"Max
+
+v1_43
+v261_0v262_0"Div
+
+v262_0
+const5v263_0"Mul
+8
+v263_0
+!band_split.to_features.43.0.gammav264_0"Mul
+k
+v264_0
+"band_split.to_features.43.1.weight
+ band_split.to_features.43.1.biasv265_0"Gemm*
+transB 
+2
+v1_44
+const2v266_0"ReduceL2*
+keepdims 
+
+v266_0
+const3v267_0"Max
+
+v1_44
+v267_0v268_0"Div
+
+v268_0
+const6v269_0"Mul
+8
+v269_0
+!band_split.to_features.44.0.gammav270_0"Mul
+k
+v270_0
+"band_split.to_features.44.1.weight
+ band_split.to_features.44.1.biasv271_0"Gemm*
+transB 
+2
+v1_45
+const2v272_0"ReduceL2*
+keepdims 
+
+v272_0
+const3v273_0"Max
+
+v1_45
+v273_0v274_0"Div
+
+v274_0
+const6v275_0"Mul
+8
+v275_0
+!band_split.to_features.45.0.gammav276_0"Mul
+k
+v276_0
+"band_split.to_features.45.1.weight
+ band_split.to_features.45.1.biasv277_0"Gemm*
+transB 
+2
+v1_46
+const2v278_0"ReduceL2*
+keepdims 
+
+v278_0
+const3v279_0"Max
+
+v1_46
+v279_0v280_0"Div
+
+v280_0
+const6v281_0"Mul
+8
+v281_0
+!band_split.to_features.46.0.gammav282_0"Mul
+k
+v282_0
+"band_split.to_features.46.1.weight
+ band_split.to_features.46.1.biasv283_0"Gemm*
+transB 
+2
+v1_47
+const2v284_0"ReduceL2*
+keepdims 
+
+v284_0
+const3v285_0"Max
+
+v1_47
+v285_0v286_0"Div
+
+v286_0
+const6v287_0"Mul
+8
+v287_0
+!band_split.to_features.47.0.gammav288_0"Mul
+k
+v288_0
+"band_split.to_features.47.1.weight
+ band_split.to_features.47.1.biasv289_0"Gemm*
+transB 
+2
+v1_48
+const2v290_0"ReduceL2*
+keepdims 
+
+v290_0
+const3v291_0"Max
+
+v1_48
+v291_0v292_0"Div
+
+v292_0
+const6v293_0"Mul
+8
+v293_0
+!band_split.to_features.48.0.gammav294_0"Mul
+k
+v294_0
+"band_split.to_features.48.1.weight
+ band_split.to_features.48.1.biasv295_0"Gemm*
+transB 
+2
+v1_49
+const2v296_0"ReduceL2*
+keepdims 
+
+v296_0
+const3v297_0"Max
+
+v1_49
+v297_0v298_0"Div
+
+v298_0
+const6v299_0"Mul
+8
+v299_0
+!band_split.to_features.49.0.gammav300_0"Mul
+k
+v300_0
+"band_split.to_features.49.1.weight
+ band_split.to_features.49.1.biasv301_0"Gemm*
+transB 
+2
+v1_50
+const2v302_0"ReduceL2*
+keepdims 
+
+v302_0
+const3v303_0"Max
+
+v1_50
+v303_0v304_0"Div
+
+v304_0
+const6v305_0"Mul
+8
+v305_0
+!band_split.to_features.50.0.gammav306_0"Mul
+k
+v306_0
+"band_split.to_features.50.1.weight
+ band_split.to_features.50.1.biasv307_0"Gemm*
+transB 
+2
+v1_51
+const2v308_0"ReduceL2*
+keepdims 
+
+v308_0
+const3v309_0"Max
+
+v1_51
+v309_0v310_0"Div
+
+v310_0
+const6v311_0"Mul
+8
+v311_0
+!band_split.to_features.51.0.gammav312_0"Mul
+k
+v312_0
+"band_split.to_features.51.1.weight
+ band_split.to_features.51.1.biasv313_0"Gemm*
+transB 
+2
+v1_52
+const2v314_0"ReduceL2*
+keepdims 
+
+v314_0
+const3v315_0"Max
+
+v1_52
+v315_0v316_0"Div
+
+v316_0
+const7v317_0"Mul
+8
+v317_0
+!band_split.to_features.52.0.gammav318_0"Mul
+k
+v318_0
+"band_split.to_features.52.1.weight
+ band_split.to_features.52.1.biasv319_0"Gemm*
+transB 
+2
+v1_53
+const2v320_0"ReduceL2*
+keepdims 
+
+v320_0
+const3v321_0"Max
+
+v1_53
+v321_0v322_0"Div
+
+v322_0
+const7v323_0"Mul
+8
+v323_0
+!band_split.to_features.53.0.gammav324_0"Mul
+k
+v324_0
+"band_split.to_features.53.1.weight
+ band_split.to_features.53.1.biasv325_0"Gemm*
+transB 
+2
+v1_54
+const2v326_0"ReduceL2*
+keepdims 
+
+v326_0
+const3v327_0"Max
+
+v1_54
+v327_0v328_0"Div
+
+v328_0
+const7v329_0"Mul
+8
+v329_0
+!band_split.to_features.54.0.gammav330_0"Mul
+k
+v330_0
+"band_split.to_features.54.1.weight
+ band_split.to_features.54.1.biasv331_0"Gemm*
+transB 
+2
+v1_55
+const2v332_0"ReduceL2*
+keepdims 
+
+v332_0
+const3v333_0"Max
+
+v1_55
+v333_0v334_0"Div
+
+v334_0
+const7v335_0"Mul
+8
+v335_0
+!band_split.to_features.55.0.gammav336_0"Mul
+k
+v336_0
+"band_split.to_features.55.1.weight
+ band_split.to_features.55.1.biasv337_0"Gemm*
+transB 
+2
+v1_56
+const2v338_0"ReduceL2*
+keepdims 
+
+v338_0
+const3v339_0"Max
+
+v1_56
+v339_0v340_0"Div
+
+v340_0
+const7v341_0"Mul
+8
+v341_0
+!band_split.to_features.56.0.gammav342_0"Mul
+k
+v342_0
+"band_split.to_features.56.1.weight
+ band_split.to_features.56.1.biasv343_0"Gemm*
+transB 
+2
+v1_57
+const2v344_0"ReduceL2*
+keepdims 
+
+v344_0
+const3v345_0"Max
+
+v1_57
+v345_0v346_0"Div
+
+v346_0
+const7v347_0"Mul
+8
+v347_0
+!band_split.to_features.57.0.gammav348_0"Mul
+k
+v348_0
+"band_split.to_features.57.1.weight
+ band_split.to_features.57.1.biasv349_0"Gemm*
+transB 
+2
+v1_58
+const2v350_0"ReduceL2*
+keepdims 
+
+v350_0
+const3v351_0"Max
+
+v1_58
+v351_0v352_0"Div
+
+v352_0
+const7v353_0"Mul
+8
+v353_0
+!band_split.to_features.58.0.gammav354_0"Mul
+k
+v354_0
+"band_split.to_features.58.1.weight
+ band_split.to_features.58.1.biasv355_0"Gemm*
+transB 
+2
+v1_59
+const2v356_0"ReduceL2*
+keepdims 
+
+v356_0
+const3v357_0"Max
+
+v1_59
+v357_0v358_0"Div
+
+v358_0
+const7v359_0"Mul
+8
+v359_0
+!band_split.to_features.59.0.gammav360_0"Mul
+k
+v360_0
+"band_split.to_features.59.1.weight
+ band_split.to_features.59.1.biasv361_0"Gemm*
+transB 
+2
+v1_60
+const2v362_0"ReduceL2*
+keepdims 
+
+v362_0
+const3v363_0"Max
+
+v1_60
+v363_0v364_0"Div
+
+v364_0
+const8v365_0"Mul
+8
+v365_0
+!band_split.to_features.60.0.gammav366_0"Mul
+k
+v366_0
+"band_split.to_features.60.1.weight
+ band_split.to_features.60.1.biasv367_0"Gemm*
+transB 
+2
+v1_61
+const2v368_0"ReduceL2*
+keepdims 
+
+v368_0
+const3v369_0"Max
+
+v1_61
+v369_0v370_0"Div
+
+v370_0
+const9v371_0"Mul
+8
+v371_0
+!band_split.to_features.61.0.gammav372_0"Mul
+k
+v372_0
+"band_split.to_features.61.1.weight
+ band_split.to_features.61.1.biasv373_0"Gemm*
+transB 
+ü
+v7_0
+v13_0
+v19_0
+v25_0
+v31_0
+v37_0
+v43_0
+v49_0
+v55_0
+v61_0
+v67_0
+v73_0
+v79_0
+v85_0
+v91_0
+v97_0
+v103_0
+v109_0
+v115_0
+v121_0
+v127_0
+v133_0
+v139_0
+v145_0
+v151_0
+v157_0
+v163_0
+v169_0
+v175_0
+v181_0
+v187_0
+v193_0
+v199_0
+v205_0
+v211_0
+v217_0
+v223_0
+v229_0
+v235_0
+v241_0
+v247_0
+v253_0
+v259_0
+v265_0
+v271_0
+v277_0
+v283_0
+v289_0
+v295_0
+v301_0
+v307_0
+v313_0
+v319_0
+v325_0
+v331_0
+v337_0
+v343_0
+v349_0
+v355_0
+v361_0
+v367_0
+v373_0v374_0"Concat*
+axis 
+"
+v374_0
+const10v375_0"Reshape
+
+stftv376_0"Shape
+!
+v376_0
+const11v377_0"Gather
+)
+const11
+v377_0
+const12v378_0"Range
+!
+v378_0v379_0"Cast*	
+to 
+$
+v379_0
+const13v380_0"	Unsqueeze
+?
+v380_0
+(layers.0.0.layers.0.0.rotary_embed.freqsv381_0"Mul
+.
+v381_0
+const14v382_0"Gather*
+axis 
+
+v382_0v383_0"Cos
+
+v382_0v384_0"Sin
+*
+const11
+const15
+const12v385_0"Range
+!
+v385_0v386_0"Cast*	
+to 
+$
+v386_0
+const13v387_0"	Unsqueeze
+?
+v387_0
+(layers.0.1.layers.0.0.rotary_embed.freqsv388_0"Mul
+.
+v388_0
+const14v389_0"Gather*
+axis 
+
+v389_0v390_0"Cos
+
+v389_0v391_0"Sin
+,
+v375_0v392_0"	Transpose*
+perm@@ @ 
+"
+v392_0
+const16v393_0"Reshape
+Ø
+v393_0v439_0"Scan*§
+body2›
+$
+part_0_0
+const17v394_0"Reshape
+3
+v394_0
+const2v395_0"ReduceL2*
+keepdims 
+
+v395_0
+const3v396_0"Max
+
+v394_0
+v396_0v397_0"Div
+
+v397_0
+const8v398_0"Mul
+7
+v398_0
+ layers.0.0.layers.0.0.norm.gammav399_0"Mul
+J
+v399_0
+#layers.0.0.layers.0.0.to_qkv.weightv400_0"Gemm*
+transB 
+"
+v400_0
+const18v401_0"Reshape
+0
+v401_0v402_0"	Transpose*
+perm@@ @@@ 
+!
+v402_0
+const11v403_0"Gather
+!
+v402_0
+const12v404_0"Gather
+!
+v402_0
+const19v405_0"Gather
+7
+v403_0
+const20v406_0"Gather*
+axisÿÿÿÿÿÿÿÿÿ 
+
+v406_0
+const21v407_0"Mul
+
+v403_0
+v383_0v408_0"Mul
+
+v407_0
+v384_0v409_0"Mul
+
+v408_0
+v409_0v410_0"Add
+7
+v404_0
+const20v411_0"Gather*
+axisÿÿÿÿÿÿÿÿÿ 
+
+v411_0
+const21v412_0"Mul
+
+v404_0
+v383_0v413_0"Mul
+
+v412_0
+v384_0v414_0"Mul
+
+v413_0
+v414_0v415_0"Add
+.
+v415_0v416_0"	Transpose*
+perm@ @@@ 
+ 
+v410_0
+v416_0v417_0"MatMul
+
+v417_0
+const22v418_0"Mul
+/
+v418_0v419_0"Softmax*
+axisÿÿÿÿÿÿÿÿÿ 
+ 
+v419_0
+v405_0v420_0"MatMul
+q
+v399_0
+%layers.0.0.layers.0.0.to_gates.weight
+#layers.0.0.layers.0.0.to_gates.biasv421_0"Gemm*
+transB 
+
+v421_0v422_0"Sigmoid
+"
+v422_0
+const23v423_0"Reshape
+.
+v420_0v424_0"	Transpose*
+perm@ @@@ 
+
+v424_0
+v423_0v425_0"Mul
+"
+v425_0
+const17v426_0"Reshape
+L
+v426_0
+%layers.0.0.layers.0.0.to_out.0.weightv427_0"Gemm*
+transB 
+
+v394_0
+v427_0v428_0"Add
+3
+v428_0
+const2v429_0"ReduceL2*
+keepdims 
+
+v429_0
+const3v430_0"Max
+
+v428_0
+v430_0v431_0"Div
+
+v431_0
+const8v432_0"Mul
+8
+v432_0
+!layers.0.0.layers.0.1.net.0.gammav433_0"Mul
+k
+v433_0
+"layers.0.0.layers.0.1.net.1.weight
+ layers.0.0.layers.0.1.net.1.biasv434_0"Gemm*
+transB 
+
+v434_0v435_0"Gelu
+k
+v435_0
+"layers.0.0.layers.0.1.net.4.weight
+ layers.0.0.layers.0.1.net.4.biasv436_0"Gemm*
+transB 
+
+v428_0
+v436_0v437_0"Add
+"
+v437_0
+const24v438_0"Reshapeattention_0_0Z%
+part_0_0
+
+
+frames
+€b#
+v438_0
+
+
+frames
+€ *
+num_scan_inputs 
+"
+v439_0
+const25v440_0"Reshape
+,
+v440_0v441_0"	Transpose*
+perm@@ @ 
+1
+v441_0v442_0"Shape*
+
+end *
+start  
+
+v442_0v443_0"Neg
+
+v443_0
+const26v444_0"Mod
+7
+const27
+v444_0
+const28v445_0"Concat*
+axis  
+
+v441_0
+v445_0v446_0"Pad
+"
+v446_0
+const29v447_0"Reshape
+Ì
+v447_0v493_0"Scan*›
+body2
+$
+part_0_1
+const17v448_0"Reshape
+3
+v448_0
+const2v449_0"ReduceL2*
+keepdims 
+
+v449_0
+const3v450_0"Max
+
+v448_0
+v450_0v451_0"Div
+
+v451_0
+const8v452_0"Mul
+7
+v452_0
+ layers.0.1.layers.0.0.norm.gammav453_0"Mul
+J
+v453_0
+#layers.0.1.layers.0.0.to_qkv.weightv454_0"Gemm*
+transB 
+"
+v454_0
+const30v455_0"Reshape
+0
+v455_0v456_0"	Transpose*
+perm@@ @@@ 
+!
+v456_0
+const11v457_0"Gather
+!
+v456_0
+const12v458_0"Gather
+!
+v456_0
+const19v459_0"Gather
+7
+v457_0
+const20v460_0"Gather*
+axisÿÿÿÿÿÿÿÿÿ 
+
+v460_0
+const21v461_0"Mul
+
+v457_0
+v390_0v462_0"Mul
+
+v461_0
+v391_0v463_0"Mul
+
+v462_0
+v463_0v464_0"Add
+7
+v458_0
+const20v465_0"Gather*
+axisÿÿÿÿÿÿÿÿÿ 
+
+v465_0
+const21v466_0"Mul
+
+v458_0
+v390_0v467_0"Mul
+
+v466_0
+v391_0v468_0"Mul
+
+v467_0
+v468_0v469_0"Add
+.
+v469_0v470_0"	Transpose*
+perm@ @@@ 
+ 
+v464_0
+v470_0v471_0"MatMul
+
+v471_0
+const22v472_0"Mul
+/
+v472_0v473_0"Softmax*
+axisÿÿÿÿÿÿÿÿÿ 
+ 
+v473_0
+v459_0v474_0"MatMul
+q
+v453_0
+%layers.0.1.layers.0.0.to_gates.weight
+#layers.0.1.layers.0.0.to_gates.biasv475_0"Gemm*
+transB 
+
+v475_0v476_0"Sigmoid
+"
+v476_0
+const31v477_0"Reshape
+.
+v474_0v478_0"	Transpose*
+perm@ @@@ 
+
+v478_0
+v477_0v479_0"Mul
+"
+v479_0
+const17v480_0"Reshape
+L
+v480_0
+%layers.0.1.layers.0.0.to_out.0.weightv481_0"Gemm*
+transB 
+
+v448_0
+v481_0v482_0"Add
+3
+v482_0
+const2v483_0"ReduceL2*
+keepdims 
+
+v483_0
+const3v484_0"Max
+
+v482_0
+v484_0v485_0"Div
+
+v485_0
+const8v486_0"Mul
+8
+v486_0
+!layers.0.1.layers.0.1.net.0.gammav487_0"Mul
+k
+v487_0
+"layers.0.1.layers.0.1.net.1.weight
+ layers.0.1.layers.0.1.net.1.biasv488_0"Gemm*
+transB 
+
+v488_0v489_0"Gelu
+k
+v489_0
+"layers.0.1.layers.0.1.net.4.weight
+ layers.0.1.layers.0.1.net.4.biasv490_0"Gemm*
+transB 
+
+v482_0
+v490_0v491_0"Add
+"
+v491_0
+const32v492_0"Reshapeattention_0_1Z
+part_0_1
+
+
+>
+€b
+v492_0
+
+
+>
+€ *
+num_scan_inputs 
+"
+v493_0
+const10v494_0"Reshape
+(
+v494_0
+const33
+v442_0v495_0"Slice
+,
+v495_0v496_0"	Transpose*
+perm@@ @ 
+"
+v496_0
+const16v497_0"Reshape
+Ø
+v497_0v543_0"Scan*§
+body2›
+$
+part_1_0
+const17v498_0"Reshape
+3
+v498_0
+const2v499_0"ReduceL2*
+keepdims 
+
+v499_0
+const3v500_0"Max
+
+v498_0
+v500_0v501_0"Div
+
+v501_0
+const8v502_0"Mul
+7
+v502_0
+ layers.1.0.layers.0.0.norm.gammav503_0"Mul
+J
+v503_0
+#layers.1.0.layers.0.0.to_qkv.weightv504_0"Gemm*
+transB 
+"
+v504_0
+const18v505_0"Reshape
+0
+v505_0v506_0"	Transpose*
+perm@@ @@@ 
+!
+v506_0
+const11v507_0"Gather
+!
+v506_0
+const12v508_0"Gather
+!
+v506_0
+const19v509_0"Gather
+7
+v507_0
+const20v510_0"Gather*
+axisÿÿÿÿÿÿÿÿÿ 
+
+v510_0
+const21v511_0"Mul
+
+v507_0
+v383_0v512_0"Mul
+
+v511_0
+v384_0v513_0"Mul
+
+v512_0
+v513_0v514_0"Add
+7
+v508_0
+const20v515_0"Gather*
+axisÿÿÿÿÿÿÿÿÿ 
+
+v515_0
+const21v516_0"Mul
+
+v508_0
+v383_0v517_0"Mul
+
+v516_0
+v384_0v518_0"Mul
+
+v517_0
+v518_0v519_0"Add
+.
+v519_0v520_0"	Transpose*
+perm@ @@@ 
+ 
+v514_0
+v520_0v521_0"MatMul
+
+v521_0
+const22v522_0"Mul
+/
+v522_0v523_0"Softmax*
+axisÿÿÿÿÿÿÿÿÿ 
+ 
+v523_0
+v509_0v524_0"MatMul
+q
+v503_0
+%layers.1.0.layers.0.0.to_gates.weight
+#layers.1.0.layers.0.0.to_gates.biasv525_0"Gemm*
+transB 
+
+v525_0v526_0"Sigmoid
+"
+v526_0
+const23v527_0"Reshape
+.
+v524_0v528_0"	Transpose*
+perm@ @@@ 
+
+v528_0
+v527_0v529_0"Mul
+"
+v529_0
+const17v530_0"Reshape
+L
+v530_0
+%layers.1.0.layers.0.0.to_out.0.weightv531_0"Gemm*
+transB 
+
+v498_0
+v531_0v532_0"Add
+3
+v532_0
+const2v533_0"ReduceL2*
+keepdims 
+
+v533_0
+const3v534_0"Max
+
+v532_0
+v534_0v535_0"Div
+
+v535_0
+const8v536_0"Mul
+8
+v536_0
+!layers.1.0.layers.0.1.net.0.gammav537_0"Mul
+k
+v537_0
+"layers.1.0.layers.0.1.net.1.weight
+ layers.1.0.layers.0.1.net.1.biasv538_0"Gemm*
+transB 
+
+v538_0v539_0"Gelu
+k
+v539_0
+"layers.1.0.layers.0.1.net.4.weight
+ layers.1.0.layers.0.1.net.4.biasv540_0"Gemm*
+transB 
+
+v532_0
+v540_0v541_0"Add
+"
+v541_0
+const24v542_0"Reshapeattention_1_0Z%
+part_1_0
+
+
+frames
+€b#
+v542_0
+
+
+frames
+€ *
+num_scan_inputs 
+"
+v543_0
+const25v544_0"Reshape
+,
+v544_0v545_0"	Transpose*
+perm@@ @ 
+1
+v545_0v546_0"Shape*
+
+end *
+start  
+
+v546_0v547_0"Neg
+
+v547_0
+const26v548_0"Mod
+7
+const27
+v548_0
+const28v549_0"Concat*
+axis  
+
+v545_0
+v549_0v550_0"Pad
+"
+v550_0
+const29v551_0"Reshape
+Ì
+v551_0v597_0"Scan*›
+body2
+$
+part_1_1
+const17v552_0"Reshape
+3
+v552_0
+const2v553_0"ReduceL2*
+keepdims 
+
+v553_0
+const3v554_0"Max
+
+v552_0
+v554_0v555_0"Div
+
+v555_0
+const8v556_0"Mul
+7
+v556_0
+ layers.1.1.layers.0.0.norm.gammav557_0"Mul
+J
+v557_0
+#layers.1.1.layers.0.0.to_qkv.weightv558_0"Gemm*
+transB 
+"
+v558_0
+const30v559_0"Reshape
+0
+v559_0v560_0"	Transpose*
+perm@@ @@@ 
+!
+v560_0
+const11v561_0"Gather
+!
+v560_0
+const12v562_0"Gather
+!
+v560_0
+const19v563_0"Gather
+7
+v561_0
+const20v564_0"Gather*
+axisÿÿÿÿÿÿÿÿÿ 
+
+v564_0
+const21v565_0"Mul
+
+v561_0
+v390_0v566_0"Mul
+
+v565_0
+v391_0v567_0"Mul
+
+v566_0
+v567_0v568_0"Add
+7
+v562_0
+const20v569_0"Gather*
+axisÿÿÿÿÿÿÿÿÿ 
+
+v569_0
+const21v570_0"Mul
+
+v562_0
+v390_0v571_0"Mul
+
+v570_0
+v391_0v572_0"Mul
+
+v571_0
+v572_0v573_0"Add
+.
+v573_0v574_0"	Transpose*
+perm@ @@@ 
+ 
+v568_0
+v574_0v575_0"MatMul
+
+v575_0
+const22v576_0"Mul
+/
+v576_0v577_0"Softmax*
+axisÿÿÿÿÿÿÿÿÿ 
+ 
+v577_0
+v563_0v578_0"MatMul
+q
+v557_0
+%layers.1.1.layers.0.0.to_gates.weight
+#layers.1.1.layers.0.0.to_gates.biasv579_0"Gemm*
+transB 
+
+v579_0v580_0"Sigmoid
+"
+v580_0
+const31v581_0"Reshape
+.
+v578_0v582_0"	Transpose*
+perm@ @@@ 
+
+v582_0
+v581_0v583_0"Mul
+"
+v583_0
+const17v584_0"Reshape
+L
+v584_0
+%layers.1.1.layers.0.0.to_out.0.weightv585_0"Gemm*
+transB 
+
+v552_0
+v585_0v586_0"Add
+3
+v586_0
+const2v587_0"ReduceL2*
+keepdims 
+
+v587_0
+const3v588_0"Max
+
+v586_0
+v588_0v589_0"Div
+
+v589_0
+const8v590_0"Mul
+8
+v590_0
+!layers.1.1.layers.0.1.net.0.gammav591_0"Mul
+k
+v591_0
+"layers.1.1.layers.0.1.net.1.weight
+ layers.1.1.layers.0.1.net.1.biasv592_0"Gemm*
+transB 
+
+v592_0v593_0"Gelu
+k
+v593_0
+"layers.1.1.layers.0.1.net.4.weight
+ layers.1.1.layers.0.1.net.4.biasv594_0"Gemm*
+transB 
+
+v586_0
+v594_0v595_0"Add
+"
+v595_0
+const32v596_0"Reshapeattention_1_1Z
+part_1_1
+
+
+>
+€b
+v596_0
+
+
+>
+€ *
+num_scan_inputs 
+"
+v597_0
+const10v598_0"Reshape
+(
+v598_0
+const33
+v546_0v599_0"Slice
+,
+v599_0v600_0"	Transpose*
+perm@@ @ 
+"
+v600_0
+const16v601_0"Reshape
+Ø
+v601_0v647_0"Scan*§
+body2›
+$
+part_2_0
+const17v602_0"Reshape
+3
+v602_0
+const2v603_0"ReduceL2*
+keepdims 
+
+v603_0
+const3v604_0"Max
+
+v602_0
+v604_0v605_0"Div
+
+v605_0
+const8v606_0"Mul
+7
+v606_0
+ layers.2.0.layers.0.0.norm.gammav607_0"Mul
+J
+v607_0
+#layers.2.0.layers.0.0.to_qkv.weightv608_0"Gemm*
+transB 
+"
+v608_0
+const18v609_0"Reshape
+0
+v609_0v610_0"	Transpose*
+perm@@ @@@ 
+!
+v610_0
+const11v611_0"Gather
+!
+v610_0
+const12v612_0"Gather
+!
+v610_0
+const19v613_0"Gather
+7
+v611_0
+const20v614_0"Gather*
+axisÿÿÿÿÿÿÿÿÿ 
+
+v614_0
+const21v615_0"Mul
+
+v611_0
+v383_0v616_0"Mul
+
+v615_0
+v384_0v617_0"Mul
+
+v616_0
+v617_0v618_0"Add
+7
+v612_0
+const20v619_0"Gather*
+axisÿÿÿÿÿÿÿÿÿ 
+
+v619_0
+const21v620_0"Mul
+
+v612_0
+v383_0v621_0"Mul
+
+v620_0
+v384_0v622_0"Mul
+
+v621_0
+v622_0v623_0"Add
+.
+v623_0v624_0"	Transpose*
+perm@ @@@ 
+ 
+v618_0
+v624_0v625_0"MatMul
+
+v625_0
+const22v626_0"Mul
+/
+v626_0v627_0"Softmax*
+axisÿÿÿÿÿÿÿÿÿ 
+ 
+v627_0
+v613_0v628_0"MatMul
+q
+v607_0
+%layers.2.0.layers.0.0.to_gates.weight
+#layers.2.0.layers.0.0.to_gates.biasv629_0"Gemm*
+transB 
+
+v629_0v630_0"Sigmoid
+"
+v630_0
+const23v631_0"Reshape
+.
+v628_0v632_0"	Transpose*
+perm@ @@@ 
+
+v632_0
+v631_0v633_0"Mul
+"
+v633_0
+const17v634_0"Reshape
+L
+v634_0
+%layers.2.0.layers.0.0.to_out.0.weightv635_0"Gemm*
+transB 
+
+v602_0
+v635_0v636_0"Add
+3
+v636_0
+const2v637_0"ReduceL2*
+keepdims 
+
+v637_0
+const3v638_0"Max
+
+v636_0
+v638_0v639_0"Div
+
+v639_0
+const8v640_0"Mul
+8
+v640_0
+!layers.2.0.layers.0.1.net.0.gammav641_0"Mul
+k
+v641_0
+"layers.2.0.layers.0.1.net.1.weight
+ layers.2.0.layers.0.1.net.1.biasv642_0"Gemm*
+transB 
+
+v642_0v643_0"Gelu
+k
+v643_0
+"layers.2.0.layers.0.1.net.4.weight
+ layers.2.0.layers.0.1.net.4.biasv644_0"Gemm*
+transB 
+
+v636_0
+v644_0v645_0"Add
+"
+v645_0
+const24v646_0"Reshapeattention_2_0Z%
+part_2_0
+
+
+frames
+€b#
+v646_0
+
+
+frames
+€ *
+num_scan_inputs 
+"
+v647_0
+const25v648_0"Reshape
+,
+v648_0v649_0"	Transpose*
+perm@@ @ 
+1
+v649_0v650_0"Shape*
+
+end *
+start  
+
+v650_0v651_0"Neg
+
+v651_0
+const26v652_0"Mod
+7
+const27
+v652_0
+const28v653_0"Concat*
+axis  
+
+v649_0
+v653_0v654_0"Pad
+"
+v654_0
+const29v655_0"Reshape
+Ì
+v655_0v701_0"Scan*›
+body2
+$
+part_2_1
+const17v656_0"Reshape
+3
+v656_0
+const2v657_0"ReduceL2*
+keepdims 
+
+v657_0
+const3v658_0"Max
+
+v656_0
+v658_0v659_0"Div
+
+v659_0
+const8v660_0"Mul
+7
+v660_0
+ layers.2.1.layers.0.0.norm.gammav661_0"Mul
+J
+v661_0
+#layers.2.1.layers.0.0.to_qkv.weightv662_0"Gemm*
+transB 
+"
+v662_0
+const30v663_0"Reshape
+0
+v663_0v664_0"	Transpose*
+perm@@ @@@ 
+!
+v664_0
+const11v665_0"Gather
+!
+v664_0
+const12v666_0"Gather
+!
+v664_0
+const19v667_0"Gather
+7
+v665_0
+const20v668_0"Gather*
+axisÿÿÿÿÿÿÿÿÿ 
+
+v668_0
+const21v669_0"Mul
+
+v665_0
+v390_0v670_0"Mul
+
+v669_0
+v391_0v671_0"Mul
+
+v670_0
+v671_0v672_0"Add
+7
+v666_0
+const20v673_0"Gather*
+axisÿÿÿÿÿÿÿÿÿ 
+
+v673_0
+const21v674_0"Mul
+
+v666_0
+v390_0v675_0"Mul
+
+v674_0
+v391_0v676_0"Mul
+
+v675_0
+v676_0v677_0"Add
+.
+v677_0v678_0"	Transpose*
+perm@ @@@ 
+ 
+v672_0
+v678_0v679_0"MatMul
+
+v679_0
+const22v680_0"Mul
+/
+v680_0v681_0"Softmax*
+axisÿÿÿÿÿÿÿÿÿ 
+ 
+v681_0
+v667_0v682_0"MatMul
+q
+v661_0
+%layers.2.1.layers.0.0.to_gates.weight
+#layers.2.1.layers.0.0.to_gates.biasv683_0"Gemm*
+transB 
+
+v683_0v684_0"Sigmoid
+"
+v684_0
+const31v685_0"Reshape
+.
+v682_0v686_0"	Transpose*
+perm@ @@@ 
+
+v686_0
+v685_0v687_0"Mul
+"
+v687_0
+const17v688_0"Reshape
+L
+v688_0
+%layers.2.1.layers.0.0.to_out.0.weightv689_0"Gemm*
+transB 
+
+v656_0
+v689_0v690_0"Add
+3
+v690_0
+const2v691_0"ReduceL2*
+keepdims 
+
+v691_0
+const3v692_0"Max
+
+v690_0
+v692_0v693_0"Div
+
+v693_0
+const8v694_0"Mul
+8
+v694_0
+!layers.2.1.layers.0.1.net.0.gammav695_0"Mul
+k
+v695_0
+"layers.2.1.layers.0.1.net.1.weight
+ layers.2.1.layers.0.1.net.1.biasv696_0"Gemm*
+transB 
+
+v696_0v697_0"Gelu
+k
+v697_0
+"layers.2.1.layers.0.1.net.4.weight
+ layers.2.1.layers.0.1.net.4.biasv698_0"Gemm*
+transB 
+
+v690_0
+v698_0v699_0"Add
+"
+v699_0
+const32v700_0"Reshapeattention_2_1Z
+part_2_1
+
+
+>
+€b
+v700_0
+
+
+>
+€ *
+num_scan_inputs 
+"
+v701_0
+const10v702_0"Reshape
+(
+v702_0
+const33
+v650_0v703_0"Slice
+,
+v703_0v704_0"	Transpose*
+perm@@ @ 
+"
+v704_0
+const16v705_0"Reshape
+Ø
+v705_0v751_0"Scan*§
+body2›
+$
+part_3_0
+const17v706_0"Reshape
+3
+v706_0
+const2v707_0"ReduceL2*
+keepdims 
+
+v707_0
+const3v708_0"Max
+
+v706_0
+v708_0v709_0"Div
+
+v709_0
+const8v710_0"Mul
+7
+v710_0
+ layers.3.0.layers.0.0.norm.gammav711_0"Mul
+J
+v711_0
+#layers.3.0.layers.0.0.to_qkv.weightv712_0"Gemm*
+transB 
+"
+v712_0
+const18v713_0"Reshape
+0
+v713_0v714_0"	Transpose*
+perm@@ @@@ 
+!
+v714_0
+const11v715_0"Gather
+!
+v714_0
+const12v716_0"Gather
+!
+v714_0
+const19v717_0"Gather
+7
+v715_0
+const20v718_0"Gather*
+axisÿÿÿÿÿÿÿÿÿ 
+
+v718_0
+const21v719_0"Mul
+
+v715_0
+v383_0v720_0"Mul
+
+v719_0
+v384_0v721_0"Mul
+
+v720_0
+v721_0v722_0"Add
+7
+v716_0
+const20v723_0"Gather*
+axisÿÿÿÿÿÿÿÿÿ 
+
+v723_0
+const21v724_0"Mul
+
+v716_0
+v383_0v725_0"Mul
+
+v724_0
+v384_0v726_0"Mul
+
+v725_0
+v726_0v727_0"Add
+.
+v727_0v728_0"	Transpose*
+perm@ @@@ 
+ 
+v722_0
+v728_0v729_0"MatMul
+
+v729_0
+const22v730_0"Mul
+/
+v730_0v731_0"Softmax*
+axisÿÿÿÿÿÿÿÿÿ 
+ 
+v731_0
+v717_0v732_0"MatMul
+q
+v711_0
+%layers.3.0.layers.0.0.to_gates.weight
+#layers.3.0.layers.0.0.to_gates.biasv733_0"Gemm*
+transB 
+
+v733_0v734_0"Sigmoid
+"
+v734_0
+const23v735_0"Reshape
+.
+v732_0v736_0"	Transpose*
+perm@ @@@ 
+
+v736_0
+v735_0v737_0"Mul
+"
+v737_0
+const17v738_0"Reshape
+L
+v738_0
+%layers.3.0.layers.0.0.to_out.0.weightv739_0"Gemm*
+transB 
+
+v706_0
+v739_0v740_0"Add
+3
+v740_0
+const2v741_0"ReduceL2*
+keepdims 
+
+v741_0
+const3v742_0"Max
+
+v740_0
+v742_0v743_0"Div
+
+v743_0
+const8v744_0"Mul
+8
+v744_0
+!layers.3.0.layers.0.1.net.0.gammav745_0"Mul
+k
+v745_0
+"layers.3.0.layers.0.1.net.1.weight
+ layers.3.0.layers.0.1.net.1.biasv746_0"Gemm*
+transB 
+
+v746_0v747_0"Gelu
+k
+v747_0
+"layers.3.0.layers.0.1.net.4.weight
+ layers.3.0.layers.0.1.net.4.biasv748_0"Gemm*
+transB 
+
+v740_0
+v748_0v749_0"Add
+"
+v749_0
+const24v750_0"Reshapeattention_3_0Z%
+part_3_0
+
+
+frames
+€b#
+v750_0
+
+
+frames
+€ *
+num_scan_inputs 
+"
+v751_0
+const25v752_0"Reshape
+,
+v752_0v753_0"	Transpose*
+perm@@ @ 
+1
+v753_0v754_0"Shape*
+
+end *
+start  
+
+v754_0v755_0"Neg
+
+v755_0
+const26v756_0"Mod
+7
+const27
+v756_0
+const28v757_0"Concat*
+axis  
+
+v753_0
+v757_0v758_0"Pad
+"
+v758_0
+const29v759_0"Reshape
+Ì
+v759_0v805_0"Scan*›
+body2
+$
+part_3_1
+const17v760_0"Reshape
+3
+v760_0
+const2v761_0"ReduceL2*
+keepdims 
+
+v761_0
+const3v762_0"Max
+
+v760_0
+v762_0v763_0"Div
+
+v763_0
+const8v764_0"Mul
+7
+v764_0
+ layers.3.1.layers.0.0.norm.gammav765_0"Mul
+J
+v765_0
+#layers.3.1.layers.0.0.to_qkv.weightv766_0"Gemm*
+transB 
+"
+v766_0
+const30v767_0"Reshape
+0
+v767_0v768_0"	Transpose*
+perm@@ @@@ 
+!
+v768_0
+const11v769_0"Gather
+!
+v768_0
+const12v770_0"Gather
+!
+v768_0
+const19v771_0"Gather
+7
+v769_0
+const20v772_0"Gather*
+axisÿÿÿÿÿÿÿÿÿ 
+
+v772_0
+const21v773_0"Mul
+
+v769_0
+v390_0v774_0"Mul
+
+v773_0
+v391_0v775_0"Mul
+
+v774_0
+v775_0v776_0"Add
+7
+v770_0
+const20v777_0"Gather*
+axisÿÿÿÿÿÿÿÿÿ 
+
+v777_0
+const21v778_0"Mul
+
+v770_0
+v390_0v779_0"Mul
+
+v778_0
+v391_0v780_0"Mul
+
+v779_0
+v780_0v781_0"Add
+.
+v781_0v782_0"	Transpose*
+perm@ @@@ 
+ 
+v776_0
+v782_0v783_0"MatMul
+
+v783_0
+const22v784_0"Mul
+/
+v784_0v785_0"Softmax*
+axisÿÿÿÿÿÿÿÿÿ 
+ 
+v785_0
+v771_0v786_0"MatMul
+q
+v765_0
+%layers.3.1.layers.0.0.to_gates.weight
+#layers.3.1.layers.0.0.to_gates.biasv787_0"Gemm*
+transB 
+
+v787_0v788_0"Sigmoid
+"
+v788_0
+const31v789_0"Reshape
+.
+v786_0v790_0"	Transpose*
+perm@ @@@ 
+
+v790_0
+v789_0v791_0"Mul
+"
+v791_0
+const17v792_0"Reshape
+L
+v792_0
+%layers.3.1.layers.0.0.to_out.0.weightv793_0"Gemm*
+transB 
+
+v760_0
+v793_0v794_0"Add
+3
+v794_0
+const2v795_0"ReduceL2*
+keepdims 
+
+v795_0
+const3v796_0"Max
+
+v794_0
+v796_0v797_0"Div
+
+v797_0
+const8v798_0"Mul
+8
+v798_0
+!layers.3.1.layers.0.1.net.0.gammav799_0"Mul
+k
+v799_0
+"layers.3.1.layers.0.1.net.1.weight
+ layers.3.1.layers.0.1.net.1.biasv800_0"Gemm*
+transB 
+
+v800_0v801_0"Gelu
+k
+v801_0
+"layers.3.1.layers.0.1.net.4.weight
+ layers.3.1.layers.0.1.net.4.biasv802_0"Gemm*
+transB 
+
+v794_0
+v802_0v803_0"Add
+"
+v803_0
+const32v804_0"Reshapeattention_3_1Z
+part_3_1
+
+
+>
+€b
+v804_0
+
+
+>
+€ *
+num_scan_inputs 
+"
+v805_0
+const10v806_0"Reshape
+(
+v806_0
+const33
+v754_0v807_0"Slice
+,
+v807_0v808_0"	Transpose*
+perm@@ @ 
+"
+v808_0
+const16v809_0"Reshape
+Ø
+v809_0v855_0"Scan*§
+body2›
+$
+part_4_0
+const17v810_0"Reshape
+3
+v810_0
+const2v811_0"ReduceL2*
+keepdims 
+
+v811_0
+const3v812_0"Max
+
+v810_0
+v812_0v813_0"Div
+
+v813_0
+const8v814_0"Mul
+7
+v814_0
+ layers.4.0.layers.0.0.norm.gammav815_0"Mul
+J
+v815_0
+#layers.4.0.layers.0.0.to_qkv.weightv816_0"Gemm*
+transB 
+"
+v816_0
+const18v817_0"Reshape
+0
+v817_0v818_0"	Transpose*
+perm@@ @@@ 
+!
+v818_0
+const11v819_0"Gather
+!
+v818_0
+const12v820_0"Gather
+!
+v818_0
+const19v821_0"Gather
+7
+v819_0
+const20v822_0"Gather*
+axisÿÿÿÿÿÿÿÿÿ 
+
+v822_0
+const21v823_0"Mul
+
+v819_0
+v383_0v824_0"Mul
+
+v823_0
+v384_0v825_0"Mul
+
+v824_0
+v825_0v826_0"Add
+7
+v820_0
+const20v827_0"Gather*
+axisÿÿÿÿÿÿÿÿÿ 
+
+v827_0
+const21v828_0"Mul
+
+v820_0
+v383_0v829_0"Mul
+
+v828_0
+v384_0v830_0"Mul
+
+v829_0
+v830_0v831_0"Add
+.
+v831_0v832_0"	Transpose*
+perm@ @@@ 
+ 
+v826_0
+v832_0v833_0"MatMul
+
+v833_0
+const22v834_0"Mul
+/
+v834_0v835_0"Softmax*
+axisÿÿÿÿÿÿÿÿÿ 
+ 
+v835_0
+v821_0v836_0"MatMul
+q
+v815_0
+%layers.4.0.layers.0.0.to_gates.weight
+#layers.4.0.layers.0.0.to_gates.biasv837_0"Gemm*
+transB 
+
+v837_0v838_0"Sigmoid
+"
+v838_0
+const23v839_0"Reshape
+.
+v836_0v840_0"	Transpose*
+perm@ @@@ 
+
+v840_0
+v839_0v841_0"Mul
+"
+v841_0
+const17v842_0"Reshape
+L
+v842_0
+%layers.4.0.layers.0.0.to_out.0.weightv843_0"Gemm*
+transB 
+
+v810_0
+v843_0v844_0"Add
+3
+v844_0
+const2v845_0"ReduceL2*
+keepdims 
+
+v845_0
+const3v846_0"Max
+
+v844_0
+v846_0v847_0"Div
+
+v847_0
+const8v848_0"Mul
+8
+v848_0
+!layers.4.0.layers.0.1.net.0.gammav849_0"Mul
+k
+v849_0
+"layers.4.0.layers.0.1.net.1.weight
+ layers.4.0.layers.0.1.net.1.biasv850_0"Gemm*
+transB 
+
+v850_0v851_0"Gelu
+k
+v851_0
+"layers.4.0.layers.0.1.net.4.weight
+ layers.4.0.layers.0.1.net.4.biasv852_0"Gemm*
+transB 
+
+v844_0
+v852_0v853_0"Add
+"
+v853_0
+const24v854_0"Reshapeattention_4_0Z%
+part_4_0
+
+
+frames
+€b#
+v854_0
+
+
+frames
+€ *
+num_scan_inputs 
+"
+v855_0
+const25v856_0"Reshape
+,
+v856_0v857_0"	Transpose*
+perm@@ @ 
+1
+v857_0v858_0"Shape*
+
+end *
+start  
+
+v858_0v859_0"Neg
+
+v859_0
+const26v860_0"Mod
+7
+const27
+v860_0
+const28v861_0"Concat*
+axis  
+
+v857_0
+v861_0v862_0"Pad
+"
+v862_0
+const29v863_0"Reshape
+Ì
+v863_0v909_0"Scan*›
+body2
+$
+part_4_1
+const17v864_0"Reshape
+3
+v864_0
+const2v865_0"ReduceL2*
+keepdims 
+
+v865_0
+const3v866_0"Max
+
+v864_0
+v866_0v867_0"Div
+
+v867_0
+const8v868_0"Mul
+7
+v868_0
+ layers.4.1.layers.0.0.norm.gammav869_0"Mul
+J
+v869_0
+#layers.4.1.layers.0.0.to_qkv.weightv870_0"Gemm*
+transB 
+"
+v870_0
+const30v871_0"Reshape
+0
+v871_0v872_0"	Transpose*
+perm@@ @@@ 
+!
+v872_0
+const11v873_0"Gather
+!
+v872_0
+const12v874_0"Gather
+!
+v872_0
+const19v875_0"Gather
+7
+v873_0
+const20v876_0"Gather*
+axisÿÿÿÿÿÿÿÿÿ 
+
+v876_0
+const21v877_0"Mul
+
+v873_0
+v390_0v878_0"Mul
+
+v877_0
+v391_0v879_0"Mul
+
+v878_0
+v879_0v880_0"Add
+7
+v874_0
+const20v881_0"Gather*
+axisÿÿÿÿÿÿÿÿÿ 
+
+v881_0
+const21v882_0"Mul
+
+v874_0
+v390_0v883_0"Mul
+
+v882_0
+v391_0v884_0"Mul
+
+v883_0
+v884_0v885_0"Add
+.
+v885_0v886_0"	Transpose*
+perm@ @@@ 
+ 
+v880_0
+v886_0v887_0"MatMul
+
+v887_0
+const22v888_0"Mul
+/
+v888_0v889_0"Softmax*
+axisÿÿÿÿÿÿÿÿÿ 
+ 
+v889_0
+v875_0v890_0"MatMul
+q
+v869_0
+%layers.4.1.layers.0.0.to_gates.weight
+#layers.4.1.layers.0.0.to_gates.biasv891_0"Gemm*
+transB 
+
+v891_0v892_0"Sigmoid
+"
+v892_0
+const31v893_0"Reshape
+.
+v890_0v894_0"	Transpose*
+perm@ @@@ 
+
+v894_0
+v893_0v895_0"Mul
+"
+v895_0
+const17v896_0"Reshape
+L
+v896_0
+%layers.4.1.layers.0.0.to_out.0.weightv897_0"Gemm*
+transB 
+
+v864_0
+v897_0v898_0"Add
+3
+v898_0
+const2v899_0"ReduceL2*
+keepdims 
+
+v899_0
+const3v900_0"Max
+
+v898_0
+v900_0v901_0"Div
+
+v901_0
+const8v902_0"Mul
+8
+v902_0
+!layers.4.1.layers.0.1.net.0.gammav903_0"Mul
+k
+v903_0
+"layers.4.1.layers.0.1.net.1.weight
+ layers.4.1.layers.0.1.net.1.biasv904_0"Gemm*
+transB 
+
+v904_0v905_0"Gelu
+k
+v905_0
+"layers.4.1.layers.0.1.net.4.weight
+ layers.4.1.layers.0.1.net.4.biasv906_0"Gemm*
+transB 
+
+v898_0
+v906_0v907_0"Add
+"
+v907_0
+const32v908_0"Reshapeattention_4_1Z
+part_4_1
+
+
+>
+€b
+v908_0
+
+
+>
+€ *
+num_scan_inputs 
+"
+v909_0
+const10v910_0"Reshape
+(
+v910_0
+const33
+v858_0v911_0"Slice
+,
+v911_0v912_0"	Transpose*
+perm@@ @ 
+"
+v912_0
+const16v913_0"Reshape
+Ø
+v913_0v959_0"Scan*§
+body2›
+$
+part_5_0
+const17v914_0"Reshape
+3
+v914_0
+const2v915_0"ReduceL2*
+keepdims 
+
+v915_0
+const3v916_0"Max
+
+v914_0
+v916_0v917_0"Div
+
+v917_0
+const8v918_0"Mul
+7
+v918_0
+ layers.5.0.layers.0.0.norm.gammav919_0"Mul
+J
+v919_0
+#layers.5.0.layers.0.0.to_qkv.weightv920_0"Gemm*
+transB 
+"
+v920_0
+const18v921_0"Reshape
+0
+v921_0v922_0"	Transpose*
+perm@@ @@@ 
+!
+v922_0
+const11v923_0"Gather
+!
+v922_0
+const12v924_0"Gather
+!
+v922_0
+const19v925_0"Gather
+7
+v923_0
+const20v926_0"Gather*
+axisÿÿÿÿÿÿÿÿÿ 
+
+v926_0
+const21v927_0"Mul
+
+v923_0
+v383_0v928_0"Mul
+
+v927_0
+v384_0v929_0"Mul
+
+v928_0
+v929_0v930_0"Add
+7
+v924_0
+const20v931_0"Gather*
+axisÿÿÿÿÿÿÿÿÿ 
+
+v931_0
+const21v932_0"Mul
+
+v924_0
+v383_0v933_0"Mul
+
+v932_0
+v384_0v934_0"Mul
+
+v933_0
+v934_0v935_0"Add
+.
+v935_0v936_0"	Transpose*
+perm@ @@@ 
+ 
+v930_0
+v936_0v937_0"MatMul
+
+v937_0
+const22v938_0"Mul
+/
+v938_0v939_0"Softmax*
+axisÿÿÿÿÿÿÿÿÿ 
+ 
+v939_0
+v925_0v940_0"MatMul
+q
+v919_0
+%layers.5.0.layers.0.0.to_gates.weight
+#layers.5.0.layers.0.0.to_gates.biasv941_0"Gemm*
+transB 
+
+v941_0v942_0"Sigmoid
+"
+v942_0
+const23v943_0"Reshape
+.
+v940_0v944_0"	Transpose*
+perm@ @@@ 
+
+v944_0
+v943_0v945_0"Mul
+"
+v945_0
+const17v946_0"Reshape
+L
+v946_0
+%layers.5.0.layers.0.0.to_out.0.weightv947_0"Gemm*
+transB 
+
+v914_0
+v947_0v948_0"Add
+3
+v948_0
+const2v949_0"ReduceL2*
+keepdims 
+
+v949_0
+const3v950_0"Max
+
+v948_0
+v950_0v951_0"Div
+
+v951_0
+const8v952_0"Mul
+8
+v952_0
+!layers.5.0.layers.0.1.net.0.gammav953_0"Mul
+k
+v953_0
+"layers.5.0.layers.0.1.net.1.weight
+ layers.5.0.layers.0.1.net.1.biasv954_0"Gemm*
+transB 
+
+v954_0v955_0"Gelu
+k
+v955_0
+"layers.5.0.layers.0.1.net.4.weight
+ layers.5.0.layers.0.1.net.4.biasv956_0"Gemm*
+transB 
+
+v948_0
+v956_0v957_0"Add
+"
+v957_0
+const24v958_0"Reshapeattention_5_0Z%
+part_5_0
+
+
+frames
+€b#
+v958_0
+
+
+frames
+€ *
+num_scan_inputs 
+"
+v959_0
+const25v960_0"Reshape
+,
+v960_0v961_0"	Transpose*
+perm@@ @ 
+1
+v961_0v962_0"Shape*
+
+end *
+start  
+
+v962_0v963_0"Neg
+
+v963_0
+const26v964_0"Mod
+7
+const27
+v964_0
+const28v965_0"Concat*
+axis  
+
+v961_0
+v965_0v966_0"Pad
+"
+v966_0
+const29v967_0"Reshape
+é
+v967_0v1013_0"Scan*·
+body2«
+$
+part_5_1
+const17v968_0"Reshape
+3
+v968_0
+const2v969_0"ReduceL2*
+keepdims 
+
+v969_0
+const3v970_0"Max
+
+v968_0
+v970_0v971_0"Div
+
+v971_0
+const8v972_0"Mul
+7
+v972_0
+ layers.5.1.layers.0.0.norm.gammav973_0"Mul
+J
+v973_0
+#layers.5.1.layers.0.0.to_qkv.weightv974_0"Gemm*
+transB 
+"
+v974_0
+const30v975_0"Reshape
+0
+v975_0v976_0"	Transpose*
+perm@@ @@@ 
+!
+v976_0
+const11v977_0"Gather
+!
+v976_0
+const12v978_0"Gather
+!
+v976_0
+const19v979_0"Gather
+7
+v977_0
+const20v980_0"Gather*
+axisÿÿÿÿÿÿÿÿÿ 
+
+v980_0
+const21v981_0"Mul
+
+v977_0
+v390_0v982_0"Mul
+
+v981_0
+v391_0v983_0"Mul
+
+v982_0
+v983_0v984_0"Add
+7
+v978_0
+const20v985_0"Gather*
+axisÿÿÿÿÿÿÿÿÿ 
+
+v985_0
+const21v986_0"Mul
+
+v978_0
+v390_0v987_0"Mul
+
+v986_0
+v391_0v988_0"Mul
+
+v987_0
+v988_0v989_0"Add
+.
+v989_0v990_0"	Transpose*
+perm@ @@@ 
+ 
+v984_0
+v990_0v991_0"MatMul
+
+v991_0
+const22v992_0"Mul
+/
+v992_0v993_0"Softmax*
+axisÿÿÿÿÿÿÿÿÿ 
+ 
+v993_0
+v979_0v994_0"MatMul
+q
+v973_0
+%layers.5.1.layers.0.0.to_gates.weight
+#layers.5.1.layers.0.0.to_gates.biasv995_0"Gemm*
+transB 
+
+v995_0v996_0"Sigmoid
+"
+v996_0
+const31v997_0"Reshape
+.
+v994_0v998_0"	Transpose*
+perm@ @@@ 
+
+v998_0
+v997_0v999_0"Mul
+#
+v999_0
+const17v1000_0"Reshape
+N
+v1000_0
+%layers.5.1.layers.0.0.to_out.0.weightv1001_0"Gemm*
+transB 
+
+v968_0
+v1001_0v1002_0"Add
+5
+v1002_0
+const2v1003_0"ReduceL2*
+keepdims 
+
+v1003_0
+const3v1004_0"Max
+ 
+v1002_0
+v1004_0v1005_0"Div
+
+v1005_0
+const8v1006_0"Mul
+:
+v1006_0
+!layers.5.1.layers.0.1.net.0.gammav1007_0"Mul
+m
+v1007_0
+"layers.5.1.layers.0.1.net.1.weight
+ layers.5.1.layers.0.1.net.1.biasv1008_0"Gemm*
+transB 
+
+v1008_0v1009_0"Gelu
+m
+v1009_0
+"layers.5.1.layers.0.1.net.4.weight
+ layers.5.1.layers.0.1.net.4.biasv1010_0"Gemm*
+transB 
+ 
+v1002_0
+v1010_0v1011_0"Add
+$
+v1011_0
+const32v1012_0"Reshapeattention_5_1Z
+part_5_1
+
+
+>
+€b
+v1012_0
+
+
+>
+€ *
+num_scan_inputs 
+$
+v1013_0
+const10v1014_0"Reshape
+*
+v1014_0
+const33
+v962_0v1015_0"Slice
+.
+v1015_0v1016_0"	Transpose*
+perm@@ @ 
+$
+v1016_0
+const16v1017_0"Reshape
+½
+v1017_0v1063_0"Scan*Š
+body2þ
+%
+part_6_0
+const17v1018_0"Reshape
+5
+v1018_0
+const2v1019_0"ReduceL2*
+keepdims 
+
+v1019_0
+const3v1020_0"Max
+ 
+v1018_0
+v1020_0v1021_0"Div
+
+v1021_0
+const8v1022_0"Mul
+9
+v1022_0
+ layers.6.0.layers.0.0.norm.gammav1023_0"Mul
+L
+v1023_0
+#layers.6.0.layers.0.0.to_qkv.weightv1024_0"Gemm*
+transB 
+$
+v1024_0
+const18v1025_0"Reshape
+2
+v1025_0v1026_0"	Transpose*
+perm@@ @@@ 
+#
+v1026_0
+const11v1027_0"Gather
+#
+v1026_0
+const12v1028_0"Gather
+#
+v1026_0
+const19v1029_0"Gather
+9
+v1027_0
+const20v1030_0"Gather*
+axisÿÿÿÿÿÿÿÿÿ 
+ 
+v1030_0
+const21v1031_0"Mul
+
+v1027_0
+v383_0v1032_0"Mul
+
+v1031_0
+v384_0v1033_0"Mul
+ 
+v1032_0
+v1033_0v1034_0"Add
+9
+v1028_0
+const20v1035_0"Gather*
+axisÿÿÿÿÿÿÿÿÿ 
+ 
+v1035_0
+const21v1036_0"Mul
+
+v1028_0
+v383_0v1037_0"Mul
+
+v1036_0
+v384_0v1038_0"Mul
+ 
+v1037_0
+v1038_0v1039_0"Add
+0
+v1039_0v1040_0"	Transpose*
+perm@ @@@ 
+#
+v1034_0
+v1040_0v1041_0"MatMul
+ 
+v1041_0
+const22v1042_0"Mul
+1
+v1042_0v1043_0"Softmax*
+axisÿÿÿÿÿÿÿÿÿ 
+#
+v1043_0
+v1029_0v1044_0"MatMul
+s
+v1023_0
+%layers.6.0.layers.0.0.to_gates.weight
+#layers.6.0.layers.0.0.to_gates.biasv1045_0"Gemm*
+transB 
+
+v1045_0v1046_0"Sigmoid
+$
+v1046_0
+const23v1047_0"Reshape
+0
+v1044_0v1048_0"	Transpose*
+perm@ @@@ 
+ 
+v1048_0
+v1047_0v1049_0"Mul
+$
+v1049_0
+const17v1050_0"Reshape
+N
+v1050_0
+%layers.6.0.layers.0.0.to_out.0.weightv1051_0"Gemm*
+transB 
+ 
+v1018_0
+v1051_0v1052_0"Add
+5
+v1052_0
+const2v1053_0"ReduceL2*
+keepdims 
+
+v1053_0
+const3v1054_0"Max
+ 
+v1052_0
+v1054_0v1055_0"Div
+
+v1055_0
+const8v1056_0"Mul
+:
+v1056_0
+!layers.6.0.layers.0.1.net.0.gammav1057_0"Mul
+m
+v1057_0
+"layers.6.0.layers.0.1.net.1.weight
+ layers.6.0.layers.0.1.net.1.biasv1058_0"Gemm*
+transB 
+
+v1058_0v1059_0"Gelu
+m
+v1059_0
+"layers.6.0.layers.0.1.net.4.weight
+ layers.6.0.layers.0.1.net.4.biasv1060_0"Gemm*
+transB 
+ 
+v1052_0
+v1060_0v1061_0"Add
+$
+v1061_0
+const24v1062_0"Reshapeattention_6_0Z%
+part_6_0
+
+
+frames
+€b$
+v1062_0
+
+
+frames
+€ *
+num_scan_inputs 
+$
+v1063_0
+const25v1064_0"Reshape
+.
+v1064_0v1065_0"	Transpose*
+perm@@ @ 
+3
+v1065_0v1066_0"Shape*
+
+end *
+start  
+
+v1066_0v1067_0"Neg
+ 
+v1067_0
+const26v1068_0"Mod
+9
+const27
+v1068_0
+const28v1069_0"Concat*
+axis  
+ 
+v1065_0
+v1069_0v1070_0"Pad
+$
+v1070_0
+const29v1071_0"Reshape
+±
+v1071_0v1117_0"Scan*þ
+body2ò
+%
+part_6_1
+const17v1072_0"Reshape
+5
+v1072_0
+const2v1073_0"ReduceL2*
+keepdims 
+
+v1073_0
+const3v1074_0"Max
+ 
+v1072_0
+v1074_0v1075_0"Div
+
+v1075_0
+const8v1076_0"Mul
+9
+v1076_0
+ layers.6.1.layers.0.0.norm.gammav1077_0"Mul
+L
+v1077_0
+#layers.6.1.layers.0.0.to_qkv.weightv1078_0"Gemm*
+transB 
+$
+v1078_0
+const30v1079_0"Reshape
+2
+v1079_0v1080_0"	Transpose*
+perm@@ @@@ 
+#
+v1080_0
+const11v1081_0"Gather
+#
+v1080_0
+const12v1082_0"Gather
+#
+v1080_0
+const19v1083_0"Gather
+9
+v1081_0
+const20v1084_0"Gather*
+axisÿÿÿÿÿÿÿÿÿ 
+ 
+v1084_0
+const21v1085_0"Mul
+
+v1081_0
+v390_0v1086_0"Mul
+
+v1085_0
+v391_0v1087_0"Mul
+ 
+v1086_0
+v1087_0v1088_0"Add
+9
+v1082_0
+const20v1089_0"Gather*
+axisÿÿÿÿÿÿÿÿÿ 
+ 
+v1089_0
+const21v1090_0"Mul
+
+v1082_0
+v390_0v1091_0"Mul
+
+v1090_0
+v391_0v1092_0"Mul
+ 
+v1091_0
+v1092_0v1093_0"Add
+0
+v1093_0v1094_0"	Transpose*
+perm@ @@@ 
+#
+v1088_0
+v1094_0v1095_0"MatMul
+ 
+v1095_0
+const22v1096_0"Mul
+1
+v1096_0v1097_0"Softmax*
+axisÿÿÿÿÿÿÿÿÿ 
+#
+v1097_0
+v1083_0v1098_0"MatMul
+s
+v1077_0
+%layers.6.1.layers.0.0.to_gates.weight
+#layers.6.1.layers.0.0.to_gates.biasv1099_0"Gemm*
+transB 
+
+v1099_0v1100_0"Sigmoid
+$
+v1100_0
+const31v1101_0"Reshape
+0
+v1098_0v1102_0"	Transpose*
+perm@ @@@ 
+ 
+v1102_0
+v1101_0v1103_0"Mul
+$
+v1103_0
+const17v1104_0"Reshape
+N
+v1104_0
+%layers.6.1.layers.0.0.to_out.0.weightv1105_0"Gemm*
+transB 
+ 
+v1072_0
+v1105_0v1106_0"Add
+5
+v1106_0
+const2v1107_0"ReduceL2*
+keepdims 
+
+v1107_0
+const3v1108_0"Max
+ 
+v1106_0
+v1108_0v1109_0"Div
+
+v1109_0
+const8v1110_0"Mul
+:
+v1110_0
+!layers.6.1.layers.0.1.net.0.gammav1111_0"Mul
+m
+v1111_0
+"layers.6.1.layers.0.1.net.1.weight
+ layers.6.1.layers.0.1.net.1.biasv1112_0"Gemm*
+transB 
+
+v1112_0v1113_0"Gelu
+m
+v1113_0
+"layers.6.1.layers.0.1.net.4.weight
+ layers.6.1.layers.0.1.net.4.biasv1114_0"Gemm*
+transB 
+ 
+v1106_0
+v1114_0v1115_0"Add
+$
+v1115_0
+const32v1116_0"Reshapeattention_6_1Z
+part_6_1
+
+
+>
+€b
+v1116_0
+
+
+>
+€ *
+num_scan_inputs 
+$
+v1117_0
+const10v1118_0"Reshape
++
+v1118_0
+const33
+v1066_0v1119_0"Slice
+.
+v1119_0v1120_0"	Transpose*
+perm@@ @ 
+$
+v1120_0
+const16v1121_0"Reshape
+½
+v1121_0v1167_0"Scan*Š
+body2þ
+%
+part_7_0
+const17v1122_0"Reshape
+5
+v1122_0
+const2v1123_0"ReduceL2*
+keepdims 
+
+v1123_0
+const3v1124_0"Max
+ 
+v1122_0
+v1124_0v1125_0"Div
+
+v1125_0
+const8v1126_0"Mul
+9
+v1126_0
+ layers.7.0.layers.0.0.norm.gammav1127_0"Mul
+L
+v1127_0
+#layers.7.0.layers.0.0.to_qkv.weightv1128_0"Gemm*
+transB 
+$
+v1128_0
+const18v1129_0"Reshape
+2
+v1129_0v1130_0"	Transpose*
+perm@@ @@@ 
+#
+v1130_0
+const11v1131_0"Gather
+#
+v1130_0
+const12v1132_0"Gather
+#
+v1130_0
+const19v1133_0"Gather
+9
+v1131_0
+const20v1134_0"Gather*
+axisÿÿÿÿÿÿÿÿÿ 
+ 
+v1134_0
+const21v1135_0"Mul
+
+v1131_0
+v383_0v1136_0"Mul
+
+v1135_0
+v384_0v1137_0"Mul
+ 
+v1136_0
+v1137_0v1138_0"Add
+9
+v1132_0
+const20v1139_0"Gather*
+axisÿÿÿÿÿÿÿÿÿ 
+ 
+v1139_0
+const21v1140_0"Mul
+
+v1132_0
+v383_0v1141_0"Mul
+
+v1140_0
+v384_0v1142_0"Mul
+ 
+v1141_0
+v1142_0v1143_0"Add
+0
+v1143_0v1144_0"	Transpose*
+perm@ @@@ 
+#
+v1138_0
+v1144_0v1145_0"MatMul
+ 
+v1145_0
+const22v1146_0"Mul
+1
+v1146_0v1147_0"Softmax*
+axisÿÿÿÿÿÿÿÿÿ 
+#
+v1147_0
+v1133_0v1148_0"MatMul
+s
+v1127_0
+%layers.7.0.layers.0.0.to_gates.weight
+#layers.7.0.layers.0.0.to_gates.biasv1149_0"Gemm*
+transB 
+
+v1149_0v1150_0"Sigmoid
+$
+v1150_0
+const23v1151_0"Reshape
+0
+v1148_0v1152_0"	Transpose*
+perm@ @@@ 
+ 
+v1152_0
+v1151_0v1153_0"Mul
+$
+v1153_0
+const17v1154_0"Reshape
+N
+v1154_0
+%layers.7.0.layers.0.0.to_out.0.weightv1155_0"Gemm*
+transB 
+ 
+v1122_0
+v1155_0v1156_0"Add
+5
+v1156_0
+const2v1157_0"ReduceL2*
+keepdims 
+
+v1157_0
+const3v1158_0"Max
+ 
+v1156_0
+v1158_0v1159_0"Div
+
+v1159_0
+const8v1160_0"Mul
+:
+v1160_0
+!layers.7.0.layers.0.1.net.0.gammav1161_0"Mul
+m
+v1161_0
+"layers.7.0.layers.0.1.net.1.weight
+ layers.7.0.layers.0.1.net.1.biasv1162_0"Gemm*
+transB 
+
+v1162_0v1163_0"Gelu
+m
+v1163_0
+"layers.7.0.layers.0.1.net.4.weight
+ layers.7.0.layers.0.1.net.4.biasv1164_0"Gemm*
+transB 
+ 
+v1156_0
+v1164_0v1165_0"Add
+$
+v1165_0
+const24v1166_0"Reshapeattention_7_0Z%
+part_7_0
+
+
+frames
+€b$
+v1166_0
+
+
+frames
+€ *
+num_scan_inputs 
+$
+v1167_0
+const25v1168_0"Reshape
+.
+v1168_0v1169_0"	Transpose*
+perm@@ @ 
+3
+v1169_0v1170_0"Shape*
+
+end *
+start  
+
+v1170_0v1171_0"Neg
+ 
+v1171_0
+const26v1172_0"Mod
+9
+const27
+v1172_0
+const28v1173_0"Concat*
+axis  
+ 
+v1169_0
+v1173_0v1174_0"Pad
+$
+v1174_0
+const29v1175_0"Reshape
+±
+v1175_0v1221_0"Scan*þ
+body2ò
+%
+part_7_1
+const17v1176_0"Reshape
+5
+v1176_0
+const2v1177_0"ReduceL2*
+keepdims 
+
+v1177_0
+const3v1178_0"Max
+ 
+v1176_0
+v1178_0v1179_0"Div
+
+v1179_0
+const8v1180_0"Mul
+9
+v1180_0
+ layers.7.1.layers.0.0.norm.gammav1181_0"Mul
+L
+v1181_0
+#layers.7.1.layers.0.0.to_qkv.weightv1182_0"Gemm*
+transB 
+$
+v1182_0
+const30v1183_0"Reshape
+2
+v1183_0v1184_0"	Transpose*
+perm@@ @@@ 
+#
+v1184_0
+const11v1185_0"Gather
+#
+v1184_0
+const12v1186_0"Gather
+#
+v1184_0
+const19v1187_0"Gather
+9
+v1185_0
+const20v1188_0"Gather*
+axisÿÿÿÿÿÿÿÿÿ 
+ 
+v1188_0
+const21v1189_0"Mul
+
+v1185_0
+v390_0v1190_0"Mul
+
+v1189_0
+v391_0v1191_0"Mul
+ 
+v1190_0
+v1191_0v1192_0"Add
+9
+v1186_0
+const20v1193_0"Gather*
+axisÿÿÿÿÿÿÿÿÿ 
+ 
+v1193_0
+const21v1194_0"Mul
+
+v1186_0
+v390_0v1195_0"Mul
+
+v1194_0
+v391_0v1196_0"Mul
+ 
+v1195_0
+v1196_0v1197_0"Add
+0
+v1197_0v1198_0"	Transpose*
+perm@ @@@ 
+#
+v1192_0
+v1198_0v1199_0"MatMul
+ 
+v1199_0
+const22v1200_0"Mul
+1
+v1200_0v1201_0"Softmax*
+axisÿÿÿÿÿÿÿÿÿ 
+#
+v1201_0
+v1187_0v1202_0"MatMul
+s
+v1181_0
+%layers.7.1.layers.0.0.to_gates.weight
+#layers.7.1.layers.0.0.to_gates.biasv1203_0"Gemm*
+transB 
+
+v1203_0v1204_0"Sigmoid
+$
+v1204_0
+const31v1205_0"Reshape
+0
+v1202_0v1206_0"	Transpose*
+perm@ @@@ 
+ 
+v1206_0
+v1205_0v1207_0"Mul
+$
+v1207_0
+const17v1208_0"Reshape
+N
+v1208_0
+%layers.7.1.layers.0.0.to_out.0.weightv1209_0"Gemm*
+transB 
+ 
+v1176_0
+v1209_0v1210_0"Add
+5
+v1210_0
+const2v1211_0"ReduceL2*
+keepdims 
+
+v1211_0
+const3v1212_0"Max
+ 
+v1210_0
+v1212_0v1213_0"Div
+
+v1213_0
+const8v1214_0"Mul
+:
+v1214_0
+!layers.7.1.layers.0.1.net.0.gammav1215_0"Mul
+m
+v1215_0
+"layers.7.1.layers.0.1.net.1.weight
+ layers.7.1.layers.0.1.net.1.biasv1216_0"Gemm*
+transB 
+
+v1216_0v1217_0"Gelu
+m
+v1217_0
+"layers.7.1.layers.0.1.net.4.weight
+ layers.7.1.layers.0.1.net.4.biasv1218_0"Gemm*
+transB 
+ 
+v1210_0
+v1218_0v1219_0"Add
+$
+v1219_0
+const32v1220_0"Reshapeattention_7_1Z
+part_7_1
+
+
+>
+€b
+v1220_0
+
+
+>
+€ *
+num_scan_inputs 
+$
+v1221_0
+const10v1222_0"Reshape
++
+v1222_0
+const33
+v1170_0v1223_0"Slice
+.
+v1223_0v1224_0"	Transpose*
+perm@@ @ 
+$
+v1224_0
+const16v1225_0"Reshape
+½
+v1225_0v1271_0"Scan*Š
+body2þ
+%
+part_8_0
+const17v1226_0"Reshape
+5
+v1226_0
+const2v1227_0"ReduceL2*
+keepdims 
+
+v1227_0
+const3v1228_0"Max
+ 
+v1226_0
+v1228_0v1229_0"Div
+
+v1229_0
+const8v1230_0"Mul
+9
+v1230_0
+ layers.8.0.layers.0.0.norm.gammav1231_0"Mul
+L
+v1231_0
+#layers.8.0.layers.0.0.to_qkv.weightv1232_0"Gemm*
+transB 
+$
+v1232_0
+const18v1233_0"Reshape
+2
+v1233_0v1234_0"	Transpose*
+perm@@ @@@ 
+#
+v1234_0
+const11v1235_0"Gather
+#
+v1234_0
+const12v1236_0"Gather
+#
+v1234_0
+const19v1237_0"Gather
+9
+v1235_0
+const20v1238_0"Gather*
+axisÿÿÿÿÿÿÿÿÿ 
+ 
+v1238_0
+const21v1239_0"Mul
+
+v1235_0
+v383_0v1240_0"Mul
+
+v1239_0
+v384_0v1241_0"Mul
+ 
+v1240_0
+v1241_0v1242_0"Add
+9
+v1236_0
+const20v1243_0"Gather*
+axisÿÿÿÿÿÿÿÿÿ 
+ 
+v1243_0
+const21v1244_0"Mul
+
+v1236_0
+v383_0v1245_0"Mul
+
+v1244_0
+v384_0v1246_0"Mul
+ 
+v1245_0
+v1246_0v1247_0"Add
+0
+v1247_0v1248_0"	Transpose*
+perm@ @@@ 
+#
+v1242_0
+v1248_0v1249_0"MatMul
+ 
+v1249_0
+const22v1250_0"Mul
+1
+v1250_0v1251_0"Softmax*
+axisÿÿÿÿÿÿÿÿÿ 
+#
+v1251_0
+v1237_0v1252_0"MatMul
+s
+v1231_0
+%layers.8.0.layers.0.0.to_gates.weight
+#layers.8.0.layers.0.0.to_gates.biasv1253_0"Gemm*
+transB 
+
+v1253_0v1254_0"Sigmoid
+$
+v1254_0
+const23v1255_0"Reshape
+0
+v1252_0v1256_0"	Transpose*
+perm@ @@@ 
+ 
+v1256_0
+v1255_0v1257_0"Mul
+$
+v1257_0
+const17v1258_0"Reshape
+N
+v1258_0
+%layers.8.0.layers.0.0.to_out.0.weightv1259_0"Gemm*
+transB 
+ 
+v1226_0
+v1259_0v1260_0"Add
+5
+v1260_0
+const2v1261_0"ReduceL2*
+keepdims 
+
+v1261_0
+const3v1262_0"Max
+ 
+v1260_0
+v1262_0v1263_0"Div
+
+v1263_0
+const8v1264_0"Mul
+:
+v1264_0
+!layers.8.0.layers.0.1.net.0.gammav1265_0"Mul
+m
+v1265_0
+"layers.8.0.layers.0.1.net.1.weight
+ layers.8.0.layers.0.1.net.1.biasv1266_0"Gemm*
+transB 
+
+v1266_0v1267_0"Gelu
+m
+v1267_0
+"layers.8.0.layers.0.1.net.4.weight
+ layers.8.0.layers.0.1.net.4.biasv1268_0"Gemm*
+transB 
+ 
+v1260_0
+v1268_0v1269_0"Add
+$
+v1269_0
+const24v1270_0"Reshapeattention_8_0Z%
+part_8_0
+
+
+frames
+€b$
+v1270_0
+
+
+frames
+€ *
+num_scan_inputs 
+$
+v1271_0
+const25v1272_0"Reshape
+.
+v1272_0v1273_0"	Transpose*
+perm@@ @ 
+3
+v1273_0v1274_0"Shape*
+
+end *
+start  
+
+v1274_0v1275_0"Neg
+ 
+v1275_0
+const26v1276_0"Mod
+9
+const27
+v1276_0
+const28v1277_0"Concat*
+axis  
+ 
+v1273_0
+v1277_0v1278_0"Pad
+$
+v1278_0
+const29v1279_0"Reshape
+±
+v1279_0v1325_0"Scan*þ
+body2ò
+%
+part_8_1
+const17v1280_0"Reshape
+5
+v1280_0
+const2v1281_0"ReduceL2*
+keepdims 
+
+v1281_0
+const3v1282_0"Max
+ 
+v1280_0
+v1282_0v1283_0"Div
+
+v1283_0
+const8v1284_0"Mul
+9
+v1284_0
+ layers.8.1.layers.0.0.norm.gammav1285_0"Mul
+L
+v1285_0
+#layers.8.1.layers.0.0.to_qkv.weightv1286_0"Gemm*
+transB 
+$
+v1286_0
+const30v1287_0"Reshape
+2
+v1287_0v1288_0"	Transpose*
+perm@@ @@@ 
+#
+v1288_0
+const11v1289_0"Gather
+#
+v1288_0
+const12v1290_0"Gather
+#
+v1288_0
+const19v1291_0"Gather
+9
+v1289_0
+const20v1292_0"Gather*
+axisÿÿÿÿÿÿÿÿÿ 
+ 
+v1292_0
+const21v1293_0"Mul
+
+v1289_0
+v390_0v1294_0"Mul
+
+v1293_0
+v391_0v1295_0"Mul
+ 
+v1294_0
+v1295_0v1296_0"Add
+9
+v1290_0
+const20v1297_0"Gather*
+axisÿÿÿÿÿÿÿÿÿ 
+ 
+v1297_0
+const21v1298_0"Mul
+
+v1290_0
+v390_0v1299_0"Mul
+
+v1298_0
+v391_0v1300_0"Mul
+ 
+v1299_0
+v1300_0v1301_0"Add
+0
+v1301_0v1302_0"	Transpose*
+perm@ @@@ 
+#
+v1296_0
+v1302_0v1303_0"MatMul
+ 
+v1303_0
+const22v1304_0"Mul
+1
+v1304_0v1305_0"Softmax*
+axisÿÿÿÿÿÿÿÿÿ 
+#
+v1305_0
+v1291_0v1306_0"MatMul
+s
+v1285_0
+%layers.8.1.layers.0.0.to_gates.weight
+#layers.8.1.layers.0.0.to_gates.biasv1307_0"Gemm*
+transB 
+
+v1307_0v1308_0"Sigmoid
+$
+v1308_0
+const31v1309_0"Reshape
+0
+v1306_0v1310_0"	Transpose*
+perm@ @@@ 
+ 
+v1310_0
+v1309_0v1311_0"Mul
+$
+v1311_0
+const17v1312_0"Reshape
+N
+v1312_0
+%layers.8.1.layers.0.0.to_out.0.weightv1313_0"Gemm*
+transB 
+ 
+v1280_0
+v1313_0v1314_0"Add
+5
+v1314_0
+const2v1315_0"ReduceL2*
+keepdims 
+
+v1315_0
+const3v1316_0"Max
+ 
+v1314_0
+v1316_0v1317_0"Div
+
+v1317_0
+const8v1318_0"Mul
+:
+v1318_0
+!layers.8.1.layers.0.1.net.0.gammav1319_0"Mul
+m
+v1319_0
+"layers.8.1.layers.0.1.net.1.weight
+ layers.8.1.layers.0.1.net.1.biasv1320_0"Gemm*
+transB 
+
+v1320_0v1321_0"Gelu
+m
+v1321_0
+"layers.8.1.layers.0.1.net.4.weight
+ layers.8.1.layers.0.1.net.4.biasv1322_0"Gemm*
+transB 
+ 
+v1314_0
+v1322_0v1323_0"Add
+$
+v1323_0
+const32v1324_0"Reshapeattention_8_1Z
+part_8_1
+
+
+>
+€b
+v1324_0
+
+
+>
+€ *
+num_scan_inputs 
+$
+v1325_0
+const10v1326_0"Reshape
++
+v1326_0
+const33
+v1274_0v1327_0"Slice
+.
+v1327_0v1328_0"	Transpose*
+perm@@ @ 
+$
+v1328_0
+const16v1329_0"Reshape
+½
+v1329_0v1375_0"Scan*Š
+body2þ
+%
+part_9_0
+const17v1330_0"Reshape
+5
+v1330_0
+const2v1331_0"ReduceL2*
+keepdims 
+
+v1331_0
+const3v1332_0"Max
+ 
+v1330_0
+v1332_0v1333_0"Div
+
+v1333_0
+const8v1334_0"Mul
+9
+v1334_0
+ layers.9.0.layers.0.0.norm.gammav1335_0"Mul
+L
+v1335_0
+#layers.9.0.layers.0.0.to_qkv.weightv1336_0"Gemm*
+transB 
+$
+v1336_0
+const18v1337_0"Reshape
+2
+v1337_0v1338_0"	Transpose*
+perm@@ @@@ 
+#
+v1338_0
+const11v1339_0"Gather
+#
+v1338_0
+const12v1340_0"Gather
+#
+v1338_0
+const19v1341_0"Gather
+9
+v1339_0
+const20v1342_0"Gather*
+axisÿÿÿÿÿÿÿÿÿ 
+ 
+v1342_0
+const21v1343_0"Mul
+
+v1339_0
+v383_0v1344_0"Mul
+
+v1343_0
+v384_0v1345_0"Mul
+ 
+v1344_0
+v1345_0v1346_0"Add
+9
+v1340_0
+const20v1347_0"Gather*
+axisÿÿÿÿÿÿÿÿÿ 
+ 
+v1347_0
+const21v1348_0"Mul
+
+v1340_0
+v383_0v1349_0"Mul
+
+v1348_0
+v384_0v1350_0"Mul
+ 
+v1349_0
+v1350_0v1351_0"Add
+0
+v1351_0v1352_0"	Transpose*
+perm@ @@@ 
+#
+v1346_0
+v1352_0v1353_0"MatMul
+ 
+v1353_0
+const22v1354_0"Mul
+1
+v1354_0v1355_0"Softmax*
+axisÿÿÿÿÿÿÿÿÿ 
+#
+v1355_0
+v1341_0v1356_0"MatMul
+s
+v1335_0
+%layers.9.0.layers.0.0.to_gates.weight
+#layers.9.0.layers.0.0.to_gates.biasv1357_0"Gemm*
+transB 
+
+v1357_0v1358_0"Sigmoid
+$
+v1358_0
+const23v1359_0"Reshape
+0
+v1356_0v1360_0"	Transpose*
+perm@ @@@ 
+ 
+v1360_0
+v1359_0v1361_0"Mul
+$
+v1361_0
+const17v1362_0"Reshape
+N
+v1362_0
+%layers.9.0.layers.0.0.to_out.0.weightv1363_0"Gemm*
+transB 
+ 
+v1330_0
+v1363_0v1364_0"Add
+5
+v1364_0
+const2v1365_0"ReduceL2*
+keepdims 
+
+v1365_0
+const3v1366_0"Max
+ 
+v1364_0
+v1366_0v1367_0"Div
+
+v1367_0
+const8v1368_0"Mul
+:
+v1368_0
+!layers.9.0.layers.0.1.net.0.gammav1369_0"Mul
+m
+v1369_0
+"layers.9.0.layers.0.1.net.1.weight
+ layers.9.0.layers.0.1.net.1.biasv1370_0"Gemm*
+transB 
+
+v1370_0v1371_0"Gelu
+m
+v1371_0
+"layers.9.0.layers.0.1.net.4.weight
+ layers.9.0.layers.0.1.net.4.biasv1372_0"Gemm*
+transB 
+ 
+v1364_0
+v1372_0v1373_0"Add
+$
+v1373_0
+const24v1374_0"Reshapeattention_9_0Z%
+part_9_0
+
+
+frames
+€b$
+v1374_0
+
+
+frames
+€ *
+num_scan_inputs 
+$
+v1375_0
+const25v1376_0"Reshape
+.
+v1376_0v1377_0"	Transpose*
+perm@@ @ 
+3
+v1377_0v1378_0"Shape*
+
+end *
+start  
+
+v1378_0v1379_0"Neg
+ 
+v1379_0
+const26v1380_0"Mod
+9
+const27
+v1380_0
+const28v1381_0"Concat*
+axis  
+ 
+v1377_0
+v1381_0v1382_0"Pad
+$
+v1382_0
+const29v1383_0"Reshape
+±
+v1383_0v1429_0"Scan*þ
+body2ò
+%
+part_9_1
+const17v1384_0"Reshape
+5
+v1384_0
+const2v1385_0"ReduceL2*
+keepdims 
+
+v1385_0
+const3v1386_0"Max
+ 
+v1384_0
+v1386_0v1387_0"Div
+
+v1387_0
+const8v1388_0"Mul
+9
+v1388_0
+ layers.9.1.layers.0.0.norm.gammav1389_0"Mul
+L
+v1389_0
+#layers.9.1.layers.0.0.to_qkv.weightv1390_0"Gemm*
+transB 
+$
+v1390_0
+const30v1391_0"Reshape
+2
+v1391_0v1392_0"	Transpose*
+perm@@ @@@ 
+#
+v1392_0
+const11v1393_0"Gather
+#
+v1392_0
+const12v1394_0"Gather
+#
+v1392_0
+const19v1395_0"Gather
+9
+v1393_0
+const20v1396_0"Gather*
+axisÿÿÿÿÿÿÿÿÿ 
+ 
+v1396_0
+const21v1397_0"Mul
+
+v1393_0
+v390_0v1398_0"Mul
+
+v1397_0
+v391_0v1399_0"Mul
+ 
+v1398_0
+v1399_0v1400_0"Add
+9
+v1394_0
+const20v1401_0"Gather*
+axisÿÿÿÿÿÿÿÿÿ 
+ 
+v1401_0
+const21v1402_0"Mul
+
+v1394_0
+v390_0v1403_0"Mul
+
+v1402_0
+v391_0v1404_0"Mul
+ 
+v1403_0
+v1404_0v1405_0"Add
+0
+v1405_0v1406_0"	Transpose*
+perm@ @@@ 
+#
+v1400_0
+v1406_0v1407_0"MatMul
+ 
+v1407_0
+const22v1408_0"Mul
+1
+v1408_0v1409_0"Softmax*
+axisÿÿÿÿÿÿÿÿÿ 
+#
+v1409_0
+v1395_0v1410_0"MatMul
+s
+v1389_0
+%layers.9.1.layers.0.0.to_gates.weight
+#layers.9.1.layers.0.0.to_gates.biasv1411_0"Gemm*
+transB 
+
+v1411_0v1412_0"Sigmoid
+$
+v1412_0
+const31v1413_0"Reshape
+0
+v1410_0v1414_0"	Transpose*
+perm@ @@@ 
+ 
+v1414_0
+v1413_0v1415_0"Mul
+$
+v1415_0
+const17v1416_0"Reshape
+N
+v1416_0
+%layers.9.1.layers.0.0.to_out.0.weightv1417_0"Gemm*
+transB 
+ 
+v1384_0
+v1417_0v1418_0"Add
+5
+v1418_0
+const2v1419_0"ReduceL2*
+keepdims 
+
+v1419_0
+const3v1420_0"Max
+ 
+v1418_0
+v1420_0v1421_0"Div
+
+v1421_0
+const8v1422_0"Mul
+:
+v1422_0
+!layers.9.1.layers.0.1.net.0.gammav1423_0"Mul
+m
+v1423_0
+"layers.9.1.layers.0.1.net.1.weight
+ layers.9.1.layers.0.1.net.1.biasv1424_0"Gemm*
+transB 
+
+v1424_0v1425_0"Gelu
+m
+v1425_0
+"layers.9.1.layers.0.1.net.4.weight
+ layers.9.1.layers.0.1.net.4.biasv1426_0"Gemm*
+transB 
+ 
+v1418_0
+v1426_0v1427_0"Add
+$
+v1427_0
+const32v1428_0"Reshapeattention_9_1Z
+part_9_1
+
+
+>
+€b
+v1428_0
+
+
+>
+€ *
+num_scan_inputs 
+$
+v1429_0
+const10v1430_0"Reshape
++
+v1430_0
+const33
+v1378_0v1431_0"Slice
+.
+v1431_0v1432_0"	Transpose*
+perm@@ @ 
+$
+v1432_0
+const16v1433_0"Reshape
+Ê
+v1433_0v1479_0"Scan*—
+body2‹
+&
+	part_10_0
+const17v1434_0"Reshape
+5
+v1434_0
+const2v1435_0"ReduceL2*
+keepdims 
+
+v1435_0
+const3v1436_0"Max
+ 
+v1434_0
+v1436_0v1437_0"Div
+
+v1437_0
+const8v1438_0"Mul
+:
+v1438_0
+!layers.10.0.layers.0.0.norm.gammav1439_0"Mul
+M
+v1439_0
+$layers.10.0.layers.0.0.to_qkv.weightv1440_0"Gemm*
+transB 
+$
+v1440_0
+const18v1441_0"Reshape
+2
+v1441_0v1442_0"	Transpose*
+perm@@ @@@ 
+#
+v1442_0
+const11v1443_0"Gather
+#
+v1442_0
+const12v1444_0"Gather
+#
+v1442_0
+const19v1445_0"Gather
+9
+v1443_0
+const20v1446_0"Gather*
+axisÿÿÿÿÿÿÿÿÿ 
+ 
+v1446_0
+const21v1447_0"Mul
+
+v1443_0
+v383_0v1448_0"Mul
+
+v1447_0
+v384_0v1449_0"Mul
+ 
+v1448_0
+v1449_0v1450_0"Add
+9
+v1444_0
+const20v1451_0"Gather*
+axisÿÿÿÿÿÿÿÿÿ 
+ 
+v1451_0
+const21v1452_0"Mul
+
+v1444_0
+v383_0v1453_0"Mul
+
+v1452_0
+v384_0v1454_0"Mul
+ 
+v1453_0
+v1454_0v1455_0"Add
+0
+v1455_0v1456_0"	Transpose*
+perm@ @@@ 
+#
+v1450_0
+v1456_0v1457_0"MatMul
+ 
+v1457_0
+const22v1458_0"Mul
+1
+v1458_0v1459_0"Softmax*
+axisÿÿÿÿÿÿÿÿÿ 
+#
+v1459_0
+v1445_0v1460_0"MatMul
+u
+v1439_0
+&layers.10.0.layers.0.0.to_gates.weight
+$layers.10.0.layers.0.0.to_gates.biasv1461_0"Gemm*
+transB 
+
+v1461_0v1462_0"Sigmoid
+$
+v1462_0
+const23v1463_0"Reshape
+0
+v1460_0v1464_0"	Transpose*
+perm@ @@@ 
+ 
+v1464_0
+v1463_0v1465_0"Mul
+$
+v1465_0
+const17v1466_0"Reshape
+O
+v1466_0
+&layers.10.0.layers.0.0.to_out.0.weightv1467_0"Gemm*
+transB 
+ 
+v1434_0
+v1467_0v1468_0"Add
+5
+v1468_0
+const2v1469_0"ReduceL2*
+keepdims 
+
+v1469_0
+const3v1470_0"Max
+ 
+v1468_0
+v1470_0v1471_0"Div
+
+v1471_0
+const8v1472_0"Mul
+;
+v1472_0
+"layers.10.0.layers.0.1.net.0.gammav1473_0"Mul
+o
+v1473_0
+#layers.10.0.layers.0.1.net.1.weight
+!layers.10.0.layers.0.1.net.1.biasv1474_0"Gemm*
+transB 
+
+v1474_0v1475_0"Gelu
+o
+v1475_0
+#layers.10.0.layers.0.1.net.4.weight
+!layers.10.0.layers.0.1.net.4.biasv1476_0"Gemm*
+transB 
+ 
+v1468_0
+v1476_0v1477_0"Add
+$
+v1477_0
+const24v1478_0"Reshapeattention_10_0Z&
+	part_10_0
+
+
+frames
+€b$
+v1478_0
+
+
+frames
+€ *
+num_scan_inputs 
+$
+v1479_0
+const25v1480_0"Reshape
+.
+v1480_0v1481_0"	Transpose*
+perm@@ @ 
+3
+v1481_0v1482_0"Shape*
+
+end *
+start  
+
+v1482_0v1483_0"Neg
+ 
+v1483_0
+const26v1484_0"Mod
+9
+const27
+v1484_0
+const28v1485_0"Concat*
+axis  
+ 
+v1481_0
+v1485_0v1486_0"Pad
+$
+v1486_0
+const29v1487_0"Reshape
+¾
+v1487_0v1533_0"Scan*‹
+body2ÿ
+&
+	part_10_1
+const17v1488_0"Reshape
+5
+v1488_0
+const2v1489_0"ReduceL2*
+keepdims 
+
+v1489_0
+const3v1490_0"Max
+ 
+v1488_0
+v1490_0v1491_0"Div
+
+v1491_0
+const8v1492_0"Mul
+:
+v1492_0
+!layers.10.1.layers.0.0.norm.gammav1493_0"Mul
+M
+v1493_0
+$layers.10.1.layers.0.0.to_qkv.weightv1494_0"Gemm*
+transB 
+$
+v1494_0
+const30v1495_0"Reshape
+2
+v1495_0v1496_0"	Transpose*
+perm@@ @@@ 
+#
+v1496_0
+const11v1497_0"Gather
+#
+v1496_0
+const12v1498_0"Gather
+#
+v1496_0
+const19v1499_0"Gather
+9
+v1497_0
+const20v1500_0"Gather*
+axisÿÿÿÿÿÿÿÿÿ 
+ 
+v1500_0
+const21v1501_0"Mul
+
+v1497_0
+v390_0v1502_0"Mul
+
+v1501_0
+v391_0v1503_0"Mul
+ 
+v1502_0
+v1503_0v1504_0"Add
+9
+v1498_0
+const20v1505_0"Gather*
+axisÿÿÿÿÿÿÿÿÿ 
+ 
+v1505_0
+const21v1506_0"Mul
+
+v1498_0
+v390_0v1507_0"Mul
+
+v1506_0
+v391_0v1508_0"Mul
+ 
+v1507_0
+v1508_0v1509_0"Add
+0
+v1509_0v1510_0"	Transpose*
+perm@ @@@ 
+#
+v1504_0
+v1510_0v1511_0"MatMul
+ 
+v1511_0
+const22v1512_0"Mul
+1
+v1512_0v1513_0"Softmax*
+axisÿÿÿÿÿÿÿÿÿ 
+#
+v1513_0
+v1499_0v1514_0"MatMul
+u
+v1493_0
+&layers.10.1.layers.0.0.to_gates.weight
+$layers.10.1.layers.0.0.to_gates.biasv1515_0"Gemm*
+transB 
+
+v1515_0v1516_0"Sigmoid
+$
+v1516_0
+const31v1517_0"Reshape
+0
+v1514_0v1518_0"	Transpose*
+perm@ @@@ 
+ 
+v1518_0
+v1517_0v1519_0"Mul
+$
+v1519_0
+const17v1520_0"Reshape
+O
+v1520_0
+&layers.10.1.layers.0.0.to_out.0.weightv1521_0"Gemm*
+transB 
+ 
+v1488_0
+v1521_0v1522_0"Add
+5
+v1522_0
+const2v1523_0"ReduceL2*
+keepdims 
+
+v1523_0
+const3v1524_0"Max
+ 
+v1522_0
+v1524_0v1525_0"Div
+
+v1525_0
+const8v1526_0"Mul
+;
+v1526_0
+"layers.10.1.layers.0.1.net.0.gammav1527_0"Mul
+o
+v1527_0
+#layers.10.1.layers.0.1.net.1.weight
+!layers.10.1.layers.0.1.net.1.biasv1528_0"Gemm*
+transB 
+
+v1528_0v1529_0"Gelu
+o
+v1529_0
+#layers.10.1.layers.0.1.net.4.weight
+!layers.10.1.layers.0.1.net.4.biasv1530_0"Gemm*
+transB 
+ 
+v1522_0
+v1530_0v1531_0"Add
+$
+v1531_0
+const32v1532_0"Reshapeattention_10_1Z 
+	part_10_1
+
+
+>
+€b
+v1532_0
+
+
+>
+€ *
+num_scan_inputs 
+$
+v1533_0
+const10v1534_0"Reshape
++
+v1534_0
+const33
+v1482_0v1535_0"Slice
+.
+v1535_0v1536_0"	Transpose*
+perm@@ @ 
+$
+v1536_0
+const16v1537_0"Reshape
+Ê
+v1537_0v1583_0"Scan*—
+body2‹
+&
+	part_11_0
+const17v1538_0"Reshape
+5
+v1538_0
+const2v1539_0"ReduceL2*
+keepdims 
+
+v1539_0
+const3v1540_0"Max
+ 
+v1538_0
+v1540_0v1541_0"Div
+
+v1541_0
+const8v1542_0"Mul
+:
+v1542_0
+!layers.11.0.layers.0.0.norm.gammav1543_0"Mul
+M
+v1543_0
+$layers.11.0.layers.0.0.to_qkv.weightv1544_0"Gemm*
+transB 
+$
+v1544_0
+const18v1545_0"Reshape
+2
+v1545_0v1546_0"	Transpose*
+perm@@ @@@ 
+#
+v1546_0
+const11v1547_0"Gather
+#
+v1546_0
+const12v1548_0"Gather
+#
+v1546_0
+const19v1549_0"Gather
+9
+v1547_0
+const20v1550_0"Gather*
+axisÿÿÿÿÿÿÿÿÿ 
+ 
+v1550_0
+const21v1551_0"Mul
+
+v1547_0
+v383_0v1552_0"Mul
+
+v1551_0
+v384_0v1553_0"Mul
+ 
+v1552_0
+v1553_0v1554_0"Add
+9
+v1548_0
+const20v1555_0"Gather*
+axisÿÿÿÿÿÿÿÿÿ 
+ 
+v1555_0
+const21v1556_0"Mul
+
+v1548_0
+v383_0v1557_0"Mul
+
+v1556_0
+v384_0v1558_0"Mul
+ 
+v1557_0
+v1558_0v1559_0"Add
+0
+v1559_0v1560_0"	Transpose*
+perm@ @@@ 
+#
+v1554_0
+v1560_0v1561_0"MatMul
+ 
+v1561_0
+const22v1562_0"Mul
+1
+v1562_0v1563_0"Softmax*
+axisÿÿÿÿÿÿÿÿÿ 
+#
+v1563_0
+v1549_0v1564_0"MatMul
+u
+v1543_0
+&layers.11.0.layers.0.0.to_gates.weight
+$layers.11.0.layers.0.0.to_gates.biasv1565_0"Gemm*
+transB 
+
+v1565_0v1566_0"Sigmoid
+$
+v1566_0
+const23v1567_0"Reshape
+0
+v1564_0v1568_0"	Transpose*
+perm@ @@@ 
+ 
+v1568_0
+v1567_0v1569_0"Mul
+$
+v1569_0
+const17v1570_0"Reshape
+O
+v1570_0
+&layers.11.0.layers.0.0.to_out.0.weightv1571_0"Gemm*
+transB 
+ 
+v1538_0
+v1571_0v1572_0"Add
+5
+v1572_0
+const2v1573_0"ReduceL2*
+keepdims 
+
+v1573_0
+const3v1574_0"Max
+ 
+v1572_0
+v1574_0v1575_0"Div
+
+v1575_0
+const8v1576_0"Mul
+;
+v1576_0
+"layers.11.0.layers.0.1.net.0.gammav1577_0"Mul
+o
+v1577_0
+#layers.11.0.layers.0.1.net.1.weight
+!layers.11.0.layers.0.1.net.1.biasv1578_0"Gemm*
+transB 
+
+v1578_0v1579_0"Gelu
+o
+v1579_0
+#layers.11.0.layers.0.1.net.4.weight
+!layers.11.0.layers.0.1.net.4.biasv1580_0"Gemm*
+transB 
+ 
+v1572_0
+v1580_0v1581_0"Add
+$
+v1581_0
+const24v1582_0"Reshapeattention_11_0Z&
+	part_11_0
+
+
+frames
+€b$
+v1582_0
+
+
+frames
+€ *
+num_scan_inputs 
+$
+v1583_0
+const25v1584_0"Reshape
+.
+v1584_0v1585_0"	Transpose*
+perm@@ @ 
+3
+v1585_0v1586_0"Shape*
+
+end *
+start  
+
+v1586_0v1587_0"Neg
+ 
+v1587_0
+const26v1588_0"Mod
+9
+const27
+v1588_0
+const28v1589_0"Concat*
+axis  
+ 
+v1585_0
+v1589_0v1590_0"Pad
+$
+v1590_0
+const29v1591_0"Reshape
+¾
+v1591_0v1637_0"Scan*‹
+body2ÿ
+&
+	part_11_1
+const17v1592_0"Reshape
+5
+v1592_0
+const2v1593_0"ReduceL2*
+keepdims 
+
+v1593_0
+const3v1594_0"Max
+ 
+v1592_0
+v1594_0v1595_0"Div
+
+v1595_0
+const8v1596_0"Mul
+:
+v1596_0
+!layers.11.1.layers.0.0.norm.gammav1597_0"Mul
+M
+v1597_0
+$layers.11.1.layers.0.0.to_qkv.weightv1598_0"Gemm*
+transB 
+$
+v1598_0
+const30v1599_0"Reshape
+2
+v1599_0v1600_0"	Transpose*
+perm@@ @@@ 
+#
+v1600_0
+const11v1601_0"Gather
+#
+v1600_0
+const12v1602_0"Gather
+#
+v1600_0
+const19v1603_0"Gather
+9
+v1601_0
+const20v1604_0"Gather*
+axisÿÿÿÿÿÿÿÿÿ 
+ 
+v1604_0
+const21v1605_0"Mul
+
+v1601_0
+v390_0v1606_0"Mul
+
+v1605_0
+v391_0v1607_0"Mul
+ 
+v1606_0
+v1607_0v1608_0"Add
+9
+v1602_0
+const20v1609_0"Gather*
+axisÿÿÿÿÿÿÿÿÿ 
+ 
+v1609_0
+const21v1610_0"Mul
+
+v1602_0
+v390_0v1611_0"Mul
+
+v1610_0
+v391_0v1612_0"Mul
+ 
+v1611_0
+v1612_0v1613_0"Add
+0
+v1613_0v1614_0"	Transpose*
+perm@ @@@ 
+#
+v1608_0
+v1614_0v1615_0"MatMul
+ 
+v1615_0
+const22v1616_0"Mul
+1
+v1616_0v1617_0"Softmax*
+axisÿÿÿÿÿÿÿÿÿ 
+#
+v1617_0
+v1603_0v1618_0"MatMul
+u
+v1597_0
+&layers.11.1.layers.0.0.to_gates.weight
+$layers.11.1.layers.0.0.to_gates.biasv1619_0"Gemm*
+transB 
+
+v1619_0v1620_0"Sigmoid
+$
+v1620_0
+const31v1621_0"Reshape
+0
+v1618_0v1622_0"	Transpose*
+perm@ @@@ 
+ 
+v1622_0
+v1621_0v1623_0"Mul
+$
+v1623_0
+const17v1624_0"Reshape
+O
+v1624_0
+&layers.11.1.layers.0.0.to_out.0.weightv1625_0"Gemm*
+transB 
+ 
+v1592_0
+v1625_0v1626_0"Add
+5
+v1626_0
+const2v1627_0"ReduceL2*
+keepdims 
+
+v1627_0
+const3v1628_0"Max
+ 
+v1626_0
+v1628_0v1629_0"Div
+
+v1629_0
+const8v1630_0"Mul
+;
+v1630_0
+"layers.11.1.layers.0.1.net.0.gammav1631_0"Mul
+o
+v1631_0
+#layers.11.1.layers.0.1.net.1.weight
+!layers.11.1.layers.0.1.net.1.biasv1632_0"Gemm*
+transB 
+
+v1632_0v1633_0"Gelu
+o
+v1633_0
+#layers.11.1.layers.0.1.net.4.weight
+!layers.11.1.layers.0.1.net.4.biasv1634_0"Gemm*
+transB 
+ 
+v1626_0
+v1634_0v1635_0"Add
+$
+v1635_0
+const32v1636_0"Reshapeattention_11_1Z 
+	part_11_1
+
+
+>
+€b
+v1636_0
+
+
+>
+€ *
+num_scan_inputs 
+$
+v1637_0
+const10v1638_0"Reshape
++
+v1638_0
+const33
+v1586_0v1639_0"Slice
+5
+v1639_0
+const2v1640_0"ReduceL2*
+keepdims 
+
+v1640_0
+const3v1641_0"Max
+ 
+v1639_0
+v1641_0v1642_0"Div
+
+v1642_0
+const8v1643_0"Mul
+)
+v1643_0
+final_norm.gammav1644_0"Mul
+0
+v1644_0
+const11v1645_0"Gather*
+axis 
+w
+v1645_0
+'mask_estimators.0.to_freqs.0.0.0.weight
+%mask_estimators.0.to_freqs.0.0.0.biasv1646_0"Gemm*
+transB 
+
+v1646_0v1647_0"Tanh
+w
+v1647_0
+'mask_estimators.0.to_freqs.0.0.2.weight
+%mask_estimators.0.to_freqs.0.0.2.biasv1648_0"Gemm*
+transB 
+8
+v1648_0
+const34v1649_0v1649_1"Split*
+axis 
+
+v1649_1v1650_0"Sigmoid
+ 
+v1649_0
+v1650_0v1651_0"Mul
+0
+v1644_0
+const12v1652_0"Gather*
+axis 
+w
+v1652_0
+'mask_estimators.0.to_freqs.1.0.0.weight
+%mask_estimators.0.to_freqs.1.0.0.biasv1653_0"Gemm*
+transB 
+
+v1653_0v1654_0"Tanh
+w
+v1654_0
+'mask_estimators.0.to_freqs.1.0.2.weight
+%mask_estimators.0.to_freqs.1.0.2.biasv1655_0"Gemm*
+transB 
+8
+v1655_0
+const34v1656_0v1656_1"Split*
+axis 
+
+v1656_1v1657_0"Sigmoid
+ 
+v1656_0
+v1657_0v1658_0"Mul
+0
+v1644_0
+const19v1659_0"Gather*
+axis 
+w
+v1659_0
+'mask_estimators.0.to_freqs.2.0.0.weight
+%mask_estimators.0.to_freqs.2.0.0.biasv1660_0"Gemm*
+transB 
+
+v1660_0v1661_0"Tanh
+w
+v1661_0
+'mask_estimators.0.to_freqs.2.0.2.weight
+%mask_estimators.0.to_freqs.2.0.2.biasv1662_0"Gemm*
+transB 
+8
+v1662_0
+const34v1663_0v1663_1"Split*
+axis 
+
+v1663_1v1664_0"Sigmoid
+ 
+v1663_0
+v1664_0v1665_0"Mul
+0
+v1644_0
+const35v1666_0"Gather*
+axis 
+w
+v1666_0
+'mask_estimators.0.to_freqs.3.0.0.weight
+%mask_estimators.0.to_freqs.3.0.0.biasv1667_0"Gemm*
+transB 
+
+v1667_0v1668_0"Tanh
+w
+v1668_0
+'mask_estimators.0.to_freqs.3.0.2.weight
+%mask_estimators.0.to_freqs.3.0.2.biasv1669_0"Gemm*
+transB 
+8
+v1669_0
+const34v1670_0v1670_1"Split*
+axis 
+
+v1670_1v1671_0"Sigmoid
+ 
+v1670_0
+v1671_0v1672_0"Mul
+0
+v1644_0
+const36v1673_0"Gather*
+axis 
+w
+v1673_0
+'mask_estimators.0.to_freqs.4.0.0.weight
+%mask_estimators.0.to_freqs.4.0.0.biasv1674_0"Gemm*
+transB 
+
+v1674_0v1675_0"Tanh
+w
+v1675_0
+'mask_estimators.0.to_freqs.4.0.2.weight
+%mask_estimators.0.to_freqs.4.0.2.biasv1676_0"Gemm*
+transB 
+8
+v1676_0
+const34v1677_0v1677_1"Split*
+axis 
+
+v1677_1v1678_0"Sigmoid
+ 
+v1677_0
+v1678_0v1679_0"Mul
+0
+v1644_0
+const37v1680_0"Gather*
+axis 
+w
+v1680_0
+'mask_estimators.0.to_freqs.5.0.0.weight
+%mask_estimators.0.to_freqs.5.0.0.biasv1681_0"Gemm*
+transB 
+
+v1681_0v1682_0"Tanh
+w
+v1682_0
+'mask_estimators.0.to_freqs.5.0.2.weight
+%mask_estimators.0.to_freqs.5.0.2.biasv1683_0"Gemm*
+transB 
+8
+v1683_0
+const34v1684_0v1684_1"Split*
+axis 
+
+v1684_1v1685_0"Sigmoid
+ 
+v1684_0
+v1685_0v1686_0"Mul
+0
+v1644_0
+const38v1687_0"Gather*
+axis 
+w
+v1687_0
+'mask_estimators.0.to_freqs.6.0.0.weight
+%mask_estimators.0.to_freqs.6.0.0.biasv1688_0"Gemm*
+transB 
+
+v1688_0v1689_0"Tanh
+w
+v1689_0
+'mask_estimators.0.to_freqs.6.0.2.weight
+%mask_estimators.0.to_freqs.6.0.2.biasv1690_0"Gemm*
+transB 
+8
+v1690_0
+const34v1691_0v1691_1"Split*
+axis 
+
+v1691_1v1692_0"Sigmoid
+ 
+v1691_0
+v1692_0v1693_0"Mul
+0
+v1644_0
+const39v1694_0"Gather*
+axis 
+w
+v1694_0
+'mask_estimators.0.to_freqs.7.0.0.weight
+%mask_estimators.0.to_freqs.7.0.0.biasv1695_0"Gemm*
+transB 
+
+v1695_0v1696_0"Tanh
+w
+v1696_0
+'mask_estimators.0.to_freqs.7.0.2.weight
+%mask_estimators.0.to_freqs.7.0.2.biasv1697_0"Gemm*
+transB 
+8
+v1697_0
+const34v1698_0v1698_1"Split*
+axis 
+
+v1698_1v1699_0"Sigmoid
+ 
+v1698_0
+v1699_0v1700_0"Mul
+0
+v1644_0
+const40v1701_0"Gather*
+axis 
+w
+v1701_0
+'mask_estimators.0.to_freqs.8.0.0.weight
+%mask_estimators.0.to_freqs.8.0.0.biasv1702_0"Gemm*
+transB 
+
+v1702_0v1703_0"Tanh
+w
+v1703_0
+'mask_estimators.0.to_freqs.8.0.2.weight
+%mask_estimators.0.to_freqs.8.0.2.biasv1704_0"Gemm*
+transB 
+8
+v1704_0
+const34v1705_0v1705_1"Split*
+axis 
+
+v1705_1v1706_0"Sigmoid
+ 
+v1705_0
+v1706_0v1707_0"Mul
+0
+v1644_0
+const41v1708_0"Gather*
+axis 
+w
+v1708_0
+'mask_estimators.0.to_freqs.9.0.0.weight
+%mask_estimators.0.to_freqs.9.0.0.biasv1709_0"Gemm*
+transB 
+
+v1709_0v1710_0"Tanh
+w
+v1710_0
+'mask_estimators.0.to_freqs.9.0.2.weight
+%mask_estimators.0.to_freqs.9.0.2.biasv1711_0"Gemm*
+transB 
+8
+v1711_0
+const34v1712_0v1712_1"Split*
+axis 
+
+v1712_1v1713_0"Sigmoid
+ 
+v1712_0
+v1713_0v1714_0"Mul
+0
+v1644_0
+const42v1715_0"Gather*
+axis 
+y
+v1715_0
+(mask_estimators.0.to_freqs.10.0.0.weight
+&mask_estimators.0.to_freqs.10.0.0.biasv1716_0"Gemm*
+transB 
+
+v1716_0v1717_0"Tanh
+y
+v1717_0
+(mask_estimators.0.to_freqs.10.0.2.weight
+&mask_estimators.0.to_freqs.10.0.2.biasv1718_0"Gemm*
+transB 
+8
+v1718_0
+const34v1719_0v1719_1"Split*
+axis 
+
+v1719_1v1720_0"Sigmoid
+ 
+v1719_0
+v1720_0v1721_0"Mul
+0
+v1644_0
+const43v1722_0"Gather*
+axis 
+y
+v1722_0
+(mask_estimators.0.to_freqs.11.0.0.weight
+&mask_estimators.0.to_freqs.11.0.0.biasv1723_0"Gemm*
+transB 
+
+v1723_0v1724_0"Tanh
+y
+v1724_0
+(mask_estimators.0.to_freqs.11.0.2.weight
+&mask_estimators.0.to_freqs.11.0.2.biasv1725_0"Gemm*
+transB 
+8
+v1725_0
+const34v1726_0v1726_1"Split*
+axis 
+
+v1726_1v1727_0"Sigmoid
+ 
+v1726_0
+v1727_0v1728_0"Mul
+0
+v1644_0
+const44v1729_0"Gather*
+axis 
+y
+v1729_0
+(mask_estimators.0.to_freqs.12.0.0.weight
+&mask_estimators.0.to_freqs.12.0.0.biasv1730_0"Gemm*
+transB 
+
+v1730_0v1731_0"Tanh
+y
+v1731_0
+(mask_estimators.0.to_freqs.12.0.2.weight
+&mask_estimators.0.to_freqs.12.0.2.biasv1732_0"Gemm*
+transB 
+8
+v1732_0
+const34v1733_0v1733_1"Split*
+axis 
+
+v1733_1v1734_0"Sigmoid
+ 
+v1733_0
+v1734_0v1735_0"Mul
+0
+v1644_0
+const45v1736_0"Gather*
+axis 
+y
+v1736_0
+(mask_estimators.0.to_freqs.13.0.0.weight
+&mask_estimators.0.to_freqs.13.0.0.biasv1737_0"Gemm*
+transB 
+
+v1737_0v1738_0"Tanh
+y
+v1738_0
+(mask_estimators.0.to_freqs.13.0.2.weight
+&mask_estimators.0.to_freqs.13.0.2.biasv1739_0"Gemm*
+transB 
+8
+v1739_0
+const34v1740_0v1740_1"Split*
+axis 
+
+v1740_1v1741_0"Sigmoid
+ 
+v1740_0
+v1741_0v1742_0"Mul
+0
+v1644_0
+const46v1743_0"Gather*
+axis 
+y
+v1743_0
+(mask_estimators.0.to_freqs.14.0.0.weight
+&mask_estimators.0.to_freqs.14.0.0.biasv1744_0"Gemm*
+transB 
+
+v1744_0v1745_0"Tanh
+y
+v1745_0
+(mask_estimators.0.to_freqs.14.0.2.weight
+&mask_estimators.0.to_freqs.14.0.2.biasv1746_0"Gemm*
+transB 
+8
+v1746_0
+const34v1747_0v1747_1"Split*
+axis 
+
+v1747_1v1748_0"Sigmoid
+ 
+v1747_0
+v1748_0v1749_0"Mul
+0
+v1644_0
+const47v1750_0"Gather*
+axis 
+y
+v1750_0
+(mask_estimators.0.to_freqs.15.0.0.weight
+&mask_estimators.0.to_freqs.15.0.0.biasv1751_0"Gemm*
+transB 
+
+v1751_0v1752_0"Tanh
+y
+v1752_0
+(mask_estimators.0.to_freqs.15.0.2.weight
+&mask_estimators.0.to_freqs.15.0.2.biasv1753_0"Gemm*
+transB 
+8
+v1753_0
+const34v1754_0v1754_1"Split*
+axis 
+
+v1754_1v1755_0"Sigmoid
+ 
+v1754_0
+v1755_0v1756_0"Mul
+0
+v1644_0
+const48v1757_0"Gather*
+axis 
+y
+v1757_0
+(mask_estimators.0.to_freqs.16.0.0.weight
+&mask_estimators.0.to_freqs.16.0.0.biasv1758_0"Gemm*
+transB 
+
+v1758_0v1759_0"Tanh
+y
+v1759_0
+(mask_estimators.0.to_freqs.16.0.2.weight
+&mask_estimators.0.to_freqs.16.0.2.biasv1760_0"Gemm*
+transB 
+8
+v1760_0
+const34v1761_0v1761_1"Split*
+axis 
+
+v1761_1v1762_0"Sigmoid
+ 
+v1761_0
+v1762_0v1763_0"Mul
+0
+v1644_0
+const49v1764_0"Gather*
+axis 
+y
+v1764_0
+(mask_estimators.0.to_freqs.17.0.0.weight
+&mask_estimators.0.to_freqs.17.0.0.biasv1765_0"Gemm*
+transB 
+
+v1765_0v1766_0"Tanh
+y
+v1766_0
+(mask_estimators.0.to_freqs.17.0.2.weight
+&mask_estimators.0.to_freqs.17.0.2.biasv1767_0"Gemm*
+transB 
+8
+v1767_0
+const34v1768_0v1768_1"Split*
+axis 
+
+v1768_1v1769_0"Sigmoid
+ 
+v1768_0
+v1769_0v1770_0"Mul
+0
+v1644_0
+const50v1771_0"Gather*
+axis 
+y
+v1771_0
+(mask_estimators.0.to_freqs.18.0.0.weight
+&mask_estimators.0.to_freqs.18.0.0.biasv1772_0"Gemm*
+transB 
+
+v1772_0v1773_0"Tanh
+y
+v1773_0
+(mask_estimators.0.to_freqs.18.0.2.weight
+&mask_estimators.0.to_freqs.18.0.2.biasv1774_0"Gemm*
+transB 
+8
+v1774_0
+const34v1775_0v1775_1"Split*
+axis 
+
+v1775_1v1776_0"Sigmoid
+ 
+v1775_0
+v1776_0v1777_0"Mul
+0
+v1644_0
+const51v1778_0"Gather*
+axis 
+y
+v1778_0
+(mask_estimators.0.to_freqs.19.0.0.weight
+&mask_estimators.0.to_freqs.19.0.0.biasv1779_0"Gemm*
+transB 
+
+v1779_0v1780_0"Tanh
+y
+v1780_0
+(mask_estimators.0.to_freqs.19.0.2.weight
+&mask_estimators.0.to_freqs.19.0.2.biasv1781_0"Gemm*
+transB 
+8
+v1781_0
+const34v1782_0v1782_1"Split*
+axis 
+
+v1782_1v1783_0"Sigmoid
+ 
+v1782_0
+v1783_0v1784_0"Mul
+0
+v1644_0
+const52v1785_0"Gather*
+axis 
+y
+v1785_0
+(mask_estimators.0.to_freqs.20.0.0.weight
+&mask_estimators.0.to_freqs.20.0.0.biasv1786_0"Gemm*
+transB 
+
+v1786_0v1787_0"Tanh
+y
+v1787_0
+(mask_estimators.0.to_freqs.20.0.2.weight
+&mask_estimators.0.to_freqs.20.0.2.biasv1788_0"Gemm*
+transB 
+8
+v1788_0
+const34v1789_0v1789_1"Split*
+axis 
+
+v1789_1v1790_0"Sigmoid
+ 
+v1789_0
+v1790_0v1791_0"Mul
+0
+v1644_0
+const53v1792_0"Gather*
+axis 
+y
+v1792_0
+(mask_estimators.0.to_freqs.21.0.0.weight
+&mask_estimators.0.to_freqs.21.0.0.biasv1793_0"Gemm*
+transB 
+
+v1793_0v1794_0"Tanh
+y
+v1794_0
+(mask_estimators.0.to_freqs.21.0.2.weight
+&mask_estimators.0.to_freqs.21.0.2.biasv1795_0"Gemm*
+transB 
+8
+v1795_0
+const34v1796_0v1796_1"Split*
+axis 
+
+v1796_1v1797_0"Sigmoid
+ 
+v1796_0
+v1797_0v1798_0"Mul
+0
+v1644_0
+const54v1799_0"Gather*
+axis 
+y
+v1799_0
+(mask_estimators.0.to_freqs.22.0.0.weight
+&mask_estimators.0.to_freqs.22.0.0.biasv1800_0"Gemm*
+transB 
+
+v1800_0v1801_0"Tanh
+y
+v1801_0
+(mask_estimators.0.to_freqs.22.0.2.weight
+&mask_estimators.0.to_freqs.22.0.2.biasv1802_0"Gemm*
+transB 
+8
+v1802_0
+const34v1803_0v1803_1"Split*
+axis 
+
+v1803_1v1804_0"Sigmoid
+ 
+v1803_0
+v1804_0v1805_0"Mul
+0
+v1644_0
+const55v1806_0"Gather*
+axis 
+y
+v1806_0
+(mask_estimators.0.to_freqs.23.0.0.weight
+&mask_estimators.0.to_freqs.23.0.0.biasv1807_0"Gemm*
+transB 
+
+v1807_0v1808_0"Tanh
+y
+v1808_0
+(mask_estimators.0.to_freqs.23.0.2.weight
+&mask_estimators.0.to_freqs.23.0.2.biasv1809_0"Gemm*
+transB 
+8
+v1809_0
+const34v1810_0v1810_1"Split*
+axis 
+
+v1810_1v1811_0"Sigmoid
+ 
+v1810_0
+v1811_0v1812_0"Mul
+0
+v1644_0
+const56v1813_0"Gather*
+axis 
+y
+v1813_0
+(mask_estimators.0.to_freqs.24.0.0.weight
+&mask_estimators.0.to_freqs.24.0.0.biasv1814_0"Gemm*
+transB 
+
+v1814_0v1815_0"Tanh
+y
+v1815_0
+(mask_estimators.0.to_freqs.24.0.2.weight
+&mask_estimators.0.to_freqs.24.0.2.biasv1816_0"Gemm*
+transB 
+8
+v1816_0
+const57v1817_0v1817_1"Split*
+axis 
+
+v1817_1v1818_0"Sigmoid
+ 
+v1817_0
+v1818_0v1819_0"Mul
+0
+v1644_0
+const58v1820_0"Gather*
+axis 
+y
+v1820_0
+(mask_estimators.0.to_freqs.25.0.0.weight
+&mask_estimators.0.to_freqs.25.0.0.biasv1821_0"Gemm*
+transB 
+
+v1821_0v1822_0"Tanh
+y
+v1822_0
+(mask_estimators.0.to_freqs.25.0.2.weight
+&mask_estimators.0.to_freqs.25.0.2.biasv1823_0"Gemm*
+transB 
+8
+v1823_0
+const57v1824_0v1824_1"Split*
+axis 
+
+v1824_1v1825_0"Sigmoid
+ 
+v1824_0
+v1825_0v1826_0"Mul
+0
+v1644_0
+const59v1827_0"Gather*
+axis 
+y
+v1827_0
+(mask_estimators.0.to_freqs.26.0.0.weight
+&mask_estimators.0.to_freqs.26.0.0.biasv1828_0"Gemm*
+transB 
+
+v1828_0v1829_0"Tanh
+y
+v1829_0
+(mask_estimators.0.to_freqs.26.0.2.weight
+&mask_estimators.0.to_freqs.26.0.2.biasv1830_0"Gemm*
+transB 
+8
+v1830_0
+const57v1831_0v1831_1"Split*
+axis 
+
+v1831_1v1832_0"Sigmoid
+ 
+v1831_0
+v1832_0v1833_0"Mul
+0
+v1644_0
+const60v1834_0"Gather*
+axis 
+y
+v1834_0
+(mask_estimators.0.to_freqs.27.0.0.weight
+&mask_estimators.0.to_freqs.27.0.0.biasv1835_0"Gemm*
+transB 
+
+v1835_0v1836_0"Tanh
+y
+v1836_0
+(mask_estimators.0.to_freqs.27.0.2.weight
+&mask_estimators.0.to_freqs.27.0.2.biasv1837_0"Gemm*
+transB 
+8
+v1837_0
+const57v1838_0v1838_1"Split*
+axis 
+
+v1838_1v1839_0"Sigmoid
+ 
+v1838_0
+v1839_0v1840_0"Mul
+0
+v1644_0
+const61v1841_0"Gather*
+axis 
+y
+v1841_0
+(mask_estimators.0.to_freqs.28.0.0.weight
+&mask_estimators.0.to_freqs.28.0.0.biasv1842_0"Gemm*
+transB 
+
+v1842_0v1843_0"Tanh
+y
+v1843_0
+(mask_estimators.0.to_freqs.28.0.2.weight
+&mask_estimators.0.to_freqs.28.0.2.biasv1844_0"Gemm*
+transB 
+8
+v1844_0
+const57v1845_0v1845_1"Split*
+axis 
+
+v1845_1v1846_0"Sigmoid
+ 
+v1845_0
+v1846_0v1847_0"Mul
+0
+v1644_0
+const62v1848_0"Gather*
+axis 
+y
+v1848_0
+(mask_estimators.0.to_freqs.29.0.0.weight
+&mask_estimators.0.to_freqs.29.0.0.biasv1849_0"Gemm*
+transB 
+
+v1849_0v1850_0"Tanh
+y
+v1850_0
+(mask_estimators.0.to_freqs.29.0.2.weight
+&mask_estimators.0.to_freqs.29.0.2.biasv1851_0"Gemm*
+transB 
+8
+v1851_0
+const57v1852_0v1852_1"Split*
+axis 
+
+v1852_1v1853_0"Sigmoid
+ 
+v1852_0
+v1853_0v1854_0"Mul
+0
+v1644_0
+const63v1855_0"Gather*
+axis 
+y
+v1855_0
+(mask_estimators.0.to_freqs.30.0.0.weight
+&mask_estimators.0.to_freqs.30.0.0.biasv1856_0"Gemm*
+transB 
+
+v1856_0v1857_0"Tanh
+y
+v1857_0
+(mask_estimators.0.to_freqs.30.0.2.weight
+&mask_estimators.0.to_freqs.30.0.2.biasv1858_0"Gemm*
+transB 
+8
+v1858_0
+const57v1859_0v1859_1"Split*
+axis 
+
+v1859_1v1860_0"Sigmoid
+ 
+v1859_0
+v1860_0v1861_0"Mul
+0
+v1644_0
+const64v1862_0"Gather*
+axis 
+y
+v1862_0
+(mask_estimators.0.to_freqs.31.0.0.weight
+&mask_estimators.0.to_freqs.31.0.0.biasv1863_0"Gemm*
+transB 
+
+v1863_0v1864_0"Tanh
+y
+v1864_0
+(mask_estimators.0.to_freqs.31.0.2.weight
+&mask_estimators.0.to_freqs.31.0.2.biasv1865_0"Gemm*
+transB 
+8
+v1865_0
+const57v1866_0v1866_1"Split*
+axis 
+
+v1866_1v1867_0"Sigmoid
+ 
+v1866_0
+v1867_0v1868_0"Mul
+0
+v1644_0
+const65v1869_0"Gather*
+axis 
+y
+v1869_0
+(mask_estimators.0.to_freqs.32.0.0.weight
+&mask_estimators.0.to_freqs.32.0.0.biasv1870_0"Gemm*
+transB 
+
+v1870_0v1871_0"Tanh
+y
+v1871_0
+(mask_estimators.0.to_freqs.32.0.2.weight
+&mask_estimators.0.to_freqs.32.0.2.biasv1872_0"Gemm*
+transB 
+8
+v1872_0
+const57v1873_0v1873_1"Split*
+axis 
+
+v1873_1v1874_0"Sigmoid
+ 
+v1873_0
+v1874_0v1875_0"Mul
+0
+v1644_0
+const66v1876_0"Gather*
+axis 
+y
+v1876_0
+(mask_estimators.0.to_freqs.33.0.0.weight
+&mask_estimators.0.to_freqs.33.0.0.biasv1877_0"Gemm*
+transB 
+
+v1877_0v1878_0"Tanh
+y
+v1878_0
+(mask_estimators.0.to_freqs.33.0.2.weight
+&mask_estimators.0.to_freqs.33.0.2.biasv1879_0"Gemm*
+transB 
+8
+v1879_0
+const57v1880_0v1880_1"Split*
+axis 
+
+v1880_1v1881_0"Sigmoid
+ 
+v1880_0
+v1881_0v1882_0"Mul
+0
+v1644_0
+const67v1883_0"Gather*
+axis 
+y
+v1883_0
+(mask_estimators.0.to_freqs.34.0.0.weight
+&mask_estimators.0.to_freqs.34.0.0.biasv1884_0"Gemm*
+transB 
+
+v1884_0v1885_0"Tanh
+y
+v1885_0
+(mask_estimators.0.to_freqs.34.0.2.weight
+&mask_estimators.0.to_freqs.34.0.2.biasv1886_0"Gemm*
+transB 
+8
+v1886_0
+const57v1887_0v1887_1"Split*
+axis 
+
+v1887_1v1888_0"Sigmoid
+ 
+v1887_0
+v1888_0v1889_0"Mul
+0
+v1644_0
+const68v1890_0"Gather*
+axis 
+y
+v1890_0
+(mask_estimators.0.to_freqs.35.0.0.weight
+&mask_estimators.0.to_freqs.35.0.0.biasv1891_0"Gemm*
+transB 
+
+v1891_0v1892_0"Tanh
+y
+v1892_0
+(mask_estimators.0.to_freqs.35.0.2.weight
+&mask_estimators.0.to_freqs.35.0.2.biasv1893_0"Gemm*
+transB 
+8
+v1893_0
+const57v1894_0v1894_1"Split*
+axis 
+
+v1894_1v1895_0"Sigmoid
+ 
+v1894_0
+v1895_0v1896_0"Mul
+0
+v1644_0
+const69v1897_0"Gather*
+axis 
+y
+v1897_0
+(mask_estimators.0.to_freqs.36.0.0.weight
+&mask_estimators.0.to_freqs.36.0.0.biasv1898_0"Gemm*
+transB 
+
+v1898_0v1899_0"Tanh
+y
+v1899_0
+(mask_estimators.0.to_freqs.36.0.2.weight
+&mask_estimators.0.to_freqs.36.0.2.biasv1900_0"Gemm*
+transB 
+8
+v1900_0
+const70v1901_0v1901_1"Split*
+axis 
+
+v1901_1v1902_0"Sigmoid
+ 
+v1901_0
+v1902_0v1903_0"Mul
+0
+v1644_0
+const71v1904_0"Gather*
+axis 
+y
+v1904_0
+(mask_estimators.0.to_freqs.37.0.0.weight
+&mask_estimators.0.to_freqs.37.0.0.biasv1905_0"Gemm*
+transB 
+
+v1905_0v1906_0"Tanh
+y
+v1906_0
+(mask_estimators.0.to_freqs.37.0.2.weight
+&mask_estimators.0.to_freqs.37.0.2.biasv1907_0"Gemm*
+transB 
+8
+v1907_0
+const70v1908_0v1908_1"Split*
+axis 
+
+v1908_1v1909_0"Sigmoid
+ 
+v1908_0
+v1909_0v1910_0"Mul
+0
+v1644_0
+const72v1911_0"Gather*
+axis 
+y
+v1911_0
+(mask_estimators.0.to_freqs.38.0.0.weight
+&mask_estimators.0.to_freqs.38.0.0.biasv1912_0"Gemm*
+transB 
+
+v1912_0v1913_0"Tanh
+y
+v1913_0
+(mask_estimators.0.to_freqs.38.0.2.weight
+&mask_estimators.0.to_freqs.38.0.2.biasv1914_0"Gemm*
+transB 
+8
+v1914_0
+const70v1915_0v1915_1"Split*
+axis 
+
+v1915_1v1916_0"Sigmoid
+ 
+v1915_0
+v1916_0v1917_0"Mul
+0
+v1644_0
+const73v1918_0"Gather*
+axis 
+y
+v1918_0
+(mask_estimators.0.to_freqs.39.0.0.weight
+&mask_estimators.0.to_freqs.39.0.0.biasv1919_0"Gemm*
+transB 
+
+v1919_0v1920_0"Tanh
+y
+v1920_0
+(mask_estimators.0.to_freqs.39.0.2.weight
+&mask_estimators.0.to_freqs.39.0.2.biasv1921_0"Gemm*
+transB 
+8
+v1921_0
+const70v1922_0v1922_1"Split*
+axis 
+
+v1922_1v1923_0"Sigmoid
+ 
+v1922_0
+v1923_0v1924_0"Mul
+0
+v1644_0
+const74v1925_0"Gather*
+axis 
+y
+v1925_0
+(mask_estimators.0.to_freqs.40.0.0.weight
+&mask_estimators.0.to_freqs.40.0.0.biasv1926_0"Gemm*
+transB 
+
+v1926_0v1927_0"Tanh
+y
+v1927_0
+(mask_estimators.0.to_freqs.40.0.2.weight
+&mask_estimators.0.to_freqs.40.0.2.biasv1928_0"Gemm*
+transB 
+8
+v1928_0
+const70v1929_0v1929_1"Split*
+axis 
+
+v1929_1v1930_0"Sigmoid
+ 
+v1929_0
+v1930_0v1931_0"Mul
+0
+v1644_0
+const75v1932_0"Gather*
+axis 
+y
+v1932_0
+(mask_estimators.0.to_freqs.41.0.0.weight
+&mask_estimators.0.to_freqs.41.0.0.biasv1933_0"Gemm*
+transB 
+
+v1933_0v1934_0"Tanh
+y
+v1934_0
+(mask_estimators.0.to_freqs.41.0.2.weight
+&mask_estimators.0.to_freqs.41.0.2.biasv1935_0"Gemm*
+transB 
+8
+v1935_0
+const70v1936_0v1936_1"Split*
+axis 
+
+v1936_1v1937_0"Sigmoid
+ 
+v1936_0
+v1937_0v1938_0"Mul
+0
+v1644_0
+const76v1939_0"Gather*
+axis 
+y
+v1939_0
+(mask_estimators.0.to_freqs.42.0.0.weight
+&mask_estimators.0.to_freqs.42.0.0.biasv1940_0"Gemm*
+transB 
+
+v1940_0v1941_0"Tanh
+y
+v1941_0
+(mask_estimators.0.to_freqs.42.0.2.weight
+&mask_estimators.0.to_freqs.42.0.2.biasv1942_0"Gemm*
+transB 
+8
+v1942_0
+const70v1943_0v1943_1"Split*
+axis 
+
+v1943_1v1944_0"Sigmoid
+ 
+v1943_0
+v1944_0v1945_0"Mul
+0
+v1644_0
+const77v1946_0"Gather*
+axis 
+y
+v1946_0
+(mask_estimators.0.to_freqs.43.0.0.weight
+&mask_estimators.0.to_freqs.43.0.0.biasv1947_0"Gemm*
+transB 
+
+v1947_0v1948_0"Tanh
+y
+v1948_0
+(mask_estimators.0.to_freqs.43.0.2.weight
+&mask_estimators.0.to_freqs.43.0.2.biasv1949_0"Gemm*
+transB 
+8
+v1949_0
+const70v1950_0v1950_1"Split*
+axis 
+
+v1950_1v1951_0"Sigmoid
+ 
+v1950_0
+v1951_0v1952_0"Mul
+0
+v1644_0
+const78v1953_0"Gather*
+axis 
+y
+v1953_0
+(mask_estimators.0.to_freqs.44.0.0.weight
+&mask_estimators.0.to_freqs.44.0.0.biasv1954_0"Gemm*
+transB 
+
+v1954_0v1955_0"Tanh
+y
+v1955_0
+(mask_estimators.0.to_freqs.44.0.2.weight
+&mask_estimators.0.to_freqs.44.0.2.biasv1956_0"Gemm*
+transB 
+8
+v1956_0
+const79v1957_0v1957_1"Split*
+axis 
+
+v1957_1v1958_0"Sigmoid
+ 
+v1957_0
+v1958_0v1959_0"Mul
+0
+v1644_0
+const80v1960_0"Gather*
+axis 
+y
+v1960_0
+(mask_estimators.0.to_freqs.45.0.0.weight
+&mask_estimators.0.to_freqs.45.0.0.biasv1961_0"Gemm*
+transB 
+
+v1961_0v1962_0"Tanh
+y
+v1962_0
+(mask_estimators.0.to_freqs.45.0.2.weight
+&mask_estimators.0.to_freqs.45.0.2.biasv1963_0"Gemm*
+transB 
+8
+v1963_0
+const79v1964_0v1964_1"Split*
+axis 
+
+v1964_1v1965_0"Sigmoid
+ 
+v1964_0
+v1965_0v1966_0"Mul
+0
+v1644_0
+const81v1967_0"Gather*
+axis 
+y
+v1967_0
+(mask_estimators.0.to_freqs.46.0.0.weight
+&mask_estimators.0.to_freqs.46.0.0.biasv1968_0"Gemm*
+transB 
+
+v1968_0v1969_0"Tanh
+y
+v1969_0
+(mask_estimators.0.to_freqs.46.0.2.weight
+&mask_estimators.0.to_freqs.46.0.2.biasv1970_0"Gemm*
+transB 
+8
+v1970_0
+const79v1971_0v1971_1"Split*
+axis 
+
+v1971_1v1972_0"Sigmoid
+ 
+v1971_0
+v1972_0v1973_0"Mul
+0
+v1644_0
+const82v1974_0"Gather*
+axis 
+y
+v1974_0
+(mask_estimators.0.to_freqs.47.0.0.weight
+&mask_estimators.0.to_freqs.47.0.0.biasv1975_0"Gemm*
+transB 
+
+v1975_0v1976_0"Tanh
+y
+v1976_0
+(mask_estimators.0.to_freqs.47.0.2.weight
+&mask_estimators.0.to_freqs.47.0.2.biasv1977_0"Gemm*
+transB 
+8
+v1977_0
+const79v1978_0v1978_1"Split*
+axis 
+
+v1978_1v1979_0"Sigmoid
+ 
+v1978_0
+v1979_0v1980_0"Mul
+0
+v1644_0
+const83v1981_0"Gather*
+axis 
+y
+v1981_0
+(mask_estimators.0.to_freqs.48.0.0.weight
+&mask_estimators.0.to_freqs.48.0.0.biasv1982_0"Gemm*
+transB 
+
+v1982_0v1983_0"Tanh
+y
+v1983_0
+(mask_estimators.0.to_freqs.48.0.2.weight
+&mask_estimators.0.to_freqs.48.0.2.biasv1984_0"Gemm*
+transB 
+8
+v1984_0
+const79v1985_0v1985_1"Split*
+axis 
+
+v1985_1v1986_0"Sigmoid
+ 
+v1985_0
+v1986_0v1987_0"Mul
+0
+v1644_0
+const84v1988_0"Gather*
+axis 
+y
+v1988_0
+(mask_estimators.0.to_freqs.49.0.0.weight
+&mask_estimators.0.to_freqs.49.0.0.biasv1989_0"Gemm*
+transB 
+
+v1989_0v1990_0"Tanh
+y
+v1990_0
+(mask_estimators.0.to_freqs.49.0.2.weight
+&mask_estimators.0.to_freqs.49.0.2.biasv1991_0"Gemm*
+transB 
+8
+v1991_0
+const79v1992_0v1992_1"Split*
+axis 
+
+v1992_1v1993_0"Sigmoid
+ 
+v1992_0
+v1993_0v1994_0"Mul
+0
+v1644_0
+const85v1995_0"Gather*
+axis 
+y
+v1995_0
+(mask_estimators.0.to_freqs.50.0.0.weight
+&mask_estimators.0.to_freqs.50.0.0.biasv1996_0"Gemm*
+transB 
+
+v1996_0v1997_0"Tanh
+y
+v1997_0
+(mask_estimators.0.to_freqs.50.0.2.weight
+&mask_estimators.0.to_freqs.50.0.2.biasv1998_0"Gemm*
+transB 
+8
+v1998_0
+const79v1999_0v1999_1"Split*
+axis 
+
+v1999_1v2000_0"Sigmoid
+ 
+v1999_0
+v2000_0v2001_0"Mul
+0
+v1644_0
+const86v2002_0"Gather*
+axis 
+y
+v2002_0
+(mask_estimators.0.to_freqs.51.0.0.weight
+&mask_estimators.0.to_freqs.51.0.0.biasv2003_0"Gemm*
+transB 
+
+v2003_0v2004_0"Tanh
+y
+v2004_0
+(mask_estimators.0.to_freqs.51.0.2.weight
+&mask_estimators.0.to_freqs.51.0.2.biasv2005_0"Gemm*
+transB 
+8
+v2005_0
+const79v2006_0v2006_1"Split*
+axis 
+
+v2006_1v2007_0"Sigmoid
+ 
+v2006_0
+v2007_0v2008_0"Mul
+0
+v1644_0
+const87v2009_0"Gather*
+axis 
+y
+v2009_0
+(mask_estimators.0.to_freqs.52.0.0.weight
+&mask_estimators.0.to_freqs.52.0.0.biasv2010_0"Gemm*
+transB 
+
+v2010_0v2011_0"Tanh
+y
+v2011_0
+(mask_estimators.0.to_freqs.52.0.2.weight
+&mask_estimators.0.to_freqs.52.0.2.biasv2012_0"Gemm*
+transB 
+8
+v2012_0
+const88v2013_0v2013_1"Split*
+axis 
+
+v2013_1v2014_0"Sigmoid
+ 
+v2013_0
+v2014_0v2015_0"Mul
+0
+v1644_0
+const89v2016_0"Gather*
+axis 
+y
+v2016_0
+(mask_estimators.0.to_freqs.53.0.0.weight
+&mask_estimators.0.to_freqs.53.0.0.biasv2017_0"Gemm*
+transB 
+
+v2017_0v2018_0"Tanh
+y
+v2018_0
+(mask_estimators.0.to_freqs.53.0.2.weight
+&mask_estimators.0.to_freqs.53.0.2.biasv2019_0"Gemm*
+transB 
+8
+v2019_0
+const88v2020_0v2020_1"Split*
+axis 
+
+v2020_1v2021_0"Sigmoid
+ 
+v2020_0
+v2021_0v2022_0"Mul
+0
+v1644_0
+const90v2023_0"Gather*
+axis 
+y
+v2023_0
+(mask_estimators.0.to_freqs.54.0.0.weight
+&mask_estimators.0.to_freqs.54.0.0.biasv2024_0"Gemm*
+transB 
+
+v2024_0v2025_0"Tanh
+y
+v2025_0
+(mask_estimators.0.to_freqs.54.0.2.weight
+&mask_estimators.0.to_freqs.54.0.2.biasv2026_0"Gemm*
+transB 
+8
+v2026_0
+const88v2027_0v2027_1"Split*
+axis 
+
+v2027_1v2028_0"Sigmoid
+ 
+v2027_0
+v2028_0v2029_0"Mul
+0
+v1644_0
+const91v2030_0"Gather*
+axis 
+y
+v2030_0
+(mask_estimators.0.to_freqs.55.0.0.weight
+&mask_estimators.0.to_freqs.55.0.0.biasv2031_0"Gemm*
+transB 
+
+v2031_0v2032_0"Tanh
+y
+v2032_0
+(mask_estimators.0.to_freqs.55.0.2.weight
+&mask_estimators.0.to_freqs.55.0.2.biasv2033_0"Gemm*
+transB 
+8
+v2033_0
+const88v2034_0v2034_1"Split*
+axis 
+
+v2034_1v2035_0"Sigmoid
+ 
+v2034_0
+v2035_0v2036_0"Mul
+0
+v1644_0
+const92v2037_0"Gather*
+axis 
+y
+v2037_0
+(mask_estimators.0.to_freqs.56.0.0.weight
+&mask_estimators.0.to_freqs.56.0.0.biasv2038_0"Gemm*
+transB 
+
+v2038_0v2039_0"Tanh
+y
+v2039_0
+(mask_estimators.0.to_freqs.56.0.2.weight
+&mask_estimators.0.to_freqs.56.0.2.biasv2040_0"Gemm*
+transB 
+8
+v2040_0
+const88v2041_0v2041_1"Split*
+axis 
+
+v2041_1v2042_0"Sigmoid
+ 
+v2041_0
+v2042_0v2043_0"Mul
+0
+v1644_0
+const93v2044_0"Gather*
+axis 
+y
+v2044_0
+(mask_estimators.0.to_freqs.57.0.0.weight
+&mask_estimators.0.to_freqs.57.0.0.biasv2045_0"Gemm*
+transB 
+
+v2045_0v2046_0"Tanh
+y
+v2046_0
+(mask_estimators.0.to_freqs.57.0.2.weight
+&mask_estimators.0.to_freqs.57.0.2.biasv2047_0"Gemm*
+transB 
+8
+v2047_0
+const88v2048_0v2048_1"Split*
+axis 
+
+v2048_1v2049_0"Sigmoid
+ 
+v2048_0
+v2049_0v2050_0"Mul
+0
+v1644_0
+const94v2051_0"Gather*
+axis 
+y
+v2051_0
+(mask_estimators.0.to_freqs.58.0.0.weight
+&mask_estimators.0.to_freqs.58.0.0.biasv2052_0"Gemm*
+transB 
+
+v2052_0v2053_0"Tanh
+y
+v2053_0
+(mask_estimators.0.to_freqs.58.0.2.weight
+&mask_estimators.0.to_freqs.58.0.2.biasv2054_0"Gemm*
+transB 
+8
+v2054_0
+const88v2055_0v2055_1"Split*
+axis 
+
+v2055_1v2056_0"Sigmoid
+ 
+v2055_0
+v2056_0v2057_0"Mul
+0
+v1644_0
+const95v2058_0"Gather*
+axis 
+y
+v2058_0
+(mask_estimators.0.to_freqs.59.0.0.weight
+&mask_estimators.0.to_freqs.59.0.0.biasv2059_0"Gemm*
+transB 
+
+v2059_0v2060_0"Tanh
+y
+v2060_0
+(mask_estimators.0.to_freqs.59.0.2.weight
+&mask_estimators.0.to_freqs.59.0.2.biasv2061_0"Gemm*
+transB 
+8
+v2061_0
+const88v2062_0v2062_1"Split*
+axis 
+
+v2062_1v2063_0"Sigmoid
+ 
+v2062_0
+v2063_0v2064_0"Mul
+0
+v1644_0
+const96v2065_0"Gather*
+axis 
+y
+v2065_0
+(mask_estimators.0.to_freqs.60.0.0.weight
+&mask_estimators.0.to_freqs.60.0.0.biasv2066_0"Gemm*
+transB 
+
+v2066_0v2067_0"Tanh
+y
+v2067_0
+(mask_estimators.0.to_freqs.60.0.2.weight
+&mask_estimators.0.to_freqs.60.0.2.biasv2068_0"Gemm*
+transB 
+8
+v2068_0
+const97v2069_0v2069_1"Split*
+axis 
+
+v2069_1v2070_0"Sigmoid
+ 
+v2069_0
+v2070_0v2071_0"Mul
+0
+v1644_0
+const98v2072_0"Gather*
+axis 
+y
+v2072_0
+(mask_estimators.0.to_freqs.61.0.0.weight
+&mask_estimators.0.to_freqs.61.0.0.biasv2073_0"Gemm*
+transB 
+
+v2073_0v2074_0"Tanh
+y
+v2074_0
+(mask_estimators.0.to_freqs.61.0.2.weight
+&mask_estimators.0.to_freqs.61.0.2.biasv2075_0"Gemm*
+transB 
+8
+v2075_0
+const99v2076_0v2076_1"Split*
+axis 
+
+v2076_1v2077_0"Sigmoid
+ 
+v2076_0
+v2077_0v2078_0"Mul
+É
+v1651_0
+v1658_0
+v1665_0
+v1672_0
+v1679_0
+v1686_0
+v1693_0
+v1700_0
+v1707_0
+v1714_0
+v1721_0
+v1728_0
+v1735_0
+v1742_0
+v1749_0
+v1756_0
+v1763_0
+v1770_0
+v1777_0
+v1784_0
+v1791_0
+v1798_0
+v1805_0
+v1812_0
+v1819_0
+v1826_0
+v1833_0
+v1840_0
+v1847_0
+v1854_0
+v1861_0
+v1868_0
+v1875_0
+v1882_0
+v1889_0
+v1896_0
+v1903_0
+v1910_0
+v1917_0
+v1924_0
+v1931_0
+v1938_0
+v1945_0
+v1952_0
+v1959_0
+v1966_0
+v1973_0
+v1980_0
+v1987_0
+v1994_0
+v2001_0
+v2008_0
+v2015_0
+v2022_0
+v2029_0
+v2036_0
+v2043_0
+v2050_0
+v2057_0
+v2064_0
+v2071_0
+v2078_0mask"Concat*
+axis BS-RoFormer*V>:H00000000````````ÀÀÀÀÀÀÀÀ€„Bconst0*iB band_split.to_features.0.0.gammaj
+locationbs-roformer.ckptj
+offset	199889344j
+length32p*"ó5@Bconst1*:
+ÿÿÿÿÿÿÿÿÿBconst2*"Ì¼Œ+Bconst3*p€B!band_split.to_features.0.1.weightj
+locationbs-roformer.ckptj
+offset	199889472j
+length16384p*k€Bband_split.to_features.0.1.biasj
+locationbs-roformer.ckptj
+offset	199905984j
+length2048p*iB band_split.to_features.1.0.gammaj
+locationbs-roformer.ckptj
+offset	199908160j
+length32p*p€B!band_split.to_features.1.1.weightj
+locationbs-roformer.ckptj
+offset	199908288j
+length16384p*k€Bband_split.to_features.1.1.biasj
+locationbs-roformer.ckptj
+offset	199924800j
+length2048p*iB band_split.to_features.2.0.gammaj
+locationbs-roformer.ckptj
+offset	199926976j
+length32p*p€B!band_split.to_features.2.1.weightj
+locationbs-roformer.ckptj
+offset	199927232j
+length16384p*k€Bband_split.to_features.2.1.biasj
+locationbs-roformer.ckptj
+offset	199943744j
+length2048p*iB band_split.to_features.3.0.gammaj
+locationbs-roformer.ckptj
+offset	199945920j
+length32p*p€B!band_split.to_features.3.1.weightj
+locationbs-roformer.ckptj
+offset	199946048j
+length16384p*k€Bband_split.to_features.3.1.biasj
+locationbs-roformer.ckptj
+offset	199962560j
+length2048p*iB band_split.to_features.4.0.gammaj
+locationbs-roformer.ckptj
+offset	199964736j
+length32p*p€B!band_split.to_features.4.1.weightj
+locationbs-roformer.ckptj
+offset	199964864j
+length16384p*k€Bband_split.to_features.4.1.biasj
+locationbs-roformer.ckptj
+offset	199981376j
+length2048p*iB band_split.to_features.5.0.gammaj
+locationbs-roformer.ckptj
+offset	199983552j
+length32p*p€B!band_split.to_features.5.1.weightj
+locationbs-roformer.ckptj
+offset	199983680j
+length16384p*k€Bband_split.to_features.5.1.biasj
+locationbs-roformer.ckptj
+offset	201048896j
+length2048p*iB band_split.to_features.6.0.gammaj
+locationbs-roformer.ckptj
+offset	201051072j
+length32p*p€B!band_split.to_features.6.1.weightj
+locationbs-roformer.ckptj
+offset	201051200j
+length16384p*k€Bband_split.to_features.6.1.biasj
+locationbs-roformer.ckptj
+offset	201067712j
+length2048p*iB band_split.to_features.7.0.gammaj
+locationbs-roformer.ckptj
+offset	201069888j
+length32p*p€B!band_split.to_features.7.1.weightj
+locationbs-roformer.ckptj
+offset	201070016j
+length16384p*k€Bband_split.to_features.7.1.biasj
+locationbs-roformer.ckptj
+offset	201086528j
+length2048p*iB band_split.to_features.8.0.gammaj
+locationbs-roformer.ckptj
+offset	201088704j
+length32p*p€B!band_split.to_features.8.1.weightj
+locationbs-roformer.ckptj
+offset	201088832j
+length16384p*k€Bband_split.to_features.8.1.biasj
+locationbs-roformer.ckptj
+offset	201105344j
+length2048p*iB band_split.to_features.9.0.gammaj
+locationbs-roformer.ckptj
+offset	201109696j
+length32p*p€B!band_split.to_features.9.1.weightj
+locationbs-roformer.ckptj
+offset	201109824j
+length16384p*k€Bband_split.to_features.9.1.biasj
+locationbs-roformer.ckptj
+offset	201126336j
+length2048p*jB!band_split.to_features.10.0.gammaj
+locationbs-roformer.ckptj
+offset	201128512j
+length32p*q€B"band_split.to_features.10.1.weightj
+locationbs-roformer.ckptj
+offset	201128640j
+length16384p*l€B band_split.to_features.10.1.biasj
+locationbs-roformer.ckptj
+offset	201145152j
+length2048p*jB!band_split.to_features.11.0.gammaj
+locationbs-roformer.ckptj
+offset	201147328j
+length32p*q€B"band_split.to_features.11.1.weightj
+locationbs-roformer.ckptj
+offset	201147456j
+length16384p*l€B band_split.to_features.11.1.biasj
+locationbs-roformer.ckptj
+offset	201163968j
+length2048p*jB!band_split.to_features.12.0.gammaj
+locationbs-roformer.ckptj
+offset	201166144j
+length32p*q€B"band_split.to_features.12.1.weightj
+locationbs-roformer.ckptj
+offset	205360704j
+length16384p*l€B band_split.to_features.12.1.biasj
+locationbs-roformer.ckptj
+offset	205377216j
+length2048p*jB!band_split.to_features.13.0.gammaj
+locationbs-roformer.ckptj
+offset	205379392j
+length32p*q€B"band_split.to_features.13.1.weightj
+locationbs-roformer.ckptj
+offset	205379520j
+length16384p*l€B band_split.to_features.13.1.biasj
+locationbs-roformer.ckptj
+offset	205396032j
+length2048p*jB!band_split.to_features.14.0.gammaj
+locationbs-roformer.ckptj
+offset	205398208j
+length32p*q€B"band_split.to_features.14.1.weightj
+locationbs-roformer.ckptj
+offset	205398336j
+length16384p*l€B band_split.to_features.14.1.biasj
+locationbs-roformer.ckptj
+offset	205414848j
+length2048p*jB!band_split.to_features.15.0.gammaj
+locationbs-roformer.ckptj
+offset	205417024j
+length32p*q€B"band_split.to_features.15.1.weightj
+locationbs-roformer.ckptj
+offset	205417152j
+length16384p*l€B band_split.to_features.15.1.biasj
+locationbs-roformer.ckptj
+offset	205441984j
+length2048p*jB!band_split.to_features.16.0.gammaj
+locationbs-roformer.ckptj
+offset	205444160j
+length32p*q€B"band_split.to_features.16.1.weightj
+locationbs-roformer.ckptj
+offset	205444288j
+length16384p*l€B band_split.to_features.16.1.biasj
+locationbs-roformer.ckptj
+offset	205460800j
+length2048p*jB!band_split.to_features.17.0.gammaj
+locationbs-roformer.ckptj
+offset	205462976j
+length32p*q€B"band_split.to_features.17.1.weightj
+locationbs-roformer.ckptj
+offset	205463104j
+length16384p*l€B band_split.to_features.17.1.biasj
+locationbs-roformer.ckptj
+offset	205479616j
+length2048p*jB!band_split.to_features.18.0.gammaj
+locationbs-roformer.ckptj
+offset	205481792j
+length32p*q€B"band_split.to_features.18.1.weightj
+locationbs-roformer.ckptj
+offset	205481920j
+length16384p*l€B band_split.to_features.18.1.biasj
+locationbs-roformer.ckptj
+offset	205498432j
+length2048p*jB!band_split.to_features.19.0.gammaj
+locationbs-roformer.ckptj
+offset	209711552j
+length32p*q€B"band_split.to_features.19.1.weightj
+locationbs-roformer.ckptj
+offset	209711680j
+length16384p*l€B band_split.to_features.19.1.biasj
+locationbs-roformer.ckptj
+offset	209728192j
+length2048p*jB!band_split.to_features.20.0.gammaj
+locationbs-roformer.ckptj
+offset	209730368j
+length32p*q€B"band_split.to_features.20.1.weightj
+locationbs-roformer.ckptj
+offset	209730496j
+length16384p*l€B band_split.to_features.20.1.biasj
+locationbs-roformer.ckptj
+offset	209747008j
+length2048p*jB!band_split.to_features.21.0.gammaj
+locationbs-roformer.ckptj
+offset	209749184j
+length32p*q€B"band_split.to_features.21.1.weightj
+locationbs-roformer.ckptj
+offset	209749312j
+length16384p*l€B band_split.to_features.21.1.biasj
+locationbs-roformer.ckptj
+offset	209765824j
+length2048p*jB!band_split.to_features.22.0.gammaj
+locationbs-roformer.ckptj
+offset	209768000j
+length32p*q€B"band_split.to_features.22.1.weightj
+locationbs-roformer.ckptj
+offset	209770304j
+length16384p*l€B band_split.to_features.22.1.biasj
+locationbs-roformer.ckptj
+offset	209786816j
+length2048p*jB!band_split.to_features.23.0.gammaj
+locationbs-roformer.ckptj
+offset	209788992j
+length32p*q€B"band_split.to_features.23.1.weightj
+locationbs-roformer.ckptj
+offset	209789120j
+length16384p*l€B band_split.to_features.23.1.biasj
+locationbs-roformer.ckptj
+offset	209805632j
+length2048p*jB!band_split.to_features.24.0.gammaj
+locationbs-roformer.ckptj
+offset	209807808j
+length64p*"  €@Bconst4*q€B"band_split.to_features.24.1.weightj
+locationbs-roformer.ckptj
+offset	209808000j
+length32768p*l€B band_split.to_features.24.1.biasj
+locationbs-roformer.ckptj
+offset	209840896j
+length2048p*jB!band_split.to_features.25.0.gammaj
+locationbs-roformer.ckptj
+offset	209843072j
+length64p*q€B"band_split.to_features.25.1.weightj
+locationbs-roformer.ckptj
+offset	209843264j
+length32768p*l€B band_split.to_features.25.1.biasj
+locationbs-roformer.ckptj
+offset	209878336j
+length2048p*jB!band_split.to_features.26.0.gammaj
+locationbs-roformer.ckptj
+offset	209880512j
+length64p*q€B"band_split.to_features.26.1.weightj
+locationbs-roformer.ckptj
+offset	209880704j
+length32768p*l€B band_split.to_features.26.1.biasj
+locationbs-roformer.ckptj
+offset	209913600j
+length2048p*jB!band_split.to_features.27.0.gammaj
+locationbs-roformer.ckptj
+offset	209915776j
+length64p*q€B"band_split.to_features.27.1.weightj
+locationbs-roformer.ckptj
+offset	209915968j
+length32768p*l€B band_split.to_features.27.1.biasj
+locationbs-roformer.ckptj
+offset	209948864j
+length2048p*jB!band_split.to_features.28.0.gammaj
+locationbs-roformer.ckptj
+offset	209951040j
+length64p*q€B"band_split.to_features.28.1.weightj
+locationbs-roformer.ckptj
+offset	209951232j
+length32768p*l€B band_split.to_features.28.1.biasj
+locationbs-roformer.ckptj
+offset	209984128j
+length2048p*jB!band_split.to_features.29.0.gammaj
+locationbs-roformer.ckptj
+offset	213132160j
+length64p*q€B"band_split.to_features.29.1.weightj
+locationbs-roformer.ckptj
+offset	213132352j
+length32768p*l€B band_split.to_features.29.1.biasj
+locationbs-roformer.ckptj
+offset	213165248j
+length2048p*jB!band_split.to_features.30.0.gammaj
+locationbs-roformer.ckptj
+offset	213167424j
+length64p*q€B"band_split.to_features.30.1.weightj
+locationbs-roformer.ckptj
+offset	213167616j
+length32768p*l€B band_split.to_features.30.1.biasj
+locationbs-roformer.ckptj
+offset	213200512j
+length2048p*jB!band_split.to_features.31.0.gammaj
+locationbs-roformer.ckptj
+offset	213202688j
+length64p*q€B"band_split.to_features.31.1.weightj
+locationbs-roformer.ckptj
+offset	213202880j
+length32768p*l€B band_split.to_features.31.1.biasj
+locationbs-roformer.ckptj
+offset	213235776j
+length2048p*jB!band_split.to_features.32.0.gammaj
+locationbs-roformer.ckptj
+offset	213237952j
+length64p*q€B"band_split.to_features.32.1.weightj
+locationbs-roformer.ckptj
+offset	213254656j
+length32768p*l€B band_split.to_features.32.1.biasj
+locationbs-roformer.ckptj
+offset	213287552j
+length2048p*jB!band_split.to_features.33.0.gammaj
+locationbs-roformer.ckptj
+offset	213289728j
+length64p*q€B"band_split.to_features.33.1.weightj
+locationbs-roformer.ckptj
+offset	213289920j
+length32768p*l€B band_split.to_features.33.1.biasj
+locationbs-roformer.ckptj
+offset	213322816j
+length2048p*jB!band_split.to_features.34.0.gammaj
+locationbs-roformer.ckptj
+offset	213324992j
+length64p*q€B"band_split.to_features.34.1.weightj
+locationbs-roformer.ckptj
+offset	213325184j
+length32768p*l€B band_split.to_features.34.1.biasj
+locationbs-roformer.ckptj
+offset	213358080j
+length2048p*jB!band_split.to_features.35.0.gammaj
+locationbs-roformer.ckptj
+offset	213360256j
+length64p*q€B"band_split.to_features.35.1.weightj
+locationbs-roformer.ckptj
+offset	213360448j
+length32768p*l€B band_split.to_features.35.1.biasj
+locationbs-roformer.ckptj
+offset	213393472j
+length2048p*k0B!band_split.to_features.36.0.gammaj
+locationbs-roformer.ckptj
+offset	213395648j
+length192p*"×³Ý@Bconst5*q€0B"band_split.to_features.36.1.weightj
+locationbs-roformer.ckptj
+offset	213395968j
+length98304p*l€B band_split.to_features.36.1.biasj
+locationbs-roformer.ckptj
+offset	213494400j
+length2048p*k0B!band_split.to_features.37.0.gammaj
+locationbs-roformer.ckptj
+offset	213496576j
+length192p*q€0B"band_split.to_features.37.1.weightj
+locationbs-roformer.ckptj
+offset	213496896j
+length98304p*l€B band_split.to_features.37.1.biasj
+locationbs-roformer.ckptj
+offset	213595328j
+length2048p*k0B!band_split.to_features.38.0.gammaj
+locationbs-roformer.ckptj
+offset	213597504j
+length192p*q€0B"band_split.to_features.38.1.weightj
+locationbs-roformer.ckptj
+offset	213597824j
+length98304p*l€B band_split.to_features.38.1.biasj
+locationbs-roformer.ckptj
+offset	213696256j
+length2048p*k0B!band_split.to_features.39.0.gammaj
+locationbs-roformer.ckptj
+offset	214747136j
+length192p*q€0B"band_split.to_features.39.1.weightj
+locationbs-roformer.ckptj
+offset	214747456j
+length98304p*l€B band_split.to_features.39.1.biasj
+locationbs-roformer.ckptj
+offset	214845888j
+length2048p*k0B!band_split.to_features.40.0.gammaj
+locationbs-roformer.ckptj
+offset	214848064j
+length192p*q€0B"band_split.to_features.40.1.weightj
+locationbs-roformer.ckptj
+offset	214848384j
+length98304p*l€B band_split.to_features.40.1.biasj
+locationbs-roformer.ckptj
+offset	214946816j
+length2048p*k0B!band_split.to_features.41.0.gammaj
+locationbs-roformer.ckptj
+offset	214948992j
+length192p*q€0B"band_split.to_features.41.1.weightj
+locationbs-roformer.ckptj
+offset	214949312j
+length98304p*l€B band_split.to_features.41.1.biasj
+locationbs-roformer.ckptj
+offset	215047744j
+length2048p*k0B!band_split.to_features.42.0.gammaj
+locationbs-roformer.ckptj
+offset	215049920j
+length192p*q€0B"band_split.to_features.42.1.weightj
+locationbs-roformer.ckptj
+offset	215052416j
+length98304p*l€B band_split.to_features.42.1.biasj
+locationbs-roformer.ckptj
+offset	215150848j
+length2048p*k0B!band_split.to_features.43.0.gammaj
+locationbs-roformer.ckptj
+offset	215153024j
+length192p*q€0B"band_split.to_features.43.1.weightj
+locationbs-roformer.ckptj
+offset	215153344j
+length98304p*l€B band_split.to_features.43.1.biasj
+locationbs-roformer.ckptj
+offset	215251776j
+length2048p*k`B!band_split.to_features.44.0.gammaj
+locationbs-roformer.ckptj
+offset	215253952j
+length384p*"qÄABconst6*r€`B"band_split.to_features.44.1.weightj
+locationbs-roformer.ckptj
+offset	215254464j
+length196608p*l€B band_split.to_features.44.1.biasj
+locationbs-roformer.ckptj
+offset	215451200j
+length2048p*k`B!band_split.to_features.45.0.gammaj
+locationbs-roformer.ckptj
+offset	215453376j
+length384p*r€`B"band_split.to_features.45.1.weightj
+locationbs-roformer.ckptj
+offset	215453888j
+length196608p*l€B band_split.to_features.45.1.biasj
+locationbs-roformer.ckptj
+offset	219845056j
+length2048p*k`B!band_split.to_features.46.0.gammaj
+locationbs-roformer.ckptj
+offset	219847232j
+length384p*r€`B"band_split.to_features.46.1.weightj
+locationbs-roformer.ckptj
+offset	219847744j
+length196608p*l€B band_split.to_features.46.1.biasj
+locationbs-roformer.ckptj
+offset	220044480j
+length2048p*k`B!band_split.to_features.47.0.gammaj
+locationbs-roformer.ckptj
+offset	220046656j
+length384p*r€`B"band_split.to_features.47.1.weightj
+locationbs-roformer.ckptj
+offset	220047168j
+length196608p*l€B band_split.to_features.47.1.biasj
+locationbs-roformer.ckptj
+offset	220243904j
+length2048p*k`B!band_split.to_features.48.0.gammaj
+locationbs-roformer.ckptj
+offset	220246080j
+length384p*r€`B"band_split.to_features.48.1.weightj
+locationbs-roformer.ckptj
+offset	220246592j
+length196608p*l€B band_split.to_features.48.1.biasj
+locationbs-roformer.ckptj
+offset	220443328j
+length2048p*k`B!band_split.to_features.49.0.gammaj
+locationbs-roformer.ckptj
+offset	220453824j
+length384p*r€`B"band_split.to_features.49.1.weightj
+locationbs-roformer.ckptj
+offset	220454336j
+length196608p*l€B band_split.to_features.49.1.biasj
+locationbs-roformer.ckptj
+offset	220651072j
+length2048p*k`B!band_split.to_features.50.0.gammaj
+locationbs-roformer.ckptj
+offset	220653248j
+length384p*r€`B"band_split.to_features.50.1.weightj
+locationbs-roformer.ckptj
+offset	220653760j
+length196608p*l€B band_split.to_features.50.1.biasj
+locationbs-roformer.ckptj
+offset	220850496j
+length2048p*k`B!band_split.to_features.51.0.gammaj
+locationbs-roformer.ckptj
+offset	220852672j
+length384p*r€`B"band_split.to_features.51.1.weightj
+locationbs-roformer.ckptj
+offset	220853184j
+length196608p*l€B band_split.to_features.51.1.biasj
+locationbs-roformer.ckptj
+offset	221049920j
+length2048p*lÀB!band_split.to_features.52.0.gammaj
+locationbs-roformer.ckptj
+offset	221052096j
+length768p*"×³]ABconst7*s€ÀB"band_split.to_features.52.1.weightj
+locationbs-roformer.ckptj
+offset	225247552j
+length393216p*l€B band_split.to_features.52.1.biasj
+locationbs-roformer.ckptj
+offset	225640896j
+length2048p*lÀB!band_split.to_features.53.0.gammaj
+locationbs-roformer.ckptj
+offset	225643072j
+length768p*s€ÀB"band_split.to_features.53.1.weightj
+locationbs-roformer.ckptj
+offset	225643968j
+length393216p*l€B band_split.to_features.53.1.biasj
+locationbs-roformer.ckptj
+offset	226037312j
+length2048p*lÀB!band_split.to_features.54.0.gammaj
+locationbs-roformer.ckptj
+offset	226039488j
+length768p*s€ÀB"band_split.to_features.54.1.weightj
+locationbs-roformer.ckptj
+offset	226040384j
+length393216p*l€B band_split.to_features.54.1.biasj
+locationbs-roformer.ckptj
+offset	226433728j
+length2048p*lÀB!band_split.to_features.55.0.gammaj
+locationbs-roformer.ckptj
+offset	226435904j
+length768p*s€ÀB"band_split.to_features.55.1.weightj
+locationbs-roformer.ckptj
+offset	226436800j
+length393216p*l€B band_split.to_features.55.1.biasj
+locationbs-roformer.ckptj
+offset	226832320j
+length2048p*lÀB!band_split.to_features.56.0.gammaj
+locationbs-roformer.ckptj
+offset	226834496j
+length768p*s€ÀB"band_split.to_features.56.1.weightj
+locationbs-roformer.ckptj
+offset	226835392j
+length393216p*l€B band_split.to_features.56.1.biasj
+locationbs-roformer.ckptj
+offset	227228736j
+length2048p*lÀB!band_split.to_features.57.0.gammaj
+locationbs-roformer.ckptj
+offset	227230912j
+length768p*s€ÀB"band_split.to_features.57.1.weightj
+locationbs-roformer.ckptj
+offset	227231808j
+length393216p*l€B band_split.to_features.57.1.biasj
+locationbs-roformer.ckptj
+offset	227625152j
+length2048p*lÀB!band_split.to_features.58.0.gammaj
+locationbs-roformer.ckptj
+offset	227627328j
+length768p*s€ÀB"band_split.to_features.58.1.weightj
+locationbs-roformer.ckptj
+offset	227628224j
+length393216p*l€B band_split.to_features.58.1.biasj
+locationbs-roformer.ckptj
+offset	228021568j
+length2048p*lÀB!band_split.to_features.59.0.gammaj
+locationbs-roformer.ckptj
+offset	228025920j
+length768p*s€ÀB"band_split.to_features.59.1.weightj
+locationbs-roformer.ckptj
+offset	228026816j
+length393216p*l€B band_split.to_features.59.1.biasj
+locationbs-roformer.ckptj
+offset	228420160j
+length2048p*m€B!band_split.to_features.60.0.gammaj
+locationbs-roformer.ckptj
+offset	228422336j
+length2048p*"óµABconst8*t€€B"band_split.to_features.60.1.weightj
+locationbs-roformer.ckptj
+offset	228424512j
+length1048576p*l€B band_split.to_features.60.1.biasj
+locationbs-roformer.ckptj
+offset	229473216j
+length2048p*m„B!band_split.to_features.61.0.gammaj
+locationbs-roformer.ckptj
+offset	229475392j
+length2064p*"ž¹µABconst9*t€„B"band_split.to_features.61.1.weightj
+locationbs-roformer.ckptj
+offset	229477568j
+length1056768p*l€B band_split.to_features.61.1.biasj
+locationbs-roformer.ckptj
+offset	230534464j
+length2048p*:ÿÿÿÿÿÿÿÿÿ>€Bconst10*: Bconst11*:Bconst12*:Bconst13*o B(layers.0.0.layers.0.0.rotary_embed.freqsj
+locationbs-roformer.ckptj
+offset151616j
+length128p*O@:@  		
+
+Bconst14*:>Bconst15*q B(layers.0.1.layers.0.0.rotary_embed.freqsj
+locationbs-roformer.ckptj
+offset12771136j
+length128p*:ÿÿÿÿÿÿÿÿÿ€Bconst16*:ÿÿÿÿÿÿÿÿÿ€Bconst17*i€B layers.0.0.layers.0.0.norm.gammaj
+locationbs-roformer.ckptj
+offset151872j
+length2048p*u€€B#layers.0.0.layers.0.0.to_qkv.weightj
+locationbs-roformer.ckptj
+offset	134723904j
+length3145728p*:ÿÿÿÿÿÿÿÿÿ@Bconst18*:Bconst19*O@:@ 	
+! #"%$'&)(+*-,/.1032547698;:=<?>Bconst20*@"€  €¿  €?  €¿  €?  €¿  €?  €¿  €?  €¿  €?  €¿  €?  €¿  €?  €¿  €?  €¿  €?  €¿  €?  €¿  €?  €¿  €?  €¿  €?  €¿  €?  €¿  €?  €¿  €?  €¿  €?  €¿  €?  €¿  €?  €¿  €?  €¿  €?  €¿  €?  €¿  €?  €¿  €?  €¿  €?  €¿  €?  €¿  €?  €¿  €?  €¿  €?  €¿  €?  €¿  €?  €¿  €?Bconst21*"   >Bconst22*t€B%layers.0.0.layers.0.0.to_gates.weightj
+locationbs-roformer.ckptj
+offset	205500608j
+length16384p*lB#layers.0.0.layers.0.0.to_gates.biasj
+locationbs-roformer.ckptj
+offset	221052992j
+length32p*:ÿÿÿÿÿÿÿÿÿBconst23*w€€B%layers.0.0.layers.0.0.to_out.0.weightj
+locationbs-roformer.ckptj
+offset	316967168j
+length1048576p*m€B!layers.0.0.layers.0.1.net.0.gammaj
+locationbs-roformer.ckptj
+offset	445147456j
+length2048p*t€€B"layers.0.0.layers.0.1.net.1.weightj
+locationbs-roformer.ckptj
+offset	593027136j
+length4194304p*l€B layers.0.0.layers.0.1.net.1.biasj
+locationbs-roformer.ckptj
+offset	609836480j
+length8192p*t€€B"layers.0.0.layers.0.1.net.4.weightj
+locationbs-roformer.ckptj
+offset	622459712j
+length4194304p*i€B layers.0.0.layers.0.1.net.4.biasj
+locationbs-roformer.ckptj
+offset154048j
+length2048p*:ÿÿÿÿÿÿÿÿÿ€Bconst24*:>ÿÿÿÿÿÿÿÿÿ€Bconst25*:Bconst26*:   Bconst27*:  Bconst28*:ÿÿÿÿÿÿÿÿÿ>€Bconst29*k€B layers.0.1.layers.0.0.norm.gammaj
+locationbs-roformer.ckptj
+offset25386304j
+length2048p*t€€B#layers.0.1.layers.0.0.to_qkv.weightj
+locationbs-roformer.ckptj
+offset38003392j
+length3145728p*:>@Bconst30*s€B%layers.0.1.layers.0.0.to_gates.weightj
+locationbs-roformer.ckptj
+offset53764160j
+length16384p*kB#layers.0.1.layers.0.0.to_gates.biasj
+locationbs-roformer.ckptj
+offset66395584j
+length32p*:>Bconst31*v€€B%layers.0.1.layers.0.0.to_out.0.weightj
+locationbs-roformer.ckptj
+offset79010624j
+length1048576p*l€B!layers.0.1.layers.0.1.net.0.gammaj
+locationbs-roformer.ckptj
+offset92674240j
+length2048p*t€€B"layers.0.1.layers.0.1.net.1.weightj
+locationbs-roformer.ckptj
+offset	105291328j
+length4194304p*l€B layers.0.1.layers.0.1.net.1.biasj
+locationbs-roformer.ckptj
+offset	122100672j
+length8192p*t€€B"layers.0.1.layers.0.1.net.4.weightj
+locationbs-roformer.ckptj
+offset	137869760j
+length4194304p*l€B layers.0.1.layers.0.1.net.4.biasj
+locationbs-roformer.ckptj
+offset	154679104j
+length2048p*:>€Bconst32*: Bconst33*l€B layers.1.0.layers.0.0.norm.gammaj
+locationbs-roformer.ckptj
+offset	167296192j
+length2048p*u€€B#layers.1.0.layers.0.0.to_qkv.weightj
+locationbs-roformer.ckptj
+offset	179913280j
+length3145728p*t€B%layers.1.0.layers.0.0.to_gates.weightj
+locationbs-roformer.ckptj
+offset	195674048j
+length16384p*lB#layers.1.0.layers.0.0.to_gates.biasj
+locationbs-roformer.ckptj
+offset	199927104j
+length32p*w€€B%layers.1.0.layers.0.0.to_out.0.weightj
+locationbs-roformer.ckptj
+offset	200000192j
+length1048576p*m€B!layers.1.0.layers.0.1.net.0.gammaj
+locationbs-roformer.ckptj
+offset	201107520j
+length2048p*t€€B"layers.1.0.layers.0.1.net.1.weightj
+locationbs-roformer.ckptj
+offset	201166272j
+length4194304p*l€B layers.1.0.layers.0.1.net.1.biasj
+locationbs-roformer.ckptj
+offset	205433664j
+length8192p*t€€B"layers.1.0.layers.0.1.net.4.weightj
+locationbs-roformer.ckptj
+offset	205517120j
+length4194304p*l€B layers.1.0.layers.0.1.net.4.biasj
+locationbs-roformer.ckptj
+offset	209768128j
+length2048p*l€B layers.1.1.layers.0.0.norm.gammaj
+locationbs-roformer.ckptj
+offset	209876160j
+length2048p*u€€B#layers.1.1.layers.0.0.to_qkv.weightj
+locationbs-roformer.ckptj
+offset	209986304j
+length3145728p*t€B%layers.1.1.layers.0.0.to_gates.weightj
+locationbs-roformer.ckptj
+offset	213238144j
+length16384p*lB#layers.1.1.layers.0.0.to_gates.biasj
+locationbs-roformer.ckptj
+offset	213393344j
+length32p*w€€B%layers.1.1.layers.0.0.to_out.0.weightj
+locationbs-roformer.ckptj
+offset	213698432j
+length1048576p*m€B!layers.1.1.layers.0.1.net.0.gammaj
+locationbs-roformer.ckptj
+offset	215050240j
+length2048p*t€€B"layers.1.1.layers.0.1.net.1.weightj
+locationbs-roformer.ckptj
+offset	215650624j
+length4194304p*l€B layers.1.1.layers.0.1.net.1.biasj
+locationbs-roformer.ckptj
+offset	220445504j
+length8192p*t€€B"layers.1.1.layers.0.1.net.4.weightj
+locationbs-roformer.ckptj
+offset	221053120j
+length4194304p*l€B layers.1.1.layers.0.1.net.4.biasj
+locationbs-roformer.ckptj
+offset	226830144j
+length2048p*l€B layers.2.0.layers.0.0.norm.gammaj
+locationbs-roformer.ckptj
+offset	228023744j
+length2048p*u€€B#layers.2.0.layers.0.0.to_qkv.weightj
+locationbs-roformer.ckptj
+offset	234731072j
+length3145728p*t€B%layers.2.0.layers.0.0.to_gates.weightj
+locationbs-roformer.ckptj
+offset	246684736j
+length16384p*lB#layers.2.0.layers.0.0.to_gates.biasj
+locationbs-roformer.ckptj
+offset	259564160j
+length32p*w€€B%layers.2.0.layers.0.0.to_out.0.weightj
+locationbs-roformer.ckptj
+offset	268372096j
+length1048576p*m€B!layers.2.0.layers.0.1.net.0.gammaj
+locationbs-roformer.ckptj
+offset	282283712j
+length2048p*t€€B"layers.2.0.layers.0.1.net.1.weightj
+locationbs-roformer.ckptj
+offset	291093696j
+length4194304p*l€B layers.2.0.layers.0.1.net.1.biasj
+locationbs-roformer.ckptj
+offset	308151040j
+length8192p*t€€B"layers.2.0.layers.0.1.net.4.weightj
+locationbs-roformer.ckptj
+offset	318015872j
+length4194304p*l€B layers.2.0.layers.0.1.net.4.biasj
+locationbs-roformer.ckptj
+offset	335073216j
+length2048p*l€B layers.2.1.layers.0.0.norm.gammaj
+locationbs-roformer.ckptj
+offset	343883200j
+length2048p*u€€B#layers.2.1.layers.0.0.to_qkv.weightj
+locationbs-roformer.ckptj
+offset	356879424j
+length3145728p*t€B%layers.2.1.layers.0.0.to_gates.weightj
+locationbs-roformer.ckptj
+offset	369226432j
+length16384p*lB#layers.2.1.layers.0.0.to_gates.biasj
+locationbs-roformer.ckptj
+offset	382368192j
+length32p*w€€B%layers.2.1.layers.0.0.to_out.0.weightj
+locationbs-roformer.ckptj
+offset	391569472j
+length1048576p*m€B!layers.2.1.layers.0.1.net.0.gammaj
+locationbs-roformer.ckptj
+offset	405743424j
+length2048p*t€€B"layers.2.1.layers.0.1.net.1.weightj
+locationbs-roformer.ckptj
+offset	415995584j
+length4194304p*l€B layers.2.1.layers.0.1.net.1.biasj
+locationbs-roformer.ckptj
+offset	434364608j
+length8192p*t€€B"layers.2.1.layers.0.1.net.4.weightj
+locationbs-roformer.ckptj
+offset	445149632j
+length4194304p*l€B layers.2.1.layers.0.1.net.4.biasj
+locationbs-roformer.ckptj
+offset	464305472j
+length2048p*l€B layers.3.0.layers.0.0.norm.gammaj
+locationbs-roformer.ckptj
+offset	477442240j
+length2048p*u€€B#layers.3.0.layers.0.0.to_qkv.weightj
+locationbs-roformer.ckptj
+offset	493193024j
+length3145728p*t€B%layers.3.0.layers.0.0.to_gates.weightj
+locationbs-roformer.ckptj
+offset	511046336j
+length16384p*lB#layers.3.0.layers.0.0.to_gates.biasj
+locationbs-roformer.ckptj
+offset	529959488j
+length32p*w€€B%layers.3.0.layers.0.0.to_out.0.weightj
+locationbs-roformer.ckptj
+offset	547814336j
+length1048576p*m€B!layers.3.0.layers.0.1.net.0.gammaj
+locationbs-roformer.ckptj
+offset	567759680j
+length2048p*t€€B"layers.3.0.layers.0.1.net.1.weightj
+locationbs-roformer.ckptj
+offset	588824384j
+length4194304p*l€B layers.3.0.layers.0.1.net.1.biasj
+locationbs-roformer.ckptj
+offset	593018816j
+length8192p*t€€B"layers.3.0.layers.0.1.net.4.weightj
+locationbs-roformer.ckptj
+offset	597221568j
+length4194304p*l€B layers.3.0.layers.0.1.net.4.biasj
+locationbs-roformer.ckptj
+offset	601416000j
+length2048p*l€B layers.3.1.layers.0.0.norm.gammaj
+locationbs-roformer.ckptj
+offset	601418176j
+length2048p*u€€B#layers.3.1.layers.0.0.to_qkv.weightj
+locationbs-roformer.ckptj
+offset	601420352j
+length3145728p*t€B%layers.3.1.layers.0.0.to_gates.weightj
+locationbs-roformer.ckptj
+offset	604566208j
+length16384p*lB#layers.3.1.layers.0.0.to_gates.biasj
+locationbs-roformer.ckptj
+offset	604582720j
+length32p*w€€B%layers.3.1.layers.0.0.to_out.0.weightj
+locationbs-roformer.ckptj
+offset	604582848j
+length1048576p*m€B!layers.3.1.layers.0.1.net.0.gammaj
+locationbs-roformer.ckptj
+offset	605631552j
+length2048p*t€€B"layers.3.1.layers.0.1.net.1.weightj
+locationbs-roformer.ckptj
+offset	605633728j
+length4194304p*l€B layers.3.1.layers.0.1.net.1.biasj
+locationbs-roformer.ckptj
+offset	609828160j
+length8192p*t€€B"layers.3.1.layers.0.1.net.4.weightj
+locationbs-roformer.ckptj
+offset	609844800j
+length4194304p*l€B layers.3.1.layers.0.1.net.4.biasj
+locationbs-roformer.ckptj
+offset	614039232j
+length2048p*l€B layers.4.0.layers.0.0.norm.gammaj
+locationbs-roformer.ckptj
+offset	614041408j
+length2048p*u€€B#layers.4.0.layers.0.0.to_qkv.weightj
+locationbs-roformer.ckptj
+offset	614043584j
+length3145728p*t€B%layers.4.0.layers.0.0.to_gates.weightj
+locationbs-roformer.ckptj
+offset	617189440j
+length16384p*lB#layers.4.0.layers.0.0.to_gates.biasj
+locationbs-roformer.ckptj
+offset	617205952j
+length32p*w€€B%layers.4.0.layers.0.0.to_out.0.weightj
+locationbs-roformer.ckptj
+offset	617206080j
+length1048576p*m€B!layers.4.0.layers.0.1.net.0.gammaj
+locationbs-roformer.ckptj
+offset	618254784j
+length2048p*t€€B"layers.4.0.layers.0.1.net.1.weightj
+locationbs-roformer.ckptj
+offset	618256960j
+length4194304p*l€B layers.4.0.layers.0.1.net.1.biasj
+locationbs-roformer.ckptj
+offset	622451392j
+length8192p*t€€B"layers.4.0.layers.0.1.net.4.weightj
+locationbs-roformer.ckptj
+offset	626654144j
+length4194304p*l€B layers.4.0.layers.0.1.net.4.biasj
+locationbs-roformer.ckptj
+offset	630848576j
+length2048p*l€B layers.4.1.layers.0.0.norm.gammaj
+locationbs-roformer.ckptj
+offset	630850752j
+length2048p*u€€B#layers.4.1.layers.0.0.to_qkv.weightj
+locationbs-roformer.ckptj
+offset	630852928j
+length3145728p*t€B%layers.4.1.layers.0.0.to_gates.weightj
+locationbs-roformer.ckptj
+offset	633998784j
+length16384p*lB#layers.4.1.layers.0.0.to_gates.biasj
+locationbs-roformer.ckptj
+offset	634015296j
+length32p*w€€B%layers.4.1.layers.0.0.to_out.0.weightj
+locationbs-roformer.ckptj
+offset	634015424j
+length1048576p*m€B!layers.4.1.layers.0.1.net.0.gammaj
+locationbs-roformer.ckptj
+offset	635064128j
+length2048p*t€€B"layers.4.1.layers.0.1.net.1.weightj
+locationbs-roformer.ckptj
+offset	635066304j
+length4194304p*l€B layers.4.1.layers.0.1.net.1.biasj
+locationbs-roformer.ckptj
+offset	639260736j
+length8192p*q€€B"layers.4.1.layers.0.1.net.4.weightj
+locationbs-roformer.ckptj
+offset156224j
+length4194304p*j€B layers.4.1.layers.0.1.net.4.biasj
+locationbs-roformer.ckptj
+offset4350656j
+length2048p*j€B layers.5.0.layers.0.0.norm.gammaj
+locationbs-roformer.ckptj
+offset4352832j
+length2048p*s€€B#layers.5.0.layers.0.0.to_qkv.weightj
+locationbs-roformer.ckptj
+offset4355008j
+length3145728p*r€B%layers.5.0.layers.0.0.to_gates.weightj
+locationbs-roformer.ckptj
+offset7500864j
+length16384p*jB#layers.5.0.layers.0.0.to_gates.biasj
+locationbs-roformer.ckptj
+offset7517376j
+length32p*u€€B%layers.5.0.layers.0.0.to_out.0.weightj
+locationbs-roformer.ckptj
+offset7517504j
+length1048576p*k€B!layers.5.0.layers.0.1.net.0.gammaj
+locationbs-roformer.ckptj
+offset8566208j
+length2048p*r€€B"layers.5.0.layers.0.1.net.1.weightj
+locationbs-roformer.ckptj
+offset8568384j
+length4194304p*k€B layers.5.0.layers.0.1.net.1.biasj
+locationbs-roformer.ckptj
+offset12762816j
+length8192p*s€€B"layers.5.0.layers.0.1.net.4.weightj
+locationbs-roformer.ckptj
+offset12771392j
+length4194304p*k€B layers.5.0.layers.0.1.net.4.biasj
+locationbs-roformer.ckptj
+offset16965824j
+length2048p*k€B layers.5.1.layers.0.0.norm.gammaj
+locationbs-roformer.ckptj
+offset16968000j
+length2048p*t€€B#layers.5.1.layers.0.0.to_qkv.weightj
+locationbs-roformer.ckptj
+offset16970176j
+length3145728p*s€B%layers.5.1.layers.0.0.to_gates.weightj
+locationbs-roformer.ckptj
+offset20116032j
+length16384p*kB#layers.5.1.layers.0.0.to_gates.biasj
+locationbs-roformer.ckptj
+offset20132544j
+length32p*v€€B%layers.5.1.layers.0.0.to_out.0.weightj
+locationbs-roformer.ckptj
+offset20132672j
+length1048576p*l€B!layers.5.1.layers.0.1.net.0.gammaj
+locationbs-roformer.ckptj
+offset21181376j
+length2048p*s€€B"layers.5.1.layers.0.1.net.1.weightj
+locationbs-roformer.ckptj
+offset21183552j
+length4194304p*k€B layers.5.1.layers.0.1.net.1.biasj
+locationbs-roformer.ckptj
+offset25377984j
+length8192p*s€€B"layers.5.1.layers.0.1.net.4.weightj
+locationbs-roformer.ckptj
+offset25388480j
+length4194304p*k€B layers.5.1.layers.0.1.net.4.biasj
+locationbs-roformer.ckptj
+offset29582912j
+length2048p*k€B layers.6.0.layers.0.0.norm.gammaj
+locationbs-roformer.ckptj
+offset29585088j
+length2048p*t€€B#layers.6.0.layers.0.0.to_qkv.weightj
+locationbs-roformer.ckptj
+offset29587264j
+length3145728p*s€B%layers.6.0.layers.0.0.to_gates.weightj
+locationbs-roformer.ckptj
+offset32733120j
+length16384p*kB#layers.6.0.layers.0.0.to_gates.biasj
+locationbs-roformer.ckptj
+offset32749632j
+length32p*v€€B%layers.6.0.layers.0.0.to_out.0.weightj
+locationbs-roformer.ckptj
+offset32749760j
+length1048576p*l€B!layers.6.0.layers.0.1.net.0.gammaj
+locationbs-roformer.ckptj
+offset33798464j
+length2048p*s€€B"layers.6.0.layers.0.1.net.1.weightj
+locationbs-roformer.ckptj
+offset33800640j
+length4194304p*k€B layers.6.0.layers.0.1.net.1.biasj
+locationbs-roformer.ckptj
+offset37995072j
+length8192p*s€€B"layers.6.0.layers.0.1.net.4.weightj
+locationbs-roformer.ckptj
+offset41149248j
+length4194304p*k€B layers.6.0.layers.0.1.net.4.biasj
+locationbs-roformer.ckptj
+offset45343680j
+length2048p*k€B layers.6.1.layers.0.0.norm.gammaj
+locationbs-roformer.ckptj
+offset45345856j
+length2048p*t€€B#layers.6.1.layers.0.0.to_qkv.weightj
+locationbs-roformer.ckptj
+offset45348032j
+length3145728p*s€B%layers.6.1.layers.0.0.to_gates.weightj
+locationbs-roformer.ckptj
+offset48493888j
+length16384p*kB#layers.6.1.layers.0.0.to_gates.biasj
+locationbs-roformer.ckptj
+offset48510400j
+length32p*v€€B%layers.6.1.layers.0.0.to_out.0.weightj
+locationbs-roformer.ckptj
+offset48510528j
+length1048576p*l€B!layers.6.1.layers.0.1.net.0.gammaj
+locationbs-roformer.ckptj
+offset49559232j
+length2048p*s€€B"layers.6.1.layers.0.1.net.1.weightj
+locationbs-roformer.ckptj
+offset49561408j
+length4194304p*k€B layers.6.1.layers.0.1.net.1.biasj
+locationbs-roformer.ckptj
+offset53755840j
+length8192p*s€€B"layers.6.1.layers.0.1.net.4.weightj
+locationbs-roformer.ckptj
+offset53780672j
+length4194304p*k€B layers.6.1.layers.0.1.net.4.biasj
+locationbs-roformer.ckptj
+offset57975104j
+length2048p*k€B layers.7.0.layers.0.0.norm.gammaj
+locationbs-roformer.ckptj
+offset57977280j
+length2048p*t€€B#layers.7.0.layers.0.0.to_qkv.weightj
+locationbs-roformer.ckptj
+offset57979456j
+length3145728p*s€B%layers.7.0.layers.0.0.to_gates.weightj
+locationbs-roformer.ckptj
+offset61125312j
+length16384p*kB#layers.7.0.layers.0.0.to_gates.biasj
+locationbs-roformer.ckptj
+offset61141824j
+length32p*v€€B%layers.7.0.layers.0.0.to_out.0.weightj
+locationbs-roformer.ckptj
+offset61141952j
+length1048576p*l€B!layers.7.0.layers.0.1.net.0.gammaj
+locationbs-roformer.ckptj
+offset62190656j
+length2048p*s€€B"layers.7.0.layers.0.1.net.1.weightj
+locationbs-roformer.ckptj
+offset62192832j
+length4194304p*k€B layers.7.0.layers.0.1.net.1.biasj
+locationbs-roformer.ckptj
+offset66387264j
+length8192p*s€€B"layers.7.0.layers.0.1.net.4.weightj
+locationbs-roformer.ckptj
+offset66395712j
+length4194304p*k€B layers.7.0.layers.0.1.net.4.biasj
+locationbs-roformer.ckptj
+offset70590144j
+length2048p*k€B layers.7.1.layers.0.0.norm.gammaj
+locationbs-roformer.ckptj
+offset70592320j
+length2048p*t€€B#layers.7.1.layers.0.0.to_qkv.weightj
+locationbs-roformer.ckptj
+offset70594496j
+length3145728p*s€B%layers.7.1.layers.0.0.to_gates.weightj
+locationbs-roformer.ckptj
+offset73740352j
+length16384p*kB#layers.7.1.layers.0.0.to_gates.biasj
+locationbs-roformer.ckptj
+offset73756864j
+length32p*v€€B%layers.7.1.layers.0.0.to_out.0.weightj
+locationbs-roformer.ckptj
+offset73756992j
+length1048576p*l€B!layers.7.1.layers.0.1.net.0.gammaj
+locationbs-roformer.ckptj
+offset74805696j
+length2048p*s€€B"layers.7.1.layers.0.1.net.1.weightj
+locationbs-roformer.ckptj
+offset74807872j
+length4194304p*k€B layers.7.1.layers.0.1.net.1.biasj
+locationbs-roformer.ckptj
+offset79002304j
+length8192p*s€€B"layers.7.1.layers.0.1.net.4.weightj
+locationbs-roformer.ckptj
+offset80059328j
+length4194304p*k€B layers.7.1.layers.0.1.net.4.biasj
+locationbs-roformer.ckptj
+offset84253760j
+length2048p*k€B layers.8.0.layers.0.0.norm.gammaj
+locationbs-roformer.ckptj
+offset84255936j
+length2048p*t€€B#layers.8.0.layers.0.0.to_qkv.weightj
+locationbs-roformer.ckptj
+offset84258112j
+length3145728p*s€B%layers.8.0.layers.0.0.to_gates.weightj
+locationbs-roformer.ckptj
+offset87403968j
+length16384p*kB#layers.8.0.layers.0.0.to_gates.biasj
+locationbs-roformer.ckptj
+offset87420480j
+length32p*v€€B%layers.8.0.layers.0.0.to_out.0.weightj
+locationbs-roformer.ckptj
+offset87420608j
+length1048576p*l€B!layers.8.0.layers.0.1.net.0.gammaj
+locationbs-roformer.ckptj
+offset88469312j
+length2048p*s€€B"layers.8.0.layers.0.1.net.1.weightj
+locationbs-roformer.ckptj
+offset88471488j
+length4194304p*k€B layers.8.0.layers.0.1.net.1.biasj
+locationbs-roformer.ckptj
+offset92665920j
+length8192p*s€€B"layers.8.0.layers.0.1.net.4.weightj
+locationbs-roformer.ckptj
+offset92676416j
+length4194304p*k€B layers.8.0.layers.0.1.net.4.biasj
+locationbs-roformer.ckptj
+offset96870848j
+length2048p*k€B layers.8.1.layers.0.0.norm.gammaj
+locationbs-roformer.ckptj
+offset96873024j
+length2048p*t€€B#layers.8.1.layers.0.0.to_qkv.weightj
+locationbs-roformer.ckptj
+offset96875200j
+length3145728p*t€B%layers.8.1.layers.0.0.to_gates.weightj
+locationbs-roformer.ckptj
+offset	100021056j
+length16384p*lB#layers.8.1.layers.0.0.to_gates.biasj
+locationbs-roformer.ckptj
+offset	100037568j
+length32p*w€€B%layers.8.1.layers.0.0.to_out.0.weightj
+locationbs-roformer.ckptj
+offset	100037696j
+length1048576p*m€B!layers.8.1.layers.0.1.net.0.gammaj
+locationbs-roformer.ckptj
+offset	101086400j
+length2048p*t€€B"layers.8.1.layers.0.1.net.1.weightj
+locationbs-roformer.ckptj
+offset	101088576j
+length4194304p*l€B layers.8.1.layers.0.1.net.1.biasj
+locationbs-roformer.ckptj
+offset	105283008j
+length8192p*t€€B"layers.8.1.layers.0.1.net.4.weightj
+locationbs-roformer.ckptj
+offset	109485760j
+length4194304p*l€B layers.8.1.layers.0.1.net.4.biasj
+locationbs-roformer.ckptj
+offset	113680192j
+length2048p*l€B layers.9.0.layers.0.0.norm.gammaj
+locationbs-roformer.ckptj
+offset	113682368j
+length2048p*u€€B#layers.9.0.layers.0.0.to_qkv.weightj
+locationbs-roformer.ckptj
+offset	113684544j
+length3145728p*t€B%layers.9.0.layers.0.0.to_gates.weightj
+locationbs-roformer.ckptj
+offset	116830400j
+length16384p*lB#layers.9.0.layers.0.0.to_gates.biasj
+locationbs-roformer.ckptj
+offset	116846912j
+length32p*w€€B%layers.9.0.layers.0.0.to_out.0.weightj
+locationbs-roformer.ckptj
+offset	116847040j
+length1048576p*m€B!layers.9.0.layers.0.1.net.0.gammaj
+locationbs-roformer.ckptj
+offset	117895744j
+length2048p*t€€B"layers.9.0.layers.0.1.net.1.weightj
+locationbs-roformer.ckptj
+offset	117897920j
+length4194304p*l€B layers.9.0.layers.0.1.net.1.biasj
+locationbs-roformer.ckptj
+offset	122092352j
+length8192p*t€€B"layers.9.0.layers.0.1.net.4.weightj
+locationbs-roformer.ckptj
+offset	122108992j
+length4194304p*l€B layers.9.0.layers.0.1.net.4.biasj
+locationbs-roformer.ckptj
+offset	126303424j
+length2048p*l€B layers.9.1.layers.0.0.norm.gammaj
+locationbs-roformer.ckptj
+offset	126305600j
+length2048p*u€€B#layers.9.1.layers.0.0.to_qkv.weightj
+locationbs-roformer.ckptj
+offset	126307776j
+length3145728p*t€B%layers.9.1.layers.0.0.to_gates.weightj
+locationbs-roformer.ckptj
+offset	129453632j
+length16384p*lB#layers.9.1.layers.0.0.to_gates.biasj
+locationbs-roformer.ckptj
+offset	129470144j
+length32p*w€€B%layers.9.1.layers.0.0.to_out.0.weightj
+locationbs-roformer.ckptj
+offset	129470272j
+length1048576p*m€B!layers.9.1.layers.0.1.net.0.gammaj
+locationbs-roformer.ckptj
+offset	130518976j
+length2048p*t€€B"layers.9.1.layers.0.1.net.1.weightj
+locationbs-roformer.ckptj
+offset	130521152j
+length4194304p*l€B layers.9.1.layers.0.1.net.1.biasj
+locationbs-roformer.ckptj
+offset	134715584j
+length8192p*t€€B"layers.9.1.layers.0.1.net.4.weightj
+locationbs-roformer.ckptj
+offset	142064192j
+length4194304p*l€B layers.9.1.layers.0.1.net.4.biasj
+locationbs-roformer.ckptj
+offset	146258624j
+length2048p*m€B!layers.10.0.layers.0.0.norm.gammaj
+locationbs-roformer.ckptj
+offset	146260800j
+length2048p*v€€B$layers.10.0.layers.0.0.to_qkv.weightj
+locationbs-roformer.ckptj
+offset	146262976j
+length3145728p*u€B&layers.10.0.layers.0.0.to_gates.weightj
+locationbs-roformer.ckptj
+offset	149408832j
+length16384p*mB$layers.10.0.layers.0.0.to_gates.biasj
+locationbs-roformer.ckptj
+offset	149425344j
+length32p*x€€B&layers.10.0.layers.0.0.to_out.0.weightj
+locationbs-roformer.ckptj
+offset	149425472j
+length1048576p*n€B"layers.10.0.layers.0.1.net.0.gammaj
+locationbs-roformer.ckptj
+offset	150474176j
+length2048p*u€€B#layers.10.0.layers.0.1.net.1.weightj
+locationbs-roformer.ckptj
+offset	150476352j
+length4194304p*m€B!layers.10.0.layers.0.1.net.1.biasj
+locationbs-roformer.ckptj
+offset	154670784j
+length8192p*u€€B#layers.10.0.layers.0.1.net.4.weightj
+locationbs-roformer.ckptj
+offset	154681280j
+length4194304p*m€B!layers.10.0.layers.0.1.net.4.biasj
+locationbs-roformer.ckptj
+offset	158875712j
+length2048p*m€B!layers.10.1.layers.0.0.norm.gammaj
+locationbs-roformer.ckptj
+offset	158877888j
+length2048p*v€€B$layers.10.1.layers.0.0.to_qkv.weightj
+locationbs-roformer.ckptj
+offset	158880064j
+length3145728p*u€B&layers.10.1.layers.0.0.to_gates.weightj
+locationbs-roformer.ckptj
+offset	162025920j
+length16384p*mB$layers.10.1.layers.0.0.to_gates.biasj
+locationbs-roformer.ckptj
+offset	162042432j
+length32p*x€€B&layers.10.1.layers.0.0.to_out.0.weightj
+locationbs-roformer.ckptj
+offset	162042560j
+length1048576p*n€B"layers.10.1.layers.0.1.net.0.gammaj
+locationbs-roformer.ckptj
+offset	163091264j
+length2048p*u€€B#layers.10.1.layers.0.1.net.1.weightj
+locationbs-roformer.ckptj
+offset	163093440j
+length4194304p*m€B!layers.10.1.layers.0.1.net.1.biasj
+locationbs-roformer.ckptj
+offset	167287872j
+length8192p*u€€B#layers.10.1.layers.0.1.net.4.weightj
+locationbs-roformer.ckptj
+offset	167298368j
+length4194304p*m€B!layers.10.1.layers.0.1.net.4.biasj
+locationbs-roformer.ckptj
+offset	171492800j
+length2048p*m€B!layers.11.0.layers.0.0.norm.gammaj
+locationbs-roformer.ckptj
+offset	171494976j
+length2048p*v€€B$layers.11.0.layers.0.0.to_qkv.weightj
+locationbs-roformer.ckptj
+offset	171497152j
+length3145728p*u€B&layers.11.0.layers.0.0.to_gates.weightj
+locationbs-roformer.ckptj
+offset	174643008j
+length16384p*mB$layers.11.0.layers.0.0.to_gates.biasj
+locationbs-roformer.ckptj
+offset	174659520j
+length32p*x€€B&layers.11.0.layers.0.0.to_out.0.weightj
+locationbs-roformer.ckptj
+offset	174659648j
+length1048576p*n€B"layers.11.0.layers.0.1.net.0.gammaj
+locationbs-roformer.ckptj
+offset	175708352j
+length2048p*u€€B#layers.11.0.layers.0.1.net.1.weightj
+locationbs-roformer.ckptj
+offset	175710528j
+length4194304p*m€B!layers.11.0.layers.0.1.net.1.biasj
+locationbs-roformer.ckptj
+offset	179904960j
+length8192p*u€€B#layers.11.0.layers.0.1.net.4.weightj
+locationbs-roformer.ckptj
+offset	183059136j
+length4194304p*m€B!layers.11.0.layers.0.1.net.4.biasj
+locationbs-roformer.ckptj
+offset	187253568j
+length2048p*m€B!layers.11.1.layers.0.0.norm.gammaj
+locationbs-roformer.ckptj
+offset	187255744j
+length2048p*v€€B$layers.11.1.layers.0.0.to_qkv.weightj
+locationbs-roformer.ckptj
+offset	187257920j
+length3145728p*u€B&layers.11.1.layers.0.0.to_gates.weightj
+locationbs-roformer.ckptj
+offset	190403776j
+length16384p*mB$layers.11.1.layers.0.0.to_gates.biasj
+locationbs-roformer.ckptj
+offset	190420288j
+length32p*x€€B&layers.11.1.layers.0.0.to_out.0.weightj
+locationbs-roformer.ckptj
+offset	190420416j
+length1048576p*n€B"layers.11.1.layers.0.1.net.0.gammaj
+locationbs-roformer.ckptj
+offset	191469120j
+length2048p*u€€B#layers.11.1.layers.0.1.net.1.weightj
+locationbs-roformer.ckptj
+offset	191471296j
+length4194304p*m€B!layers.11.1.layers.0.1.net.1.biasj
+locationbs-roformer.ckptj
+offset	195665728j
+length8192p*u€€B#layers.11.1.layers.0.1.net.4.weightj
+locationbs-roformer.ckptj
+offset	195690560j
+length4194304p*m€B!layers.11.1.layers.0.1.net.4.biasj
+locationbs-roformer.ckptj
+offset	199884992j
+length2048p*\€Bfinal_norm.gammaj
+locationbs-roformer.ckptj
+offset	199887168j
+length2048p*y€€B'mask_estimators.0.to_freqs.0.0.0.weightj
+locationbs-roformer.ckptj
+offset	230536640j
+length4194304p*q€B%mask_estimators.0.to_freqs.0.0.0.biasj
+locationbs-roformer.ckptj
+offset	237876928j
+length8192p*w€B'mask_estimators.0.to_freqs.0.0.2.weightj
+locationbs-roformer.ckptj
+offset	237885248j
+length131072p*nB%mask_estimators.0.to_freqs.0.0.2.biasj
+locationbs-roformer.ckptj
+offset	238016448j
+length64p*:Bconst34*y€€B'mask_estimators.0.to_freqs.1.0.0.weightj
+locationbs-roformer.ckptj
+offset	238016640j
+length4194304p*q€B%mask_estimators.0.to_freqs.1.0.0.biasj
+locationbs-roformer.ckptj
+offset	242211072j
+length8192p*w€B'mask_estimators.0.to_freqs.1.0.2.weightj
+locationbs-roformer.ckptj
+offset	242219392j
+length131072p*nB%mask_estimators.0.to_freqs.1.0.2.biasj
+locationbs-roformer.ckptj
+offset	242350592j
+length64p*y€€B'mask_estimators.0.to_freqs.2.0.0.weightj
+locationbs-roformer.ckptj
+offset	242350784j
+length4194304p*q€B%mask_estimators.0.to_freqs.2.0.0.biasj
+locationbs-roformer.ckptj
+offset	246545216j
+length8192p*w€B'mask_estimators.0.to_freqs.2.0.2.weightj
+locationbs-roformer.ckptj
+offset	246553536j
+length131072p*nB%mask_estimators.0.to_freqs.2.0.2.biasj
+locationbs-roformer.ckptj
+offset	246701248j
+length64p*:Bconst35*y€€B'mask_estimators.0.to_freqs.3.0.0.weightj
+locationbs-roformer.ckptj
+offset	246701440j
+length4194304p*q€B%mask_estimators.0.to_freqs.3.0.0.biasj
+locationbs-roformer.ckptj
+offset	250895872j
+length8192p*w€B'mask_estimators.0.to_freqs.3.0.2.weightj
+locationbs-roformer.ckptj
+offset	250904192j
+length131072p*nB%mask_estimators.0.to_freqs.3.0.2.biasj
+locationbs-roformer.ckptj
+offset	251035392j
+length64p*:Bconst36*y€€B'mask_estimators.0.to_freqs.4.0.0.weightj
+locationbs-roformer.ckptj
+offset	251035584j
+length4194304p*q€B%mask_estimators.0.to_freqs.4.0.0.biasj
+locationbs-roformer.ckptj
+offset	255230016j
+length8192p*w€B'mask_estimators.0.to_freqs.4.0.2.weightj
+locationbs-roformer.ckptj
+offset	255238336j
+length131072p*nB%mask_estimators.0.to_freqs.4.0.2.biasj
+locationbs-roformer.ckptj
+offset	255369536j
+length64p*:Bconst37*y€€B'mask_estimators.0.to_freqs.5.0.0.weightj
+locationbs-roformer.ckptj
+offset	255369728j
+length4194304p*q€B%mask_estimators.0.to_freqs.5.0.0.biasj
+locationbs-roformer.ckptj
+offset	259564288j
+length8192p*w€B'mask_estimators.0.to_freqs.5.0.2.weightj
+locationbs-roformer.ckptj
+offset	259572608j
+length131072p*nB%mask_estimators.0.to_freqs.5.0.2.biasj
+locationbs-roformer.ckptj
+offset	259703808j
+length64p*:Bconst38*y€€B'mask_estimators.0.to_freqs.6.0.0.weightj
+locationbs-roformer.ckptj
+offset	259704000j
+length4194304p*q€B%mask_estimators.0.to_freqs.6.0.0.biasj
+locationbs-roformer.ckptj
+offset	263898432j
+length8192p*w€B'mask_estimators.0.to_freqs.6.0.2.weightj
+locationbs-roformer.ckptj
+offset	263906752j
+length131072p*nB%mask_estimators.0.to_freqs.6.0.2.biasj
+locationbs-roformer.ckptj
+offset	264037952j
+length64p*:Bconst39*y€€B'mask_estimators.0.to_freqs.7.0.0.weightj
+locationbs-roformer.ckptj
+offset	264038144j
+length4194304p*q€B%mask_estimators.0.to_freqs.7.0.0.biasj
+locationbs-roformer.ckptj
+offset	268232576j
+length8192p*w€B'mask_estimators.0.to_freqs.7.0.2.weightj
+locationbs-roformer.ckptj
+offset	268240896j
+length131072p*nB%mask_estimators.0.to_freqs.7.0.2.biasj
+locationbs-roformer.ckptj
+offset	269420800j
+length64p*:Bconst40*y€€B'mask_estimators.0.to_freqs.8.0.0.weightj
+locationbs-roformer.ckptj
+offset	269420992j
+length4194304p*q€B%mask_estimators.0.to_freqs.8.0.0.biasj
+locationbs-roformer.ckptj
+offset	273615424j
+length8192p*w€B'mask_estimators.0.to_freqs.8.0.2.weightj
+locationbs-roformer.ckptj
+offset	273623744j
+length131072p*nB%mask_estimators.0.to_freqs.8.0.2.biasj
+locationbs-roformer.ckptj
+offset	273754944j
+length64p*:	Bconst41*y€€B'mask_estimators.0.to_freqs.9.0.0.weightj
+locationbs-roformer.ckptj
+offset	273755136j
+length4194304p*q€B%mask_estimators.0.to_freqs.9.0.0.biasj
+locationbs-roformer.ckptj
+offset	277949568j
+length8192p*w€B'mask_estimators.0.to_freqs.9.0.2.weightj
+locationbs-roformer.ckptj
+offset	277957888j
+length131072p*nB%mask_estimators.0.to_freqs.9.0.2.biasj
+locationbs-roformer.ckptj
+offset	278089088j
+length64p*:
+Bconst42*z€€B(mask_estimators.0.to_freqs.10.0.0.weightj
+locationbs-roformer.ckptj
+offset	278089280j
+length4194304p*r€B&mask_estimators.0.to_freqs.10.0.0.biasj
+locationbs-roformer.ckptj
+offset	282285888j
+length8192p*x€B(mask_estimators.0.to_freqs.10.0.2.weightj
+locationbs-roformer.ckptj
+offset	282294208j
+length131072p*oB&mask_estimators.0.to_freqs.10.0.2.biasj
+locationbs-roformer.ckptj
+offset	282425408j
+length64p*:Bconst43*z€€B(mask_estimators.0.to_freqs.11.0.0.weightj
+locationbs-roformer.ckptj
+offset	282425600j
+length4194304p*r€B&mask_estimators.0.to_freqs.11.0.0.biasj
+locationbs-roformer.ckptj
+offset	286620032j
+length8192p*x€B(mask_estimators.0.to_freqs.11.0.2.weightj
+locationbs-roformer.ckptj
+offset	286628352j
+length131072p*oB&mask_estimators.0.to_freqs.11.0.2.biasj
+locationbs-roformer.ckptj
+offset	286759552j
+length64p*:Bconst44*z€€B(mask_estimators.0.to_freqs.12.0.0.weightj
+locationbs-roformer.ckptj
+offset	286759744j
+length4194304p*r€B&mask_estimators.0.to_freqs.12.0.0.biasj
+locationbs-roformer.ckptj
+offset	290954176j
+length8192p*x€B(mask_estimators.0.to_freqs.12.0.2.weightj
+locationbs-roformer.ckptj
+offset	290962496j
+length131072p*oB&mask_estimators.0.to_freqs.12.0.2.biasj
+locationbs-roformer.ckptj
+offset	295288128j
+length64p*:Bconst45*z€€B(mask_estimators.0.to_freqs.13.0.0.weightj
+locationbs-roformer.ckptj
+offset	295288320j
+length4194304p*r€B&mask_estimators.0.to_freqs.13.0.0.biasj
+locationbs-roformer.ckptj
+offset	299482752j
+length8192p*x€B(mask_estimators.0.to_freqs.13.0.2.weightj
+locationbs-roformer.ckptj
+offset	299491072j
+length131072p*oB&mask_estimators.0.to_freqs.13.0.2.biasj
+locationbs-roformer.ckptj
+offset	299622272j
+length64p*:Bconst46*z€€B(mask_estimators.0.to_freqs.14.0.0.weightj
+locationbs-roformer.ckptj
+offset	299622464j
+length4194304p*r€B&mask_estimators.0.to_freqs.14.0.0.biasj
+locationbs-roformer.ckptj
+offset	303816896j
+length8192p*x€B(mask_estimators.0.to_freqs.14.0.2.weightj
+locationbs-roformer.ckptj
+offset	303825216j
+length131072p*oB&mask_estimators.0.to_freqs.14.0.2.biasj
+locationbs-roformer.ckptj
+offset	303956416j
+length64p*:Bconst47*z€€B(mask_estimators.0.to_freqs.15.0.0.weightj
+locationbs-roformer.ckptj
+offset	303956608j
+length4194304p*r€B&mask_estimators.0.to_freqs.15.0.0.biasj
+locationbs-roformer.ckptj
+offset	308159360j
+length8192p*x€B(mask_estimators.0.to_freqs.15.0.2.weightj
+locationbs-roformer.ckptj
+offset	308167680j
+length131072p*oB&mask_estimators.0.to_freqs.15.0.2.biasj
+locationbs-roformer.ckptj
+offset	308298880j
+length64p*:Bconst48*z€€B(mask_estimators.0.to_freqs.16.0.0.weightj
+locationbs-roformer.ckptj
+offset	308299072j
+length4194304p*r€B&mask_estimators.0.to_freqs.16.0.0.biasj
+locationbs-roformer.ckptj
+offset	312493504j
+length8192p*x€B(mask_estimators.0.to_freqs.16.0.2.weightj
+locationbs-roformer.ckptj
+offset	312501824j
+length131072p*oB&mask_estimators.0.to_freqs.16.0.2.biasj
+locationbs-roformer.ckptj
+offset	312633024j
+length64p*:Bconst49*z€€B(mask_estimators.0.to_freqs.17.0.0.weightj
+locationbs-roformer.ckptj
+offset	312633216j
+length4194304p*r€B&mask_estimators.0.to_freqs.17.0.0.biasj
+locationbs-roformer.ckptj
+offset	316827648j
+length8192p*x€B(mask_estimators.0.to_freqs.17.0.2.weightj
+locationbs-roformer.ckptj
+offset	316835968j
+length131072p*oB&mask_estimators.0.to_freqs.17.0.2.biasj
+locationbs-roformer.ckptj
+offset	322210304j
+length64p*:Bconst50*z€€B(mask_estimators.0.to_freqs.18.0.0.weightj
+locationbs-roformer.ckptj
+offset	322210496j
+length4194304p*r€B&mask_estimators.0.to_freqs.18.0.0.biasj
+locationbs-roformer.ckptj
+offset	326404928j
+length8192p*x€B(mask_estimators.0.to_freqs.18.0.2.weightj
+locationbs-roformer.ckptj
+offset	326413248j
+length131072p*oB&mask_estimators.0.to_freqs.18.0.2.biasj
+locationbs-roformer.ckptj
+offset	326544448j
+length64p*:Bconst51*z€€B(mask_estimators.0.to_freqs.19.0.0.weightj
+locationbs-roformer.ckptj
+offset	326544640j
+length4194304p*r€B&mask_estimators.0.to_freqs.19.0.0.biasj
+locationbs-roformer.ckptj
+offset	330739072j
+length8192p*x€B(mask_estimators.0.to_freqs.19.0.2.weightj
+locationbs-roformer.ckptj
+offset	330747392j
+length131072p*oB&mask_estimators.0.to_freqs.19.0.2.biasj
+locationbs-roformer.ckptj
+offset	330878592j
+length64p*:Bconst52*z€€B(mask_estimators.0.to_freqs.20.0.0.weightj
+locationbs-roformer.ckptj
+offset	330878784j
+length4194304p*r€B&mask_estimators.0.to_freqs.20.0.0.biasj
+locationbs-roformer.ckptj
+offset	335075392j
+length8192p*x€B(mask_estimators.0.to_freqs.20.0.2.weightj
+locationbs-roformer.ckptj
+offset	335083712j
+length131072p*oB&mask_estimators.0.to_freqs.20.0.2.biasj
+locationbs-roformer.ckptj
+offset	335214912j
+length64p*:Bconst53*z€€B(mask_estimators.0.to_freqs.21.0.0.weightj
+locationbs-roformer.ckptj
+offset	335215104j
+length4194304p*r€B&mask_estimators.0.to_freqs.21.0.0.biasj
+locationbs-roformer.ckptj
+offset	339409536j
+length8192p*x€B(mask_estimators.0.to_freqs.21.0.2.weightj
+locationbs-roformer.ckptj
+offset	339417856j
+length131072p*oB&mask_estimators.0.to_freqs.21.0.2.biasj
+locationbs-roformer.ckptj
+offset	339549056j
+length64p*:Bconst54*z€€B(mask_estimators.0.to_freqs.22.0.0.weightj
+locationbs-roformer.ckptj
+offset	339549248j
+length4194304p*r€B&mask_estimators.0.to_freqs.22.0.0.biasj
+locationbs-roformer.ckptj
+offset	343743680j
+length8192p*x€B(mask_estimators.0.to_freqs.22.0.2.weightj
+locationbs-roformer.ckptj
+offset	343752000j
+length131072p*oB&mask_estimators.0.to_freqs.22.0.2.biasj
+locationbs-roformer.ckptj
+offset	343885376j
+length64p*:Bconst55*z€€B(mask_estimators.0.to_freqs.23.0.0.weightj
+locationbs-roformer.ckptj
+offset	343885568j
+length4194304p*r€B&mask_estimators.0.to_freqs.23.0.0.biasj
+locationbs-roformer.ckptj
+offset	348080000j
+length8192p*x€B(mask_estimators.0.to_freqs.23.0.2.weightj
+locationbs-roformer.ckptj
+offset	348088320j
+length131072p*oB&mask_estimators.0.to_freqs.23.0.2.biasj
+locationbs-roformer.ckptj
+offset	348219520j
+length64p*:Bconst56*z€€B(mask_estimators.0.to_freqs.24.0.0.weightj
+locationbs-roformer.ckptj
+offset	348219712j
+length4194304p*r€B&mask_estimators.0.to_freqs.24.0.0.biasj
+locationbs-roformer.ckptj
+offset	352414144j
+length8192p*x €B(mask_estimators.0.to_freqs.24.0.2.weightj
+locationbs-roformer.ckptj
+offset	352422464j
+length262144p*p B&mask_estimators.0.to_freqs.24.0.2.biasj
+locationbs-roformer.ckptj
+offset	352684736j
+length128p*:Bconst57*:Bconst58*z€€B(mask_estimators.0.to_freqs.25.0.0.weightj
+locationbs-roformer.ckptj
+offset	352684992j
+length4194304p*r€B&mask_estimators.0.to_freqs.25.0.0.biasj
+locationbs-roformer.ckptj
+offset	360025280j
+length8192p*x €B(mask_estimators.0.to_freqs.25.0.2.weightj
+locationbs-roformer.ckptj
+offset	360033600j
+length262144p*p B&mask_estimators.0.to_freqs.25.0.2.biasj
+locationbs-roformer.ckptj
+offset	360295872j
+length128p*:Bconst59*z€€B(mask_estimators.0.to_freqs.26.0.0.weightj
+locationbs-roformer.ckptj
+offset	360296128j
+length4194304p*r€B&mask_estimators.0.to_freqs.26.0.0.biasj
+locationbs-roformer.ckptj
+offset	364490560j
+length8192p*x €B(mask_estimators.0.to_freqs.26.0.2.weightj
+locationbs-roformer.ckptj
+offset	364498880j
+length262144p*p B&mask_estimators.0.to_freqs.26.0.2.biasj
+locationbs-roformer.ckptj
+offset	364761152j
+length128p*:Bconst60*z€€B(mask_estimators.0.to_freqs.27.0.0.weightj
+locationbs-roformer.ckptj
+offset	364761408j
+length4194304p*r€B&mask_estimators.0.to_freqs.27.0.0.biasj
+locationbs-roformer.ckptj
+offset	368955840j
+length8192p*x €B(mask_estimators.0.to_freqs.27.0.2.weightj
+locationbs-roformer.ckptj
+offset	368964160j
+length262144p*p B&mask_estimators.0.to_freqs.27.0.2.biasj
+locationbs-roformer.ckptj
+offset	369242944j
+length128p*:Bconst61*z€€B(mask_estimators.0.to_freqs.28.0.0.weightj
+locationbs-roformer.ckptj
+offset	369243200j
+length4194304p*r€B&mask_estimators.0.to_freqs.28.0.0.biasj
+locationbs-roformer.ckptj
+offset	373437632j
+length8192p*x €B(mask_estimators.0.to_freqs.28.0.2.weightj
+locationbs-roformer.ckptj
+offset	373445952j
+length262144p*p B&mask_estimators.0.to_freqs.28.0.2.biasj
+locationbs-roformer.ckptj
+offset	373708224j
+length128p*:Bconst62*z€€B(mask_estimators.0.to_freqs.29.0.0.weightj
+locationbs-roformer.ckptj
+offset	373708480j
+length4194304p*r€B&mask_estimators.0.to_freqs.29.0.0.biasj
+locationbs-roformer.ckptj
+offset	377902912j
+length8192p*x €B(mask_estimators.0.to_freqs.29.0.2.weightj
+locationbs-roformer.ckptj
+offset	377911232j
+length262144p*p B&mask_estimators.0.to_freqs.29.0.2.biasj
+locationbs-roformer.ckptj
+offset	378173504j
+length128p*:Bconst63*z€€B(mask_estimators.0.to_freqs.30.0.0.weightj
+locationbs-roformer.ckptj
+offset	378173760j
+length4194304p*r€B&mask_estimators.0.to_freqs.30.0.0.biasj
+locationbs-roformer.ckptj
+offset	382368320j
+length8192p*x €B(mask_estimators.0.to_freqs.30.0.2.weightj
+locationbs-roformer.ckptj
+offset	382376640j
+length262144p*p B&mask_estimators.0.to_freqs.30.0.2.biasj
+locationbs-roformer.ckptj
+offset	382638912j
+length128p*:Bconst64*z€€B(mask_estimators.0.to_freqs.31.0.0.weightj
+locationbs-roformer.ckptj
+offset	382639168j
+length4194304p*r€B&mask_estimators.0.to_freqs.31.0.0.biasj
+locationbs-roformer.ckptj
+offset	386833600j
+length8192p*x €B(mask_estimators.0.to_freqs.31.0.2.weightj
+locationbs-roformer.ckptj
+offset	386841920j
+length262144p*p B&mask_estimators.0.to_freqs.31.0.2.biasj
+locationbs-roformer.ckptj
+offset	387104192j
+length128p*: Bconst65*z€€B(mask_estimators.0.to_freqs.32.0.0.weightj
+locationbs-roformer.ckptj
+offset	387104448j
+length4194304p*r€B&mask_estimators.0.to_freqs.32.0.0.biasj
+locationbs-roformer.ckptj
+offset	391298880j
+length8192p*x €B(mask_estimators.0.to_freqs.32.0.2.weightj
+locationbs-roformer.ckptj
+offset	391307200j
+length262144p*p B&mask_estimators.0.to_freqs.32.0.2.biasj
+locationbs-roformer.ckptj
+offset	392618176j
+length128p*:!Bconst66*z€€B(mask_estimators.0.to_freqs.33.0.0.weightj
+locationbs-roformer.ckptj
+offset	392618432j
+length4194304p*r€B&mask_estimators.0.to_freqs.33.0.0.biasj
+locationbs-roformer.ckptj
+offset	396812864j
+length8192p*x €B(mask_estimators.0.to_freqs.33.0.2.weightj
+locationbs-roformer.ckptj
+offset	396821184j
+length262144p*p B&mask_estimators.0.to_freqs.33.0.2.biasj
+locationbs-roformer.ckptj
+offset	397083456j
+length128p*:"Bconst67*z€€B(mask_estimators.0.to_freqs.34.0.0.weightj
+locationbs-roformer.ckptj
+offset	397083712j
+length4194304p*r€B&mask_estimators.0.to_freqs.34.0.0.biasj
+locationbs-roformer.ckptj
+offset	401278144j
+length8192p*x €B(mask_estimators.0.to_freqs.34.0.2.weightj
+locationbs-roformer.ckptj
+offset	401286464j
+length262144p*p B&mask_estimators.0.to_freqs.34.0.2.biasj
+locationbs-roformer.ckptj
+offset	401548736j
+length128p*:#Bconst68*z€€B(mask_estimators.0.to_freqs.35.0.0.weightj
+locationbs-roformer.ckptj
+offset	401548992j
+length4194304p*r€B&mask_estimators.0.to_freqs.35.0.0.biasj
+locationbs-roformer.ckptj
+offset	405745600j
+length8192p*x €B(mask_estimators.0.to_freqs.35.0.2.weightj
+locationbs-roformer.ckptj
+offset	405753920j
+length262144p*p B&mask_estimators.0.to_freqs.35.0.2.biasj
+locationbs-roformer.ckptj
+offset	406016192j
+length128p*:$Bconst69*z€€B(mask_estimators.0.to_freqs.36.0.0.weightj
+locationbs-roformer.ckptj
+offset	406016448j
+length4194304p*r€B&mask_estimators.0.to_freqs.36.0.0.biasj
+locationbs-roformer.ckptj
+offset	410210880j
+length8192p*x`€B(mask_estimators.0.to_freqs.36.0.2.weightj
+locationbs-roformer.ckptj
+offset	410219200j
+length786432p*p`B&mask_estimators.0.to_freqs.36.0.2.biasj
+locationbs-roformer.ckptj
+offset	411005760j
+length384p*:00Bconst70*:%Bconst71*z€€B(mask_estimators.0.to_freqs.37.0.0.weightj
+locationbs-roformer.ckptj
+offset	411006272j
+length4194304p*r€B&mask_estimators.0.to_freqs.37.0.0.biasj
+locationbs-roformer.ckptj
+offset	415200704j
+length8192p*x`€B(mask_estimators.0.to_freqs.37.0.2.weightj
+locationbs-roformer.ckptj
+offset	415209024j
+length786432p*p`B&mask_estimators.0.to_freqs.37.0.2.biasj
+locationbs-roformer.ckptj
+offset	420190016j
+length384p*:&Bconst72*z€€B(mask_estimators.0.to_freqs.38.0.0.weightj
+locationbs-roformer.ckptj
+offset	420190528j
+length4194304p*r€B&mask_estimators.0.to_freqs.38.0.0.biasj
+locationbs-roformer.ckptj
+offset	424384960j
+length8192p*x`€B(mask_estimators.0.to_freqs.38.0.2.weightj
+locationbs-roformer.ckptj
+offset	424393280j
+length786432p*p`B&mask_estimators.0.to_freqs.38.0.2.biasj
+locationbs-roformer.ckptj
+offset	425179840j
+length384p*:'Bconst73*z€€B(mask_estimators.0.to_freqs.39.0.0.weightj
+locationbs-roformer.ckptj
+offset	425180352j
+length4194304p*r€B&mask_estimators.0.to_freqs.39.0.0.biasj
+locationbs-roformer.ckptj
+offset	429374784j
+length8192p*x`€B(mask_estimators.0.to_freqs.39.0.2.weightj
+locationbs-roformer.ckptj
+offset	429383104j
+length786432p*p`B&mask_estimators.0.to_freqs.39.0.2.biasj
+locationbs-roformer.ckptj
+offset	430169664j
+length384p*:(Bconst74*z€€B(mask_estimators.0.to_freqs.40.0.0.weightj
+locationbs-roformer.ckptj
+offset	430170176j
+length4194304p*r€B&mask_estimators.0.to_freqs.40.0.0.biasj
+locationbs-roformer.ckptj
+offset	434372928j
+length8192p*x`€B(mask_estimators.0.to_freqs.40.0.2.weightj
+locationbs-roformer.ckptj
+offset	434381248j
+length786432p*p`B&mask_estimators.0.to_freqs.40.0.2.biasj
+locationbs-roformer.ckptj
+offset	435167808j
+length384p*:)Bconst75*z€€B(mask_estimators.0.to_freqs.41.0.0.weightj
+locationbs-roformer.ckptj
+offset	435168320j
+length4194304p*r€B&mask_estimators.0.to_freqs.41.0.0.biasj
+locationbs-roformer.ckptj
+offset	439362752j
+length8192p*x`€B(mask_estimators.0.to_freqs.41.0.2.weightj
+locationbs-roformer.ckptj
+offset	439371072j
+length786432p*p`B&mask_estimators.0.to_freqs.41.0.2.biasj
+locationbs-roformer.ckptj
+offset	440157632j
+length384p*:*Bconst76*z€€B(mask_estimators.0.to_freqs.42.0.0.weightj
+locationbs-roformer.ckptj
+offset	440158144j
+length4194304p*r€B&mask_estimators.0.to_freqs.42.0.0.biasj
+locationbs-roformer.ckptj
+offset	444352576j
+length8192p*x`€B(mask_estimators.0.to_freqs.42.0.2.weightj
+locationbs-roformer.ckptj
+offset	444360896j
+length786432p*p`B&mask_estimators.0.to_freqs.42.0.2.biasj
+locationbs-roformer.ckptj
+offset	449344064j
+length384p*:+Bconst77*z€€B(mask_estimators.0.to_freqs.43.0.0.weightj
+locationbs-roformer.ckptj
+offset	449344576j
+length4194304p*r€B&mask_estimators.0.to_freqs.43.0.0.biasj
+locationbs-roformer.ckptj
+offset	453539008j
+length8192p*x`€B(mask_estimators.0.to_freqs.43.0.2.weightj
+locationbs-roformer.ckptj
+offset	453547328j
+length786432p*p`B&mask_estimators.0.to_freqs.43.0.2.biasj
+locationbs-roformer.ckptj
+offset	454333888j
+length384p*:,Bconst78*z€€B(mask_estimators.0.to_freqs.44.0.0.weightj
+locationbs-roformer.ckptj
+offset	454334400j
+length4194304p*r€B&mask_estimators.0.to_freqs.44.0.0.biasj
+locationbs-roformer.ckptj
+offset	458528832j
+length8192p*zÀ€B(mask_estimators.0.to_freqs.44.0.2.weightj
+locationbs-roformer.ckptj
+offset	458537152j
+length1572864p*qÀB&mask_estimators.0.to_freqs.44.0.2.biasj
+locationbs-roformer.ckptj
+offset	460110144j
+length768p*:``Bconst79*:-Bconst80*z€€B(mask_estimators.0.to_freqs.45.0.0.weightj
+locationbs-roformer.ckptj
+offset	460111040j
+length4194304p*r€B&mask_estimators.0.to_freqs.45.0.0.biasj
+locationbs-roformer.ckptj
+offset	464307648j
+length8192p*zÀ€B(mask_estimators.0.to_freqs.45.0.2.weightj
+locationbs-roformer.ckptj
+offset	464315968j
+length1572864p*qÀB&mask_estimators.0.to_freqs.45.0.2.biasj
+locationbs-roformer.ckptj
+offset	465888960j
+length768p*:.Bconst81*z€€B(mask_estimators.0.to_freqs.46.0.0.weightj
+locationbs-roformer.ckptj
+offset	465889856j
+length4194304p*r€B&mask_estimators.0.to_freqs.46.0.0.biasj
+locationbs-roformer.ckptj
+offset	470084288j
+length8192p*zÀ€B(mask_estimators.0.to_freqs.46.0.2.weightj
+locationbs-roformer.ckptj
+offset	470092608j
+length1572864p*qÀB&mask_estimators.0.to_freqs.46.0.2.biasj
+locationbs-roformer.ckptj
+offset	471665600j
+length768p*:/Bconst82*z€€B(mask_estimators.0.to_freqs.47.0.0.weightj
+locationbs-roformer.ckptj
+offset	471666496j
+length4194304p*r€B&mask_estimators.0.to_freqs.47.0.0.biasj
+locationbs-roformer.ckptj
+offset	475860928j
+length8192p*zÀ€B(mask_estimators.0.to_freqs.47.0.2.weightj
+locationbs-roformer.ckptj
+offset	475869248j
+length1572864p*qÀB&mask_estimators.0.to_freqs.47.0.2.biasj
+locationbs-roformer.ckptj
+offset	477444416j
+length768p*:0Bconst83*z€€B(mask_estimators.0.to_freqs.48.0.0.weightj
+locationbs-roformer.ckptj
+offset	477445312j
+length4194304p*r€B&mask_estimators.0.to_freqs.48.0.0.biasj
+locationbs-roformer.ckptj
+offset	481639744j
+length8192p*zÀ€B(mask_estimators.0.to_freqs.48.0.2.weightj
+locationbs-roformer.ckptj
+offset	481648064j
+length1572864p*qÀB&mask_estimators.0.to_freqs.48.0.2.biasj
+locationbs-roformer.ckptj
+offset	483221056j
+length768p*:1Bconst84*z€€B(mask_estimators.0.to_freqs.49.0.0.weightj
+locationbs-roformer.ckptj
+offset	483221952j
+length4194304p*r€B&mask_estimators.0.to_freqs.49.0.0.biasj
+locationbs-roformer.ckptj
+offset	487416384j
+length8192p*zÀ€B(mask_estimators.0.to_freqs.49.0.2.weightj
+locationbs-roformer.ckptj
+offset	487424704j
+length1572864p*qÀB&mask_estimators.0.to_freqs.49.0.2.biasj
+locationbs-roformer.ckptj
+offset	488997696j
+length768p*:2Bconst85*z€€B(mask_estimators.0.to_freqs.50.0.0.weightj
+locationbs-roformer.ckptj
+offset	488998592j
+length4194304p*r€B&mask_estimators.0.to_freqs.50.0.0.biasj
+locationbs-roformer.ckptj
+offset	496338880j
+length8192p*zÀ€B(mask_estimators.0.to_freqs.50.0.2.weightj
+locationbs-roformer.ckptj
+offset	496347200j
+length1572864p*qÀB&mask_estimators.0.to_freqs.50.0.2.biasj
+locationbs-roformer.ckptj
+offset	497920192j
+length768p*:3Bconst86*z€€B(mask_estimators.0.to_freqs.51.0.0.weightj
+locationbs-roformer.ckptj
+offset	497921088j
+length4194304p*r€B&mask_estimators.0.to_freqs.51.0.0.biasj
+locationbs-roformer.ckptj
+offset	502115520j
+length8192p*zÀ€B(mask_estimators.0.to_freqs.51.0.2.weightj
+locationbs-roformer.ckptj
+offset	502123840j
+length1572864p*qÀB&mask_estimators.0.to_freqs.51.0.2.biasj
+locationbs-roformer.ckptj
+offset	503696832j
+length768p*:4Bconst87*z€€B(mask_estimators.0.to_freqs.52.0.0.weightj
+locationbs-roformer.ckptj
+offset	503697728j
+length4194304p*r€B&mask_estimators.0.to_freqs.52.0.0.biasj
+locationbs-roformer.ckptj
+offset	507892160j
+length8192p*z€€B(mask_estimators.0.to_freqs.52.0.2.weightj
+locationbs-roformer.ckptj
+offset	507900480j
+length3145728p*r€B&mask_estimators.0.to_freqs.52.0.2.biasj
+locationbs-roformer.ckptj
+offset	511062848j
+length1536p*:ÀÀBconst88*:5Bconst89*z€€B(mask_estimators.0.to_freqs.53.0.0.weightj
+locationbs-roformer.ckptj
+offset	511064512j
+length4194304p*r€B&mask_estimators.0.to_freqs.53.0.0.biasj
+locationbs-roformer.ckptj
+offset	515258944j
+length8192p*z€€B(mask_estimators.0.to_freqs.53.0.2.weightj
+locationbs-roformer.ckptj
+offset	515267264j
+length3145728p*r€B&mask_estimators.0.to_freqs.53.0.2.biasj
+locationbs-roformer.ckptj
+offset	518413120j
+length1536p*:6Bconst90*z€€B(mask_estimators.0.to_freqs.54.0.0.weightj
+locationbs-roformer.ckptj
+offset	518414784j
+length4194304p*r€B&mask_estimators.0.to_freqs.54.0.0.biasj
+locationbs-roformer.ckptj
+offset	522609216j
+length8192p*z€€B(mask_estimators.0.to_freqs.54.0.2.weightj
+locationbs-roformer.ckptj
+offset	522617536j
+length3145728p*r€B&mask_estimators.0.to_freqs.54.0.2.biasj
+locationbs-roformer.ckptj
+offset	525763392j
+length1536p*:7Bconst91*z€€B(mask_estimators.0.to_freqs.55.0.0.weightj
+locationbs-roformer.ckptj
+offset	525765056j
+length4194304p*r€B&mask_estimators.0.to_freqs.55.0.0.biasj
+locationbs-roformer.ckptj
+offset	529959616j
+length8192p*z€€B(mask_estimators.0.to_freqs.55.0.2.weightj
+locationbs-roformer.ckptj
+offset	529967936j
+length3145728p*r€B&mask_estimators.0.to_freqs.55.0.2.biasj
+locationbs-roformer.ckptj
+offset	533113792j
+length1536p*:8Bconst92*z€€B(mask_estimators.0.to_freqs.56.0.0.weightj
+locationbs-roformer.ckptj
+offset	533115456j
+length4194304p*r€B&mask_estimators.0.to_freqs.56.0.0.biasj
+locationbs-roformer.ckptj
+offset	537309888j
+length8192p*z€€B(mask_estimators.0.to_freqs.56.0.2.weightj
+locationbs-roformer.ckptj
+offset	537318208j
+length3145728p*r€B&mask_estimators.0.to_freqs.56.0.2.biasj
+locationbs-roformer.ckptj
+offset	540464064j
+length1536p*:9Bconst93*z€€B(mask_estimators.0.to_freqs.57.0.0.weightj
+locationbs-roformer.ckptj
+offset	540465728j
+length4194304p*r€B&mask_estimators.0.to_freqs.57.0.0.biasj
+locationbs-roformer.ckptj
+offset	544660160j
+length8192p*z€€B(mask_estimators.0.to_freqs.57.0.2.weightj
+locationbs-roformer.ckptj
+offset	544668480j
+length3145728p*r€B&mask_estimators.0.to_freqs.57.0.2.biasj
+locationbs-roformer.ckptj
+offset	548863040j
+length1536p*::Bconst94*z€€B(mask_estimators.0.to_freqs.58.0.0.weightj
+locationbs-roformer.ckptj
+offset	548864704j
+length4194304p*r€B&mask_estimators.0.to_freqs.58.0.0.biasj
+locationbs-roformer.ckptj
+offset	553059136j
+length8192p*z€€B(mask_estimators.0.to_freqs.58.0.2.weightj
+locationbs-roformer.ckptj
+offset	553067456j
+length3145728p*r€B&mask_estimators.0.to_freqs.58.0.2.biasj
+locationbs-roformer.ckptj
+offset	556213312j
+length1536p*:;Bconst95*z€€B(mask_estimators.0.to_freqs.59.0.0.weightj
+locationbs-roformer.ckptj
+offset	556214976j
+length4194304p*r€B&mask_estimators.0.to_freqs.59.0.0.biasj
+locationbs-roformer.ckptj
+offset	560409408j
+length8192p*z€€B(mask_estimators.0.to_freqs.59.0.2.weightj
+locationbs-roformer.ckptj
+offset	560417728j
+length3145728p*r€B&mask_estimators.0.to_freqs.59.0.2.biasj
+locationbs-roformer.ckptj
+offset	563563584j
+length1536p*:<Bconst96*z€€B(mask_estimators.0.to_freqs.60.0.0.weightj
+locationbs-roformer.ckptj
+offset	563565248j
+length4194304p*r€B&mask_estimators.0.to_freqs.60.0.0.biasj
+locationbs-roformer.ckptj
+offset	567761856j
+length8192p*z€€B(mask_estimators.0.to_freqs.60.0.2.weightj
+locationbs-roformer.ckptj
+offset	567770176j
+length8388608p*r€B&mask_estimators.0.to_freqs.60.0.2.biasj
+locationbs-roformer.ckptj
+offset	576158912j
+length4096p*:€€Bconst97*:=Bconst98*z€€B(mask_estimators.0.to_freqs.61.0.0.weightj
+locationbs-roformer.ckptj
+offset	576163136j
+length4194304p*r€B&mask_estimators.0.to_freqs.61.0.0.biasj
+locationbs-roformer.ckptj
+offset	580357568j
+length8192p*zˆ€B(mask_estimators.0.to_freqs.61.0.2.weightj
+locationbs-roformer.ckptj
+offset	580365888j
+length8454144p*rˆB&mask_estimators.0.to_freqs.61.0.2.biasj
+locationbs-roformer.ckptj
+offset	588820160j
+length4128p*:„„Bconst99Z
+stft
+
+frames
+„ b
+mask
+
+frames
+„ B
+ 

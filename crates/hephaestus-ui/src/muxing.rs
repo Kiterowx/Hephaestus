@@ -1266,7 +1266,7 @@ pub fn edit(project: Composer) -> Result<Option<Value>, String> {
             *outcome.borrow_mut() = Err(e.to_string());
             cx.quit();
         } else {
-            cx.activate(true);
+            hephaestus_frame::activate(cx);
         }
     });
     result.replace(Ok(None))

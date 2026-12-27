@@ -1,5 +1,6 @@
 [package]
 name = "hephaestus"
+default-run = "hephaestus"
 version.workspace = true
 edition = "2024"
 publish = false
@@ -7,6 +8,7 @@ authors.workspace = true
 license.workspace = true
 
 [dependencies]
+hephaestus-platform.workspace = true
 hephaestus-ass = { path = "../hephaestus-ass" }
 hmac = "0.12"
 sha2 = "0.10"
@@ -25,4 +27,4 @@ serde_json.workspace = true
 embed-resource = "3"
 
 [target.'cfg(windows)'.dependencies]
-windows-sys = { version = "0.61", features = ["Win32_System_LibraryLoader", "Win32_Storage_FileSystem"] }
+windows-sys = { version = "0.61", features = ["Win32_System_LibraryLoader", "Win32_Storage_FileSystem", "Win32_UI_WindowsAndMessaging"] }

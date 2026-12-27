@@ -94,7 +94,7 @@ fn load_library(dir: &Path) -> Result<Library, String> {
     use windows_sys::Win32::System::LibraryLoader::{
         LOAD_LIBRARY_SEARCH_DLL_LOAD_DIR, LOAD_LIBRARY_SEARCH_SYSTEM32,
     };
-    let dir = dir.canonicalize().map_err(|e| e.to_string())?;
+    let dir = hephaestus_platform::dll_search_path(dir)?;
     let file = ["libass-9.dll", "libass.dll"]
         .into_iter()
         .map(|n| dir.join(n))
@@ -112,15 +112,33 @@ fn load_library(dir: &Path) -> Result<Library, String> {
 
 #[cfg(not(windows))]
 fn load_library(dir: &Path) -> Result<Library, String> {
-    let file = dir
-        .join(if cfg!(target_os = "macos") {
-            "libass.9.dylib"
-        } else {
-            "libass.so.9"
-        })
-        .canonicalize()
-        .map_err(|e| e.to_string())?;
-    unsafe { Library::new(file) }.map_err(|e| e.to_string())
+    #[cfg(target_os = "macos")]
+    let (name, locations) = (
+        "libass.9.dylib",
+        &["/opt/homebrew/lib", "/usr/local/lib", "/opt/local/lib"],
+    );
+    #[cfg(target_os = "linux")]
+    let (name, locations) = (
+        "libass.so.9",
+        &[
+            "/usr/lib/x86_64-linux-gnu",
+            "/usr/lib/aarch64-linux-gnu",
+            "/usr/lib64",
+            "/usr/lib",
+            "/usr/local/lib",
+            "/lib64",
+            "/lib",
+        ],
+    );
+    let file = std::iter::once(dir)
+        .chain(locations.iter().map(Path::new))
+        .filter(|root| root.is_absolute())
+        .map(|root| root.join(name))
+        .find(|path| path.is_file())
+        .ok_or_else(|| {
+            format!("{name} is missing. Install libass or place it in the libs directory.")
+        })?;
+    unsafe { Library::new(&file) }.map_err(|e| format!("{}: {e}", file.display()))
 }
 
 pub struct Renderer {
@@ -135,11 +153,8 @@ pub struct Renderer {
 
 impl Renderer {
     pub fn installed(width: u32, height: u32) -> Result<Self, String> {
-        let exe = std::env::current_exe().map_err(|e| e.to_string())?;
-        let root = exe
-            .parent()
-            .and_then(Path::parent)
-            .ok_or("The executable has no installation directory.")?;
+        let root =
+            hephaestus_platform::root().ok_or("The executable has no installation directory.")?;
         Self::open(&root.join("libs"), width, height)
     }
 

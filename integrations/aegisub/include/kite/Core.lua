@@ -1,5 +1,5 @@
 local Core, depctrl = (function()
-local moduleVersion = "2.1.0"
+local moduleVersion = "2.1.2"
 local Core = { VERSION = moduleVersion, version = moduleVersion }
 local maximumRoundDecimals = 12
 
@@ -27,7 +27,7 @@ if DependencyControl then
 end
 
 local function trim(value)
-    return (tostring(value == nil and "" or value):match("^%s*(.-)%s*$")) or ""
+    return (tostring(value == nil and "" or value):match("^[ \t-\r]*(.-)[ \t-\r]*$")) or ""
 end
 
 local function copy(value)
@@ -355,8 +355,18 @@ end
 local function decodedPath(specification)
     if not aegisub or type(aegisub.decode_path) ~= "function" then return nil end
     local ok, value = pcall(aegisub.decode_path, specification)
-    if not ok or type(value) ~= "string" or value == "" or value == specification then return nil end
-    return value
+    if ok and type(value) == "string" and value ~= "" and value ~= specification and not value:match("^%?") then
+        return value
+    end
+    local token, tail = tostring(specification):match("^(%?%w+)[/\\](.+)$")
+    if token then
+        local root = decodedPath(token)
+        if root then
+            local sep = package.config:sub(1,1)
+            if sep == "\\" then tail = tail:gsub("/", sep) end
+            return root .. (root:sub(-1) == sep and "" or sep) .. tail
+        end
+    end
 end
 
 local function projectProperties()
@@ -451,8 +461,24 @@ local function joinPath(left, right)
     right = tostring(right or "")
     if left == "" then return right end
     if right == "" then return left end
-    if left:sub(-1) == "/" or left:sub(-1) == "\\" then return left .. right end
+    if left:sub(-1) == "/" or (separator == "\\" and left:sub(-1) == "\\") then return left .. right end
     return left .. separator .. right
+end
+
+local function parentPath(path)
+    path = tostring(path or "")
+    if separator == "\\" then
+        local clean = path:gsub("[/\\]+$", "")
+        if clean:match("^%a:$") and path ~= clean then return clean .. "\\" end
+        if clean:match("^[/\\][/\\][^/\\]+[/\\][^/\\]+$") then return clean end
+        local parent = clean:match("^(.*)[/\\][^/\\]+$")
+        if parent and parent:match("^%a:$") then return parent .. "\\" end
+        if parent == "" or clean == "" and path ~= "" then return "\\" end
+        return parent
+    end
+    local parent = path:gsub("/+$", ""):match("^(.*)/[^/]+$")
+    if parent == "" or path:match("^/+$") then return "/" end
+    return parent
 end
 
 local function subtitlePath()
@@ -461,7 +487,7 @@ local function subtitlePath()
     if not ok or type(name) ~= "string" then return nil end
     name = trim(name)
     if name == "" or name:lower() == "untitled" then return nil end
-    if name:match("^[/\\]") or name:match("^[A-Za-z]:[/\\]") then return name end
+    if name:sub(1,1) == "/" or separator == "\\" and (name:match("^\\") or name:match("^[A-Za-z]:[/\\]")) then return name end
     local folder = decodedPath("?script")
     if not folder then return name end
     return joinPath(folder, name)
@@ -470,7 +496,7 @@ end
 local function subtitleFolder(requireSaved)
     local path = subtitlePath()
     if path then
-        local folder = path:match("^(.*)[/\\][^/\\]+$")
+        local folder = parentPath(path)
         if folder and folder ~= "" then return folder end
     end
     if requireSaved then return nil end
@@ -1189,6 +1215,8 @@ LineOps.progress = progress
 LineOps.projectProperties = projectProperties
 LineOps.scriptResolution = scriptResolution
 LineOps.decodedPath = decodedPath
+LineOps.parentPath = parentPath
+LineOps.joinPath = joinPath
 LineOps.subtitlePath = subtitlePath
 LineOps.subtitleFolder = subtitleFolder
 LineOps.scanSections = scanSections

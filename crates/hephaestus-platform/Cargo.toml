@@ -1,0 +1,18 @@
+[package]
+name = "hephaestus-platform"
+version.workspace = true
+edition = "2024"
+publish = false
+authors.workspace = true
+license.workspace = true
+
+[dependencies]
+serde_json.workspace = true
+libloading = "0.9"
+sha2 = "0.10"
+
+[target.'cfg(unix)'.dependencies]
+libc = "0.2"
+
+[target.'cfg(windows)'.dependencies]
+windows-sys = { version = "0.61", features = ["Win32_Storage_FileSystem"] }

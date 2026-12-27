@@ -1,7 +1,7 @@
 use serde::Deserialize;
 use serde_json::json;
 use std::ffi::OsString;
-use std::fs::{File, OpenOptions};
+use std::fs::File;
 use std::io::{BufRead, BufReader, Read, Write};
 use std::path::Path;
 
@@ -239,19 +239,7 @@ fn response(pipe: &mut File) -> Result<Vec<u8>, String> {
 pub fn run(args: &[OsString]) -> Result<(), String> {
     match args {
         [flag, pipe] if flag == "--session" => {
-            let name = pipe
-                .to_str()
-                .and_then(|name| name.strip_prefix(r"\\.\pipe\hephaestus-"));
-            if !name.is_some_and(|token| {
-                token.len() == 32 && token.bytes().all(|b| b.is_ascii_hexdigit())
-            }) {
-                return Err("Invalid blur session name.".into());
-            }
-            let mut stream = OpenOptions::new()
-                .read(true)
-                .write(true)
-                .open(pipe)
-                .map_err(|e| e.to_string())?;
+            let mut stream = hephaestus_platform::session(pipe)?;
             match response(&mut stream) {
                 Ok(payload) => stream.write_all(&payload).map_err(|e| e.to_string()),
                 Err(reason) => {

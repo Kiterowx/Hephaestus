@@ -14,22 +14,30 @@ use std::{
 use hephaestus_ui::{Device, Services, Settings, install::InstallWindow};
 use serde_json::{Map, Value, json};
 
+const CUDA: &str = "hephaestus import-cuda DIRECTORY [--home DIRECTORY] [--aegisub DIRECTORY]";
+const IMPORT: &str = "hephaestus import-model FILE [--home DIRECTORY] [--aegisub DIRECTORY]";
 const MANAGE: &str = "hephaestus manage [--home DIRECTORY] [--aegisub DIRECTORY]";
 const OPEN_AEGISUB: &str = "hephaestus open-aegisub [--home DIRECTORY] [--aegisub DIRECTORY]";
-const COMMANDS: &str = "hephaestus manage [--home DIRECTORY] [--aegisub DIRECTORY]\nhephaestus open-aegisub [--home DIRECTORY] [--aegisub DIRECTORY]\nhephaestus doctor --home DIRECTORY [--aegisub DIRECTORY] [--module MODULE] [--device auto|cpu|cuda]\nhephaestus install --help\nhephaestus mask --help\nhephaestus blur --request INPUT --output OUTPUT\nhephaestus drawing --help\nhephaestus motion --help\nhephaestus muxing --help\nhephaestus timing --help\nhephaestus warp --request INPUT --output OUTPUT";
+const COMMANDS: &str = "hephaestus manage [--home DIRECTORY] [--aegisub DIRECTORY]\nhephaestus open-aegisub [--home DIRECTORY] [--aegisub DIRECTORY]\nhephaestus doctor [--home DIRECTORY] [--aegisub DIRECTORY] [--module MODULE] [--device auto|cpu|cuda]\nhephaestus install --help\nhephaestus import-model FILE [--home DIRECTORY] [--aegisub DIRECTORY]\nhephaestus import-cuda DIRECTORY [--home DIRECTORY] [--aegisub DIRECTORY]\nhephaestus --version\nhephaestus mask --help\nhephaestus blur --request INPUT --output OUTPUT\nhephaestus drawing --help\nhephaestus motion --help\nhephaestus muxing --help\nhephaestus timing --help\nhephaestus warp --request INPUT --output OUTPUT";
 
 static SERVICES: Services = Services {
     doctor: doctor::report,
+    import_model,
     load_settings,
     devices,
     save,
 };
 
+fn import_model(home: &Path, path: &Path) -> Result<PathBuf, String> {
+    if !hephaestus_package::installed_modules(home).contains("timing") {
+        return Err("Install Audio (Timing) before importing vocal models.".into());
+    }
+    hephaestus_package::installed_program(home).map_err(|e| e.to_string())?;
+    hephaestus_timing::import_model(home, path)
+}
+
 fn aegisub_profile() -> Result<PathBuf, String> {
-    Ok(
-        PathBuf::from(env::var_os("APPDATA").ok_or("Aegisub profile location is unavailable.")?)
-            .join("Aegisub"),
-    )
+    hephaestus_platform::profile().ok_or_else(|| "Aegisub profile location is unavailable.".into())
 }
 
 fn read_json(path: &Path) -> Value {
@@ -69,18 +77,26 @@ fn devices() -> (Vec<Device>, Option<String>) {
     (available, adapter)
 }
 
-fn save(profile: &Path, settings: &Settings) -> Result<(), String> {
+fn save(_profile: &Path, settings: &Settings) -> Result<(), String> {
     if !settings.home.join("native.json").is_file() {
         return Err("Install Hephaestus in this folder before saving its settings.".into());
     }
-    let path = |p: &Option<PathBuf>| p.as_ref().map(|p| json!(p.to_string_lossy()));
-    let folder = profile.join("config");
+    let path = |p: &Option<PathBuf>| {
+        p.as_ref().map(|p| {
+            json!(
+                p.strip_prefix(&settings.home)
+                    .unwrap_or(p)
+                    .to_string_lossy()
+            )
+        })
+    };
+    let folder = settings.home.join("config");
     fs::create_dir_all(&folder).map_err(|e| e.to_string())?;
     update_json(
         &folder.join("kite.Automatons.json"),
         &[
             ("version", Some(json!(1))),
-            ("home", Some(json!(settings.home.to_string_lossy()))),
+            ("home", None),
             ("device", Some(json!(settings.device.as_str()))),
             ("separator", path(&settings.separator)),
             ("separator_models", path(&settings.separator_models)),
@@ -89,13 +105,24 @@ fn save(profile: &Path, settings: &Settings) -> Result<(), String> {
 }
 
 fn load_settings(profile: &Path, home: &Path) -> Settings {
-    let config = profile.join("config");
-    let stored = read_json(&config.join("kite.Automatons.json"));
+    let config = home.join("config/kite.Automatons.json");
+    let stored = if !config.is_file() && hephaestus_package::legacy_install(home) {
+        let mut old = read_json(&profile.join("config/kite.Automatons.json"));
+        if old.is_object() {
+            old.as_object_mut().unwrap().remove("separator");
+            if old["device"] == "cuda" {
+                old["device"] = json!("auto");
+            }
+        }
+        old
+    } else {
+        read_json(&config)
+    };
     let path = |value: &Value| {
         value
             .as_str()
             .filter(|s| !s.trim().is_empty())
-            .map(PathBuf::from)
+            .map(|s| home.join(s))
     };
     Settings {
         separator: path(&stored["separator"]),
@@ -144,6 +171,8 @@ fn manage(args: &[OsString], embedded: bool) -> Result<(), String> {
 }
 
 fn run() -> Result<(), String> {
+    #[cfg(unix)]
+    let _active = hephaestus_package::active_release_lock().map_err(|e| e.to_string())?;
     #[cfg(windows)]
     {
         use windows_sys::Win32::System::LibraryLoader::{
@@ -169,11 +198,37 @@ fn run() -> Result<(), String> {
             let (home, profile) = locations(rest, OPEN_AEGISUB)?;
             hephaestus_package::host::launch(&home, &profile).map_err(|e| e.to_string())
         }
+        Some((cmd, [path, rest @ ..])) if cmd == "import-cuda" => {
+            if path == "--help" || path == "-h" {
+                println!("{CUDA}");
+                return Ok(());
+            }
+            let (home, _) = locations(rest, CUDA)?;
+            let provider = hephaestus_package::import_cuda(&home, Path::new(path))
+                .map_err(|e| e.to_string())?;
+            println!(
+                "{} (ONNX Runtime 1.24.4, requires CUDA 12 and cuDNN 9)",
+                provider.display()
+            );
+            Ok(())
+        }
+        Some((cmd, [path, rest @ ..])) if cmd == "import-model" => {
+            if path == "--help" || path == "-h" {
+                println!("{IMPORT}");
+                return Ok(());
+            }
+            let (home, _) = locations(rest, IMPORT)?;
+            let model = import_model(&home, Path::new(path))?;
+            println!("{}", model.display());
+            Ok(())
+        }
         Some((cmd, rest)) if cmd == "doctor" => doctor::run(rest),
         Some((cmd, rest)) if cmd == "blur" => hephaestus_blur::run(rest),
         Some((cmd, rest)) if cmd == "drawing" => hephaestus_drawing::run(rest),
         Some((cmd, rest)) if cmd == "timing" => hephaestus_timing::run(rest),
-        Some((cmd, [op, flag, pipe])) if cmd == "motion" && op == "history" && flag == "--session" => {
+        Some((cmd, [op, flag, pipe]))
+            if cmd == "motion" && op == "history" && flag == "--session" =>
+        {
             hephaestus_ui::track_history::session(pipe)
         }
         Some((cmd, rest)) if cmd == "motion" => hephaestus_motion::run(rest),
@@ -186,6 +241,15 @@ fn run() -> Result<(), String> {
             hephaestus_muxing::session(pipe, hephaestus_ui::muxing::edit)
         }
         Some((cmd, rest)) if cmd == "muxing" => hephaestus_muxing::run(rest),
+        Some((cmd, [])) if cmd == "--version" || cmd == "-V" => {
+            println!(
+                "Hephaestus {} ({} {})",
+                env!("CARGO_PKG_VERSION"),
+                env::consts::OS,
+                env::consts::ARCH
+            );
+            Ok(())
+        }
         Some((cmd, [])) if cmd == "--help" || cmd == "-h" => {
             println!("{COMMANDS}");
             Ok(())

@@ -1,15 +1,15 @@
 local DependencyControl = require("l0.DependencyControl")
 local depctrl = DependencyControl({
     name = "kite.UI",
-    version = "2.0.5",
+    version = "2.0.6",
     description = "Shared Kite dialogs, settings persistence and action utilities",
     author = "Kiterow",
     url = "https://github.com/Kiterowx/Kite-Aegisub-Scripts",
     moduleName = "kite.UI",
     feed = "https://raw.githubusercontent.com/Kiterowx/Kite-Aegisub-Scripts/main/DependencyControl.json",
     {
-        {"kite.Core", version = "2.1.0", feed= "https://raw.githubusercontent.com/Kiterowx/Kite-Aegisub-Scripts/main/DependencyControl.json"},
-        {"kite.PyBridge", version = "2.0.5", feed= "https://raw.githubusercontent.com/Kiterowx/Kite-Aegisub-Scripts/main/DependencyControl.json"},
+        {"kite.Core", version = "2.1.2", feed= "https://raw.githubusercontent.com/Kiterowx/Kite-Aegisub-Scripts/main/DependencyControl.json"},
+        {"kite.PyBridge", version = "2.0.6", feed= "https://raw.githubusercontent.com/Kiterowx/Kite-Aegisub-Scripts/main/DependencyControl.json"},
     },
 })
 local Core, PyBridge = depctrl:requireModules()
@@ -487,7 +487,7 @@ return Settings
 end)()
 
 local UI = (function(Settings)
-local moduleVersion = "2.0.5"
+local moduleVersion = "2.0.6"
 local UI = { VERSION = moduleVersion, version = moduleVersion }
 
 local function safeRequire(name)
@@ -505,8 +505,10 @@ UI.actions = (function()
 local actionsVersion = "1.0.0"
 local Actions = {VERSION=actionsVersion, version=actionsVersion}
 local commandPrefix = "automation/lua/"
-local settingsPath = "?user/config/kite.settings.json"
-local catalogPath = "?user/cache/kite.actions"
+local portable = package.loaded["kite.Portable"]
+local actionRoot = portable and portable.hotkeys or "?user"
+local settingsPath = actionRoot .. "/config/kite.settings.json"
+local catalogPath = actionRoot .. "/cache/kite.actions"
 local defaultMenuRoot = ": Kite Hotkeys :"
 local defaultFavoritesRoot = "Favorites"
 local registry, order, favoritePaths = {}, {}, {}

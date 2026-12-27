@@ -3,7 +3,7 @@ use serde::Deserialize;
 use serde_json::Value;
 use std::{
     ffi::OsStr,
-    fs::{File, OpenOptions},
+    fs::File,
     io::{BufRead, BufReader, Read, Write},
     path::{Path, PathBuf},
     sync::atomic::{AtomicBool, Ordering},
@@ -322,18 +322,7 @@ pub fn session(
     path: &OsStr,
     edit: impl FnOnce(Composer) -> Result<Option<Value>, String>,
 ) -> Result<(), String> {
-    if !path
-        .to_str()
-        .and_then(|s| s.strip_prefix(r"\\.\pipe\hephaestus-"))
-        .is_some_and(|token| token.len() == 32 && token.bytes().all(|b| b.is_ascii_hexdigit()))
-    {
-        return Err("Invalid muxing session name.".into());
-    }
-    let mut stream = OpenOptions::new()
-        .read(true)
-        .write(true)
-        .open(path)
-        .map_err(|e| e.to_string())?;
+    let mut stream = hephaestus_platform::session(path)?;
     #[cfg(windows)]
     {
         use std::os::windows::io::AsRawHandle;

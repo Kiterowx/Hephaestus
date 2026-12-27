@@ -18,7 +18,7 @@ use serde::Deserialize;
 use serde_json::json;
 use std::{
     ffi::OsString,
-    fs::{File, OpenOptions},
+    fs::File,
     io::{BufRead, BufReader, Read, Write},
     path::Path,
 };
@@ -326,18 +326,7 @@ fn query(input: impl Read, session: bool) -> Result<Vec<u8>, String> {
 pub fn run(args: &[OsString]) -> Result<(), String> {
     match args {
         [flag, pipe] if flag == "--session" => {
-            let token = pipe
-                .to_str()
-                .and_then(|s| s.strip_prefix(r"\\.\pipe\hephaestus-"))
-                .unwrap_or("");
-            if token.len() != 32 || !token.bytes().all(|b| b.is_ascii_hexdigit()) {
-                return Err("Invalid Warp session.".into());
-            }
-            let mut stream = OpenOptions::new()
-                .read(true)
-                .write(true)
-                .open(pipe)
-                .map_err(|e| e.to_string())?;
+            let mut stream = hephaestus_platform::session(pipe)?;
             match query(&stream, true) {
                 Ok(bytes) => stream.write_all(&bytes).map_err(|e| e.to_string()),
                 Err(error) => {

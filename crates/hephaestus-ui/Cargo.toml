@@ -7,6 +7,7 @@ authors.workspace = true
 license.workspace = true
 
 [dependencies]
+hephaestus-platform.workspace = true
 hephaestus-package = { path = "../hephaestus-package" }
 hephaestus-frame = { path = "../hephaestus-frame", features = ["gpui"] }
 gpui.workspace = true
@@ -15,3 +16,8 @@ hephaestus-mask = { path = "../hephaestus-mask" }
 hephaestus-drawing = { path = "../hephaestus-drawing" }
 image = { version = "0.25", default-features = false }
 serde_json.workspace = true
+
+[target.'cfg(target_os = "linux")'.dependencies]
+async-io = "2"
+futures = { version = "0.3", default-features = false, features = ["std"] }
+x11rb = { version = "0.13", features = ["allow-unsafe-code"] }

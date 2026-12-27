@@ -13,10 +13,6 @@ local function entry(id)
     error("Unknown automaton: " .. tostring(id), 0)
 end
 
-local function configPath()
-    return Bridge.joinPath(assert(Bridge.decodedPath("?user")), "config/kite.Automatons.json")
-end
-
 local function nativeApi()
     local ok, native = pcall(M.native)
     return ok and native or nil
@@ -41,18 +37,37 @@ local function readJson(path)
 end
 
 local devices = {auto=true,cpu=true,cuda=true}
-local releases = "https://github.com/Kiterowx/Hephaestus/releases"
+local portable = package.loaded["kite.Portable"]
 
 local function pathValue(value)
     if type(value) == "string" and value:match("%S") then return value end
 end
 
 function M.config()
-    local stored = readJson(configPath()) or {}
-    local home = pathValue(stored.home) or pathValue(os.getenv("HEPHAESTUS_HOME"))
-        or Bridge.joinPath(os.getenv("LOCALAPPDATA") or Bridge.decodedPath("?user"), "Kiterow/Hephaestus")
+    local profile = assert(Bridge.decodedPath("?user"))
+    local home = portable and portable.home
+    if not home then
+        local folder = Bridge.joinPath(profile, "Hephaestus")
+        if exists(Bridge.joinPath(folder, "native.json")) then
+            home = folder
+        else
+            local link = Bridge.readFile(Bridge.joinPath(folder, "location.txt"))
+            if link and (link:match("^/") or link:match("^%a:[/\\]")) then home = link end
+        end
+    end
+    local stored = readJson(Bridge.joinPath(home or profile, "config/kite.Automatons.json")) or {}
+    home = home or pathValue(stored.home) or pathValue(os.getenv("HEPHAESTUS_HOME"))
+    if not home and jit and jit.os == "OSX" and os.getenv("HOME") then
+        home = Bridge.joinPath(os.getenv("HOME"), "Library/Application Support/Kiterow/Hephaestus")
+    end
+    home = home or Bridge.joinPath(profile, "Hephaestus")
+    local function location(value)
+        if not pathValue(value) then return nil end
+        if value:match("^[/\\]") or value:match("^%a:[/\\]") then return value end
+        return Bridge.joinPath(home, value)
+    end
     return {version=1, home=home, device=devices[stored.device] and stored.device or "auto",
-        separator=pathValue(stored.separator), separator_models=pathValue(stored.separator_models)}
+        separator=location(stored.separator), separator_models=location(stored.separator_models)}
 end
 
 function M.notice(message)
@@ -66,18 +81,17 @@ end
 
 local function installation(home)
     local path = Bridge.joinPath(home, "native.json")
-    if not exists(path) then return nil end
     local state = readJson(path)
     if not state or state.version ~= M.version then return nil end
     local id = state.release
-    if type(id) == "string" and #id == 64 and id:match("^%x+$") then
+    if id == "portable" or type(id) == "string" and #id == 64 and id:match("^%x+$") then
         return Bridge.joinPath(home, "releases/" .. id), state
     end
 end
 
 local function binaryAt(root)
     if root then
-        local binary = Bridge.joinPath(root, "bin/hephaestus.exe")
+        local binary = Bridge.joinPath(root, Bridge.isWindows and "bin/hephaestus.exe" or "bin/hephaestus")
         if exists(binary) then return binary end
     end
 end
@@ -88,8 +102,16 @@ function M.tool(name)
     local home = M.config().home
     local root = installation(home)
     if root then
-        local path = Bridge.joinPath(root, "tools/bin/" .. name .. ".exe")
+        local path = Bridge.joinPath(root, "tools/bin/" .. name .. (Bridge.isWindows and ".exe" or ""))
         if exists(path) then return path end
+    end
+    if not Bridge.isWindows then
+        for dir in ((os.getenv("PATH") or "") .. ":/opt/homebrew/bin:/usr/local/bin:/usr/bin:/opt/local/bin"):gmatch("[^:]+") do
+            if dir:sub(1,1)=="/" then
+                local path = Bridge.joinPath(dir,name)
+                if exists(path) then return path end
+            end
+        end
     end
     return nil, name .. " is missing. Open " .. M.root .. "/Manage and install Audio."
 end
@@ -118,11 +140,147 @@ function M.register(id, entries)
     end
 end
 
-local windows
+local function localFrame(index)
+    local props = aegisub.project_properties()
+    local width, height = aegisub.video_size()
+    local path = props and props.video_file
+    assert(type(path) == "string" and path ~= "" and width and height,
+        "Open a local video to use this tool without Aegisub frame access.")
+    return {index=index, width=width, height=height, pitch=width*4, flipped=false,
+        video={path=path, index=index}}
+end
+
+local function unixApi(ffi)
+    local unpack = table.unpack or unpack
+    ffi.cdef[[
+        typedef struct HpJob HpJob;
+        typedef struct HpFrame HpFrame;
+        HpJob *hp_start(const char *, const char *, const char *, int, char *);
+        int hp_step(HpJob *, const char *, const uint8_t **, size_t *);
+        void hp_close(HpJob *);
+        int hp_manage(const char *, const char *, char *);
+        HpFrame *hp_frame(const uint8_t *, size_t, const char **, char *);
+        void hp_release(HpFrame *);
+        typedef struct HpWork HpWork;
+        HpWork *hp_work(const char *, const char **, char *);
+        void hp_work_close(HpWork *);
+        int hp_stamp(const char *, char *);
+    ]]
+    local loaded, source
+    local function library()
+        local root = assert(installation(M.config().home), "Install Hephaestus for this platform first.")
+        local path = Bridge.joinPath(root, "libs/libhephaestus_bridge." .. (ffi.os == "OSX" and "dylib" or "so"))
+        if source ~= path then
+            local ok, lib = pcall(ffi.load, path)
+            if not ok then error("Cannot load the Hephaestus bridge for " .. ffi.os .. "/" .. ffi.arch .. ": " .. tostring(lib), 0) end
+            loaded, source = lib, path
+        end
+        return loaded
+    end
+    local function randomToken()
+        local src = assert(io.open("/dev/urandom", "rb"))
+        local bytes = src:read(16)
+        src:close()
+        assert(bytes and #bytes == 16, "Cannot generate an identifier.")
+        return (bytes:gsub(".", function(c) return ("%02x"):format(c:byte()) end))
+    end
+    local function stamp(path)
+        local out = ffi.new("char[1024]")
+        if library().hp_stamp(path, out) == 1 then return ffi.string(out) end
+    end
+    local function acquire(index)
+        if index == nil then return nil end
+        if type(aegisub.get_frame) ~= "function" then return localFrame(index) end
+        assert(type(index)=="number" and index>=0 and index==math.floor(index), "Invalid frame index.")
+        local lib = library()
+        local frame = aegisub.get_frame(index, false)
+        if not frame then return nil end
+        local width, height = frame:width(), frame:height()
+        local data, pitch, flipped = frame:data()
+        local bytes = pitch * height
+        assert(data ~= nil and width>0 and height>0 and pitch>=width*4 and bytes<=512*1024*1024, "Invalid BGRA frame dimensions.")
+        local err, name = ffi.new("char[1024]"), ffi.new("const char *[1]")
+        local lease = lib.hp_frame(ffi.cast("const uint8_t *", data), bytes, name, err)
+        if lease == nil then error("Cannot share frame " .. index .. ": " .. ffi.string(err), 0) end
+        local info = {index=index,width=width,height=height,pitch=pitch,flipped=not not flipped,mapping=ffi.string(name[0])}
+        return info, function()
+            if lease ~= nil then lib.hp_release(lease); lease=nil end
+            frame = nil
+        end
+    end
+    local function withFrame(index, callback)
+        local frame, release = acquire(index)
+        local ok, value = pcall(callback,frame)
+        if release then release() end
+        if not ok then error(value,0) end
+        return value
+    end
+    local function withWorkDir(root, callback)
+        local lib, err = library(), ffi.new("char[1024]")
+        local name = ffi.new("const char *[1]")
+        local handle = lib.hp_work(root, name, err)
+        if handle == nil then error("Cannot create the timing folder: " .. ffi.string(err), 0) end
+        local ok, first, second = pcall(callback, ffi.string(name[0]))
+        lib.hp_work_close(handle)
+        if not ok then error(first,0) end
+        return first, second
+    end
+    local function run(exe,args,request,onFrame,background)
+        local lib,err = library(),ffi.new("char[1024]")
+        local job = lib.hp_start(exe,Json.encode(args),request,background and 1 or 0,err)
+        if job == nil then return nil,ffi.string(err) end
+        local ok,result,message,code = pcall(function()
+            local output, length = ffi.new("const uint8_t *[1]"), ffi.new("size_t[1]")
+            local reply
+            while true do
+                if aegisub.progress.is_cancelled() then return nil,"Cancelled.",130 end
+                local state = lib.hp_step(job,reply,output,length)
+                reply = nil
+                if state ~= 0 then
+                    local text = ffi.string(output[0],length[0])
+                    if state == 1 then return text end
+                    if state == -1 then return nil,text,1 end
+                    local index = tonumber(text:match("^@frame (%d+)\n$"))
+                    assert(state==2 and onFrame and index, "Unexpected frame request.")
+                    reply = onFrame(index)
+                end
+            end
+        end)
+        lib.hp_close(job)
+        if not ok then return nil,tostring(result) end
+        return result,message,code
+    end
+    local function launch(exe,args)
+        if aegisub.progress.is_cancelled() then return false,"Cancelled." end
+        if not M.nativeBinary() then
+            if ffi.os == "OSX" and exe:lower():match("%.app/*$") then
+                return Bridge.runProcess{executable="/usr/bin/open",
+                    args={"-n",exe,"--args",unpack(args)}}
+            end
+            if exe:sub(1,1) ~= "/" or not Bridge.fileExists(exe) then
+                return false, "Select the Hephaestus installer for this platform."
+            end
+            local start = [=[test -x "$1" || { echo "The installer needs execute permission." >&2; exit 126; }
+"$@" </dev/null >/dev/null 2>&1 &]=]
+            return Bridge.runProcess{executable="/bin/sh",args={"-c",start,"hephaestus",exe,unpack(args)}}
+        end
+        local err = ffi.new("char[1024]")
+        if library().hp_manage(exe,Json.encode(args),err)==0 then return false,ffi.string(err) end
+        return true
+    end
+    return {run=run,launch=launch,fileExists=Bridge.fileExists,readFile=Bridge.readFile,stamp=stamp,
+        randomToken=randomToken,acquire=acquire,withFrame=withFrame,withWorkDir=withWorkDir}
+end
+
+local windows, unix
 function M.native()
     if windows then return windows end
     local ffi, bit = require("ffi"), require("bit")
-    assert(ffi.os == "Windows", "The Hephaestus executable requires Windows.")
+    if ffi.os == "OSX" or ffi.os == "Linux" then
+        unix = unix or unixApi(ffi)
+        return unix
+    end
+    assert(ffi.os == "Windows", "Unsupported platform: " .. ffi.os)
 
     if not pcall(ffi.typeof, "HephaestusJobInfo") then
         ffi.cdef[[
@@ -159,6 +317,11 @@ int HephOpenHash(void **,const wchar_t *,const wchar_t *,uint32_t) __asm__("BCry
 int HephHash(void *,uint8_t *,uint32_t,const uint8_t *,uint32_t,uint8_t *,uint32_t) __asm__("BCryptHash");
 int HephCloseHash(void *,uint32_t) __asm__("BCryptCloseAlgorithmProvider");
 
+uint32_t HephImage(void *,wchar_t *,uint32_t) __asm__("GetModuleFileNameW");
+wchar_t *HephEnvironment(void) __asm__("GetEnvironmentStringsW");
+int HephReleaseEnvironment(wchar_t *) __asm__("FreeEnvironmentStringsW");
+int HephLength(const wchar_t *) __asm__("lstrlenW");
+int HephCompare(const wchar_t *,int,const wchar_t *,int,int) __asm__("CompareStringOrdinal");
 uint32_t HephFullPath(const wchar_t *,uint32_t,wchar_t *,wchar_t **) __asm__("GetFullPathNameW");
 uint32_t HephAttributes(const wchar_t *) __asm__("GetFileAttributesW");
 int HephAttributesEx(const wchar_t *,int,uint32_t *) __asm__("GetFileAttributesExW");
@@ -178,6 +341,9 @@ int HephExitCode(void *,uint32_t *) __asm__("GetExitCodeProcess");
 int HephTerminate(void *,uint32_t) __asm__("TerminateProcess");
 uint32_t HephError(void) __asm__("GetLastError");
 int HephRandom(void *,uint8_t *,uint32_t,uint32_t) __asm__("BCryptGenRandom");
+int HephProcessToken(void *,uint32_t,void **) __asm__("OpenProcessToken");
+int HephTokenInfo(void *,int,void *,uint32_t,uint32_t *) __asm__("GetTokenInformation");
+int HephFormatSid(void *,char **) __asm__("ConvertSidToStringSidA");
 int HephDescriptor(const wchar_t *,uint32_t,void **,uint32_t *) __asm__("ConvertStringSecurityDescriptorToSecurityDescriptorW");
 void *HephFree(void *) __asm__("LocalFree");
 void *HephMapping(void *,HephaestusSecurity *,uint32_t,uint32_t,uint32_t,const char *) __asm__("CreateFileMappingA");
@@ -279,9 +445,32 @@ int HephFindClose(void *) __asm__("FindClose");
         return (ffi.string(random, 16):gsub(".", function(c) return ("%02x"):format(c:byte()) end))
     end
 
+    local accountRule
+    local function sessionRule()
+        if accountRule then return accountRule end
+        local token, length = ffi.new("void *[1]"), ffi.new("uint32_t[1]")
+        assert(advapi.HephProcessToken(kernel.HephCurrentProcess(), 8, token) ~= 0, systemError("Open process token"))
+        local ok, result = pcall(function()
+            advapi.HephTokenInfo(token[0], 1, nil, 0, length)
+            assert(length[0] > 0 and length[0] <= 65536, "Invalid account record size.")
+            local record = ffi.new("uint8_t[?]", length[0])
+            assert(advapi.HephTokenInfo(token[0], 1, record, length[0], length) ~= 0, systemError("Read account"))
+            local text = ffi.new("char *[1]")
+            assert(advapi.HephFormatSid(ffi.cast("void **",record)[0], text) ~= 0, systemError("Format account"))
+            local sid = ffi.string(text[0])
+            kernel.HephFree(text[0])
+            assert(sid:match("^S%-%d+%-%d+[%d%-]*$"), "Invalid account identifier.")
+            return wide("D:P(A;;GA;;;" .. sid .. ")")
+        end)
+        kernel.HephClose(token[0])
+        if not ok then error(result,0) end
+        accountRule = result
+        return result
+    end
+
     local function withSecurity(callback)
         local desc = ffi.new("void *[1]")
-        assert(advapi.HephDescriptor(wide("D:P(A;;GA;;;OW)"), 1, desc, nil) ~= 0, systemError("Session permissions"))
+        assert(advapi.HephDescriptor(sessionRule(), 1, desc, nil) ~= 0, systemError("Session permissions"))
         local security = ffi.new("HephaestusSecurity")
         security.size, security.descriptor = ffi.sizeof(security), desc[0]
         local ok, result = pcall(callback, security)
@@ -300,13 +489,17 @@ int HephFindClose(void *) __asm__("FindClose");
         return pipe, name
     end
 
+    local function clientReady(pipe, pid)
+        if kernel.HephConnect(pipe, nil) == 0 and kernel.HephError() == 536 then return false end
+        return kernel.HephClient(pipe, pid) ~= 0
+    end
+
     local function backgroundReader(pipe, child, job, state)
         local count, buffer = ffi.new("uint32_t[1]"), ffi.new("uint8_t[4]")
         local pending, connected = "", false
         return function()
             if not connected then
-                kernel.HephConnect(pipe, nil)
-                if kernel.HephClient(pipe, count) == 0 then return false end
+                if not clientReady(pipe, count) then return false end
                 assert(count[0] == child.pid, "Unexpected timing background client.")
                 connected = true
             end
@@ -338,8 +531,7 @@ int HephFindClose(void *) __asm__("FindClose");
             if readBackground and readBackground() then return '{"background":true}' end
             if not connected then
                 assert(tonumber(kernel.HephTicks()) <= deadline, "Timed out opening the Hephaestus session.")
-                kernel.HephConnect(pipe, nil)
-                if kernel.HephClient(pipe, count) ~= 0 then
+                if clientReady(pipe, count) then
                     assert(count[0] == child.pid, "Unexpected session client.")
                     connected = true
                 end
@@ -410,8 +602,7 @@ int HephFindClose(void *) __asm__("FindClose");
             assert(tonumber(kernel.HephTicks()) <= deadline, "Hephaestus authentication timed out.")
             if aegisub.progress.is_cancelled() then return false end
             if not connected then
-                kernel.HephConnect(pipe, nil)
-                if kernel.HephClient(pipe, count) ~= 0 then
+                if clientReady(pipe, count) then
                     assert(count[0] == process.pid, "Unexpected authentication client.")
                     connected = true
                 end
@@ -516,6 +707,44 @@ int HephFindClose(void *) __asm__("FindClose");
         return result, message, code
     end
 
+    local function managerEnvironment()
+        local image = ffi.new("wchar_t[32768]")
+        local length = kernel.HephImage(nil, image, 32768)
+        if length == 0 or length >= 32768 then return nil end
+        local strings = kernel.HephEnvironment()
+        if strings == nil then return nil end
+        strings = ffi.gc(strings, kernel.HephReleaseEnvironment)
+        local name = "HEPHAESTUS_AEGISUB"
+        local prefix = wide(name .. "=")
+        local equals = string.byte("=")
+        local offset, at = 0, nil
+        while strings[offset] ~= 0 do
+            local entry = strings + offset
+            local count = kernel.HephLength(entry)
+            if entry[0] ~= equals then
+                local n = 0
+                while n < count and entry[n] ~= equals do n = n + 1 end
+                local order = kernel.HephCompare(entry, n, prefix, #name, 1)
+                if order == 0 or order == 2 then
+                    kernel.HephReleaseEnvironment(ffi.gc(strings, nil))
+                    return nil
+                end
+                if order == 3 and not at then at = offset end
+            end
+            offset = offset + count + 1
+        end
+        at = at or offset
+        local inserted = #name + length + 2
+        local result = ffi.new("wchar_t[?]", offset + inserted + 1)
+        local unit = ffi.sizeof("wchar_t")
+        ffi.copy(result, strings, at * unit)
+        ffi.copy(result + at, prefix, (#name + 1) * unit)
+        ffi.copy(result + at + #name + 1, image, length * unit)
+        ffi.copy(result + at + inserted, strings + at, (offset - at + 1) * unit)
+        kernel.HephReleaseEnvironment(ffi.gc(strings, nil))
+        return result
+    end
+
     local function launch(exe, args, cancel)
         if aegisub.progress.is_cancelled() then return false, "Cancelled." end
         local parts = {Bridge.quoteProcessArgument(exe)}
@@ -524,9 +753,16 @@ int HephFindClose(void *) __asm__("FindClose");
         local job
         startup.size = ffi.sizeof(startup)
         local ok, status, message = pcall(function()
-            if args[1] ~= "manage" then job = createJob() end
+            local env
+            if args[1] == "manage" then
+                if portable then env = managerEnvironment() end
+            else
+                job = createJob()
+            end
+            local createUnicodeEnvironment = 0x400
+            local flags = 0x08000004 + (env and createUnicodeEnvironment or 0)
             assert(kernel.HephCreateProcess(executablePath(exe), wide(table.concat(parts, " ")), nil, nil, 0,
-                0x08000004, nil, nil, startup, child) ~= 0, systemError("CreateProcess"))
+                flags, env, nil, startup, child) ~= 0, systemError("CreateProcess"))
             if job then assert(kernel.HephAssign(job, child.process) ~= 0, systemError("Attach session job")) end
             assert(kernel.HephResume(child.thread) ~= 0xffffffff, systemError("Resume process"))
             kernel.HephClose(child.thread)
@@ -569,7 +805,8 @@ int HephFindClose(void *) __asm__("FindClose");
     local pagingFile = ffi.cast("void *", ffi.new("intptr_t", -1))
 
     local function acquire(index)
-        if index == nil or not aegisub.get_frame then return nil end
+        if index == nil then return nil end
+        if type(aegisub.get_frame) ~= "function" then return localFrame(index) end
         assert(type(index) == "number" and index >= 0 and index == math.floor(index), "Invalid frame index.")
         local frame = aegisub.get_frame(index, false)
         if not frame then return nil end
@@ -645,7 +882,7 @@ int HephFindClose(void *) __asm__("FindClose");
 end
 
 local function installerHint()
-    return "Open the Hephaestus " .. M.version .. " installer and select the Aegisub profile and modules to install.\n" .. releases
+    return "Copy the complete Hephaestus " .. M.version .. " package or select the local installer."
 end
 
 function M.open()
@@ -654,12 +891,12 @@ function M.open()
         local button = aegisub.dialog.display({{class="textbox", text=installerHint(), x=0,y=0,width=65,height=5}},
             {"Select installer","Close"}, {close="Close"})
         if button ~= "Select installer" then return end
-        binary = aegisub.dialog.open("Select the Hephaestus installer", "", "", "Executable (*.exe)|*.exe", false, true)
+        binary = aegisub.dialog.open("Select the Hephaestus installer", "", "", Bridge.isWindows and "Executable (*.exe)|*.exe" or "All files (*)|*", false, true)
         if not binary then return end
     end
     aegisub.progress.title("Hephaestus")
     local ok, detail = M.native().launch(binary, {"manage", "--home", M.config().home,
-        "--aegisub", Bridge.decodedPath("?user")})
+        "--aegisub", portable and portable.profile or Bridge.decodedPath("?user")})
     if not ok and detail ~= "Cancelled." then M.notice(detail) end
 end
 
@@ -1447,5 +1684,5 @@ do
     }
 end
 
-M.version = "2.2.1"
+M.version = "2.4.0"
 return M

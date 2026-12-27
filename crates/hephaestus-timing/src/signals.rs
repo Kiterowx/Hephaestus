@@ -1,4 +1,8 @@
-use crate::{progress::{Progress, ffmpeg_stderr}, vad::Voice};
+use crate::{
+    progress::{Progress, ffmpeg_stderr},
+    vad::Voice,
+};
+use hephaestus_platform::CommandWindow;
 #[path = "spectrum.rs"]
 mod spectrum;
 use memmap2::Mmap;
@@ -6,7 +10,6 @@ use rustfft::{FftPlanner, num_complex::Complex32};
 use std::{
     fs::File,
     io::{BufWriter, Write},
-    os::windows::process::CommandExt,
     path::{Path, PathBuf},
     process::{Command, Stdio},
 };
@@ -23,8 +26,17 @@ impl Audio {
     fn open(media: &Path, ffmpeg: &Path, folder: &Path, stream: u32, progress: &mut Progress, duration: Option<u64>) -> Result<Self> {
         let pcm = tempfile::tempfile_in(folder)?;
         let mut child = Command::new(ffmpeg)
-            .creation_flags(0x08000000)
-            .args(["-hide_banner", "-nostdin", "-v", "error", "-nostats", "-progress", "pipe:2", "-i"])
+            .hidden()
+            .args([
+                "-hide_banner",
+                "-nostdin",
+                "-v",
+                "error",
+                "-nostats",
+                "-progress",
+                "pipe:2",
+                "-i",
+            ])
             .arg(media)
             .args([
                 "-map",

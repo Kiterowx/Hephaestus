@@ -1,8 +1,8 @@
-# Hephaestus 2.2.1
+# Hephaestus 2.4.0
 
 ![Hephaestus](assets/hephaestus.svg)
 
-Hephaestus adds seven tools for typesetting, timing and muxing to Aegisub on Windows.
+Hephaestus adds seven tools for typesetting, timing and muxing to Aegisub. The Automation files are shared by Windows, Linux and macOS. Each platform has its own native application.
 
 | Tool    | What it does                                                                       |
 | ------- | ---------------------------------------------------------------------------------- |
@@ -14,39 +14,71 @@ Hephaestus adds seven tools for typesetting, timing and muxing to Aegisub on Win
 | Blur    | Sample the video to match a sign's blur to its surroundings.                       |
 | Muxing  | Combine video, audio, subtitles, chapters, fonts and other attachments in an MKV.  |
 
-## Install
+## Install offline
 
-Hephaestus requires 64-bit Windows 10 (version 1803 or later) or Windows 11. The interface requires Direct3D 11 with feature level 10.1 or higher and structured buffer support, even in CPU mode. The installer uses the Windows copy of `curl.exe` for downloads.
+Use the package for your operating system and a 64-bit Aegisub with LuaJIT and Automation 4. Hephaestus includes its Lua modules, media tools, CPU runtime and Fast model. It works with or without DependencyControl. The editor, Quality weights and NVIDIA provider are separate.
 
-1. Close Aegisub and run [hephaestus.exe](https://github.com/Kiterowx/Hephaestus/releases/latest) from the Windows account you use for subtitling.
-2. Choose **Download Aegisub** for the bundled editor or **Use existing copy** for a 64-bit build with LuaJIT, Lua 5.2 compatibility, MoonScript and access to video frame pixels.
-3. Select the tools you need. For vocal separation, add **Fast** or **Quality** under **Vocal separation**.
-4. Check the download size and free space, then click **Install selected**. To install every tool and both vocal profiles, click **Install all**.
-5. When installation finishes, choose **Open Aegisub**. The tools appear under **Automation → Hephaestus → Automata**.
+| Platform | Launcher in `Hephaestus/` | Requirements |
+| --- | --- | --- |
+| Windows x64 | `Hephaestus.exe` | Windows 10 version 1703 or later, or Windows 11. Direct3D 11 with feature level 10.1 or later and structured buffers |
+| Linux x64 | `./Hephaestus` | glibc 2.35+, libstdc++, zlib, GMP, GLib, XCB, XKB, a UTF-8 locale, Vulkan and an X11 or Wayland session |
+| macOS arm64 | `Hephaestus.app` | Apple Silicon, macOS 14+, Metal and an arm64 editor |
 
-The default installation folder is `%LOCALAPPDATA%\Kiterow\Hephaestus`. Use short, local paths without symbolic links or junctions. The installer adds the macro to `automation/autoload` and its modules to `automation/include` in the selected Aegisub profile. The [Kite scripts](https://github.com/Kiterowx/Kite-Aegisub-Scripts) use the same modules. Keep one copy of each module in that profile.
+For text outlines on Unix, provide Pango with Cairo, FreeType and Fontconfig. Keep the executable permissions when extracting on Linux and macOS.
 
-### Portable Aegisub
+On Linux the file chooser uses `xdg-desktop-portal` and a desktop backend such as `xdg-desktop-portal-gtk`. If the chooser is unavailable, merge the portable folders or use the command line. The installer and model imports work offline with either method.
 
-Use the same installer. Click **Choose Aegisub profile** and select the folder containing `aegisub.exe` and `config.json`. Choose **Use existing copy**, then **Choose installation folder** to place Hephaestus alongside the editor. **Download Aegisub** switches back to the standard profile.
+### Copy into Aegisub
 
-For example, this PowerShell command installs Blur for a portable copy of Aegisub.
+1. Close Aegisub. Back up any local changes. Extract the package to a writable folder.
+2. Copy the **Hephaestus** folder and merge the **automation** folder into the same destination. Keep the editor's other scripts and its `config.json`. The result should look like this.
 
-```powershell
-.\hephaestus.exe install --host existing --aegisub "D:\Fansub\Aegisub" --home "D:\Fansub\Hephaestus" --modules blur --device cpu
+```text
+Aegisub/
+  automation/autoload/kite.Hephaestus.lua
+  Hephaestus/
+    native.json
+    releases/portable/
 ```
 
-The profile stores the absolute installation path in `config/kite.Automatons.json`. If the drive letter or folder changes, run the installer again with both new paths. Open **Check → Check installed** to verify the link. If you selected external vocal models, check their paths in **Settings**.
+3. Start Aegisub. Open **Automation → Hephaestus → Automata** for the tools or **Hephaestus → Manage** for settings and diagnostics.
 
-### Updates and diagnostics
+Use the folder containing `aegisub.exe` for a writable Windows installation, including a portable editor. For a protected installation, see the external folder option below. On Linux use the editor's Automation profile (often `~/.aegisub`) or the directory of a portable build that loads `automation/autoload` beside its executable. On macOS use the editor profile, usually `~/Library/Application Support/Aegisub`. Keep both application bundles intact. If you use a different profile, check `?user` in Aegisub.
 
-Close Aegisub, run the new installer and select the same profile and installation folder. Keep your current selection and choose **Update installed**. If you already have all seven tools and both vocal profiles, the button reads **Update all**. The installer downloads missing or changed files. To resume an interrupted download, rerun the installer with the same destination.
+Hephaestus keeps settings, caches and optional models in its own folder. A normal Aegisub installation still manages its own user profile. Keep only one active `kite.Hephaestus.lua`. Install and update the launcher with the Hephaestus package. The [Kite scripts](https://github.com/Kiterowx/Kite-Aegisub-Scripts) keep their own shared modules.
 
-In Aegisub, **Automation → Hephaestus → Manage** opens the installer. **Check installed** checks the selected profile and installed tools. **Settings** lets you choose the compute device, vocal models and separation runtime.
+### Use a separate folder
 
-From PowerShell, use `install --modules timing` for Audio and add `--vocals fast`, `--vocals quality` or `--vocals fast,quality` for vocal separation. Use `--device cpu` to skip CUDA downloads. To start a portable editor, run `.\hephaestus.exe open-aegisub --aegisub "D:\Fansub\Aegisub"`.
+If the editor folder is read-only, extract both folders to a writable location. In Aegisub's preferences, open **Automation → Auto-load path**. Preserve the existing entries, append `|` followed by the full path to the new `automation/autoload` directory and restart the editor. Keep a single active launcher. Update this entry when moving the package. The path setting belongs to Aegisub. Hephaestus keeps its files under the new location. Open **Hephaestus → Manage** from that editor to check the running copy. If you open the installer separately and have multiple editors, use `HEPHAESTUS_AEGISUB` to select the executable for that session.
 
-For diagnostics, run `doctor --home <installation-folder> --aegisub <profile-folder>` with the active executable in `releases/<release>/bin`. Look up `release` in `native.json`. Omitting `--aegisub` skips the profile check. Commands that write JSON reports with `--output` require a new file path.
+### Install selected tools or update
+
+Open the launcher in a **fresh copy** of the complete package. Choose **Install → Choose Aegisub folder**, check the proposed installation folder and choose the tools or **Install all**. For an update, select the same destination and use **Update installed** or **Update all**. Close Aegisub before replacing files. Use **Check → Check installed** after installation.
+
+The installer checks signed local resources and updates the program, launcher, macros and private dependencies together. It preserves settings and imported models. If the launcher has local changes, back them up and compare them with the incoming version. A partial installation needs the complete package to add missing tools. Keep the original bundle until the new version works.
+
+On a portable copy, you can also merge both folders from a new package with the editor closed. Back up `Hephaestus/config` and `Hephaestus/providers` and keep them when merging. Use the installer for managed updates and integrity checks. A file manager that replaces directories instead of merging them may remove unrelated files.
+
+### Upgrading from 2.2.0 or 2.2.1 on Windows
+
+Close Aegisub and back up your profile. Open the new package, choose your existing Aegisub profile and confirm that the destination matches your current Hephaestus folder. Use **Update installed**. The installer keeps the previous release and its resources, copies tool preferences and reuses the Quality model if its checksum matches. If the file is missing or damaged, import a valid copy in **Settings**. For NVIDIA inference, import the CUDA provider for this version.
+
+Run **Check → Check installed** and open the tools in Aegisub before archiving the old release. Keep the active folder listed in `native.json`, the new `config` and `providers` folders, and the profile's `Hephaestus/location.txt` file. If an update stops midway, restart the same installer and select the same destination.
+
+The CLI uses the same offline installer. For example, on Linux with an existing `~/.aegisub` profile, run these commands from the extracted package.
+
+```sh
+./Hephaestus/Hephaestus install --aegisub "$HOME/.aegisub" --modules timing,blur --vocals fast --device cpu
+./Hephaestus/Hephaestus doctor --aegisub "$HOME/.aegisub" --device cpu
+```
+
+Use `--modules all` for the full set. The `--offline` flag remains valid for older commands. Without `--aegisub`, `doctor` checks the local release and skips editor detection. On macOS the command is `Hephaestus/Hephaestus.app/Contents/MacOS/hephaestus`. On Windows use `Hephaestus\Hephaestus.exe`. Set `HEPHAESTUS_AEGISUB` to the full path of a compatible editor if automatic detection fails.
+
+### Video compatibility
+
+Aegisub builds with `get_frame` supply pixels directly. For builds without this API, Blur, Mask and Warp can read frames from a local file through FFmpeg. Use a single video stream matching the editor dimensions. External timecodes, custom video filters, rotations or a different color conversion can change which pixels the tool sees. Use a build with frame access, such as [migration06-01](https://github.com/arch1t3cht/Aegisub/releases/tag/migration06-01), when the editor preview is the reference. Reading a late frame from the file can take longer.
+
+Use a short installation path without semicolons. Some Windows file systems disable short names and some third-party Lua loaders treat semicolons as path separators.
 
 ## Use
 
@@ -90,7 +122,15 @@ Aegisub waits while Timing or Detect loud lines is open. If the project or affec
 
 For scene cuts, choose the video track open in Aegisub. FFmpeg uses the default video track or the first one if none is marked. It skips cover art. CLI requests can set the zero-based `video_stream` index. Decoding falls back to CPU if CUDA is unavailable. Open the exported v1 log from Aegisub's Video menu.
 
-**Fast** uses MDX-Net with ONNX Runtime. **Quality** uses BS-RoFormer with Python and PyTorch. The installer downloads the [vocal models](assets/vocal-models.txt) from their publishers and checks their hashes. Quality caches compiled routines in `%LOCALAPPDATA%\Kiterow\Hephaestus\cache\numba`, including with a portable editor. You can delete this folder while Hephaestus is closed. The next run rebuilds it. Silero VAD generates speech signals on the CPU.
+**Fast** uses MDX-Net Inst HQ 5. **Quality** uses BS-RoFormer 317. Both run with Rust and ONNX Runtime. Silero VAD runs on the CPU. Neither profile requires Python or PyTorch.
+
+To add Quality, install Audio and use **Settings → Import model** with the [original checkpoint](assets/vocal-models.txt) or run `import-model FILE`. The importer verifies the SHA-256 digest and keeps one copy for all releases. The graph reads the verified weights directly. It does not interpret Python objects. If copying the files manually, use `Hephaestus/providers/separator/models/quality/bs-roformer.ckpt`.
+
+Mask and vocal separation use up to four CPU inference threads by default. Set `HEPHAESTUS_INFERENCE_THREADS=2` before opening the editor to reserve more CPU time for other work. The setting accepts values from 1 to 32 and respects the number of available processors. Quality skips inference on all-zero windows and retains the overlap weights. Floating-point results can differ across inference engines and devices.
+
+For NVIDIA inference on Windows or Linux, choose **Settings → Import CUDA folder** or use `import-cuda DIRECTORY` with the matching ONNX Runtime 1.24.4 provider. The three libraries belong in `Hephaestus/providers/cuda`. The system needs a compatible NVIDIA driver, CUDA 12 and cuDNN 9. Use your existing installation or place the runtime libraries in `Hephaestus/providers/nvidia`. To reuse another location, set `HEPHAESTUS_CUDA_BIN` to a list of absolute library directories before launching the editor. Separate them with `;` on Windows or `:` on Linux. Keep the versioned filenames, symlinks on Linux and the cuDNN components together.
+
+Choose **Auto** for CPU fallback or **CUDA** to require GPU inference. Motion uses the NVIDIA driver directly. Model inference on macOS uses the CPU.
 
 ### Muxing
 
@@ -100,22 +140,7 @@ For a tagged release, select one video track, one audio track and one ASS subtit
 
 ## Build
 
-Use Rust with the Windows x64 MSVC toolchain, the C++ build tools and the Windows SDK. In a developer PowerShell, set `HEPHAESTUS_RELEASE_PUBLIC_KEY` to the 64-digit hexadecimal public key of your Ed25519 signing pair. Run `.\build-native.ps1` to compile the application and the package builder. A native x64 MSVC build writes both executables to the Cargo target directory under `release`.
-
-To package a release, run the commands below from the repository root with Python 3.13 x64. Set `$resources` to the active release directory of a full installation with CUDA. The recipes verify its native files, models and runtimes. The Aegisub recipe downloads the upstream build.
-
-Set `$work` to an empty directory outside the repository, `$bin` to the Cargo directory containing the two compiled executables and `$signingKey` to your Ed25519 private key in PKCS#8 DER format. Set `$version` to the release version and `$releaseUrl` to the GitHub Releases download URL for its tag.
-
-```powershell
-python package_aegisub.py "$work/host"
-python runtime_recipe.py "$work/timing.json" --installed $resources
-python native_recipe.py "$work/recipe.json" --version $version --release-url $releaseUrl --resource-root $resources --components "$work/host/host.json" "$work/timing.json"
-& "$bin/hephaestus-pack.exe" "$bin/hephaestus.exe" "$work/recipe.json" $signingKey "$work/release"
-```
-
-Attach every file in `$work/release` to the release for that tag. The executable carries the signed manifest and a BLAKE3 digest for each installed file.
-
-The FFmpeg sources and build recipes for the bundled binaries are available from [FFmpeg](https://github.com/FFmpeg/FFmpeg/tree/8dca1586f468bfcbb78ae3ed618af1361d9f140a) and [FFmpeg-Builds](https://github.com/FFmpeg-Builds/FFmpeg-Builds/tree/5031c6f1082414e53688d39e521849905071070d).
+Follow the [native build and offline packaging guide](docs/BUILD.md). The package builder reads the [per-platform locks](assets/offline), reviewed local files and the Automation sources under `integrations/aegisub`. The [source list](assets/offline-sources.txt) records third-party provenance.
 
 ## License
 

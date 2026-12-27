@@ -1,3 +1,4 @@
+use hephaestus_platform::CommandWindow;
 use std::path::Path;
 
 pub(super) fn analyze(
@@ -61,11 +62,7 @@ pub(super) fn analyze(
         .stdin(Stdio::null())
         .stdout(Stdio::piped())
         .stderr(Stdio::piped());
-    #[cfg(windows)]
-    {
-        use std::os::windows::process::CommandExt;
-        cmd.creation_flags(0x0800_0000);
-    }
+    cmd.hidden();
     let mut child = cmd
         .spawn()
         .map_err(|e| format!("Failed to start FFmpeg: {e}"))?;
@@ -128,7 +125,13 @@ pub(super) fn analyze(
     let spans: Vec<(f64, f64, f64)> = samples
         .iter()
         .enumerate()
-        .map(|(i, &(s, db))| (s, samples.get(i + 1).map_or(s + 20., |n| n.0.min(s + 20.)), db))
+        .map(|(i, &(s, db))| {
+            (
+                s,
+                samples.get(i + 1).map_or(s + 20., |n| n.0.min(s + 20.)),
+                db,
+            )
+        })
         .collect();
     let scores: Vec<Option<(f64, f64, usize)>> = items
         .iter()

@@ -7,6 +7,7 @@ authors.workspace = true
 license.workspace = true
 
 [dependencies]
+hephaestus-platform.workspace = true
 libloading = "0.9"
 gpui.workspace = true
 hephaestus-frame = { path = "../hephaestus-frame", features = ["gpui"] }

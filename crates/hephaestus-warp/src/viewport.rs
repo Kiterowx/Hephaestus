@@ -1260,7 +1260,7 @@ pub fn edit(
             *output.borrow_mut() = Err(err.to_string());
             cx.quit();
         } else {
-            cx.activate(true);
+            hephaestus_frame::activate(cx);
         }
     });
     result.replace(Ok(None))

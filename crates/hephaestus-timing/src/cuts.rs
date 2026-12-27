@@ -1,8 +1,8 @@
 use super::{Export, Progress, ffmpeg_stderr, tool};
+use hephaestus_platform::CommandWindow;
 use std::{
     fs::File,
     io::{self, BufWriter, Read, Write},
-    os::windows::process::CommandExt,
     process::{Command, Stdio},
 };
 
@@ -110,7 +110,7 @@ fn decode(
     cuda: bool,
 ) -> Result<Vec<usize>, String> {
     let mut cmd = Command::new(tool(&r.ffmpeg, "ffmpeg"));
-    cmd.creation_flags(0x08000000).args([
+    cmd.hidden().args([
         "-nostdin",
         "-v",
         "error",

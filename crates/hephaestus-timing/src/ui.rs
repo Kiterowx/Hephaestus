@@ -44,18 +44,9 @@ fn button(text: &'static str) -> gpui::Stateful<gpui::Div> {
         .child(text)
 }
 
-#[cfg(windows)]
-fn stop() {
-    unsafe {
-        windows_sys::Win32::Media::Audio::PlaySoundW(std::ptr::null(), std::ptr::null_mut(), 0);
-    }
-}
-#[cfg(not(windows))]
-fn stop() {}
-
 impl Editor {
     fn page(&mut self, index: usize, cx: &mut Context<Self>) {
-        stop();
+        self.player.stop();
         self.index = index;
         self.texture = texture(&self.scenes[index]);
         self.drag = None;
@@ -68,7 +59,7 @@ impl Editor {
         s.start + ((s.end - s.start) as f64 * f64::from(at.clamp(0., 1.))).round() as i64
     }
     fn play(&mut self, vocals: bool) -> Result<(), String> {
-        stop();
+        self.player.stop();
         let s = &self.scenes[self.index];
         let file = if vocals {
             self.request
@@ -92,20 +83,65 @@ impl Editor {
 #[derive(Default)]
 pub(super) struct Player {
     buffer: Vec<u8>,
+    #[cfg(unix)]
+    playback: Option<(std::process::Child, tempfile::NamedTempFile)>,
 }
 impl Drop for Player {
     fn drop(&mut self) {
-        stop();
+        self.stop();
     }
 }
 impl Player {
+    fn stop(&mut self) {
+        #[cfg(windows)]
+        unsafe {
+            windows_sys::Win32::Media::Audio::PlaySoundW(std::ptr::null(), std::ptr::null_mut(), 0);
+        }
+        #[cfg(unix)]
+        if let Some((mut child, _wav)) = self.playback.take() {
+            let _ = child.kill();
+            let _ = child.wait();
+        }
+    }
+
+    #[cfg(unix)]
+    fn play_wav(&mut self) -> Result<(), String> {
+        use std::{
+            io::Write,
+            process::{Command, Stdio},
+        };
+        let root = hephaestus_platform::root().ok_or("Cannot locate the installation.")?;
+        let player = ["afplay", "pw-play", "paplay", "aplay", "ffplay"]
+            .into_iter()
+            .find_map(|name| hephaestus_platform::find_tool(&root, name).map(|path| (name, path)))
+            .ok_or("Audio preview requires afplay, pw-play, paplay, aplay or ffplay.")?;
+        let mut wav = tempfile::Builder::new()
+            .suffix(".wav")
+            .tempfile_in(crate::audio_cache().map_err(|e| e.to_string())?)
+            .map_err(|e| e.to_string())?;
+        wav.write_all(&self.buffer).map_err(|e| e.to_string())?;
+        let mut command = Command::new(player.1);
+        if player.0 == "ffplay" {
+            command.args(["-nodisp", "-autoexit", "-loglevel", "error"]);
+        }
+        let child = command
+            .arg(wav.path())
+            .stdin(Stdio::null())
+            .spawn()
+            .map_err(|e| e.to_string())?;
+        self.playback = Some((child, wav));
+        Ok(())
+    }
+
     pub(super) fn start(&mut self, samples: Vec<i16>) -> Result<(), String> {
-        stop();
+        self.stop();
         if samples.is_empty() {
             return Err("The selected preview has no audio.".into());
         }
-        let n = u32::try_from(samples.len() * 2)
-            .map_err(|_| "Audio selection exceeds the WAVE size limit.")?;
+        let n = u32::try_from(samples.len().saturating_mul(2))
+            .ok()
+            .filter(|n| *n <= u32::MAX - 36)
+            .ok_or("Audio selection exceeds the WAVE size limit.")?;
         self.buffer.clear();
         self.buffer.extend(b"RIFF");
         self.buffer.extend((n + 36).to_le_bytes());
@@ -138,6 +174,8 @@ impl Player {
                 return Err("Audio playback failed.".into());
             }
         }
+        #[cfg(unix)]
+        self.play_wav()?;
         Ok(())
     }
 }
@@ -283,7 +321,7 @@ pub(super) fn edit(request: Request, scenes: Vec<Scene>) -> Result<Value, String
             *failure.borrow_mut() = Some(e.to_string());
             cx.quit();
         } else {
-            cx.activate(true);
+            hephaestus_frame::activate(cx);
         }
     });
     if let Some(e) = error.take() {

@@ -126,11 +126,20 @@ impl Samples {
         })?;
         let mut scores = Vec::with_capacity(count);
         let mut widths = Vec::with_capacity(count);
-        for i in std::iter::once(offset).chain((0..count).filter(|&i| i != offset)) {
+        let mut stream = reference.video_range(self.first, count)?;
+        let mapped = stream.is_none();
+        for position in 0..count {
+            let i = if mapped && position == 0 {
+                offset
+            } else if mapped && position <= offset {
+                position - 1
+            } else {
+                position
+            };
             if cancelled() {
                 return Err("Measurement cancelled.".into());
             }
-            let image = if i == offset {
+            let image = if !mapped || i == offset {
                 &reference
             } else {
                 &frame(pipe, self.first + i as u32)?
@@ -138,7 +147,7 @@ impl Samples {
             if image.width != reference.width || image.height != reference.height {
                 return Err("Video dimensions changed while sampling.".into());
             }
-            let stats = image.with_bytes(|pixels| {
+            let sample = |pixels: &[u8]| {
                 let mut total = Patch::default();
                 for &index in &patches {
                     let p = patch(image, pixels, self.points[i], self.radius, index);
@@ -147,7 +156,12 @@ impl Samples {
                     total.curvature += p.curvature;
                 }
                 total
-            })?;
+            };
+            let stats = if let Some(frames) = &mut stream {
+                sample(frames.read()?)
+            } else {
+                image.with_bytes(sample)?
+            };
             scores.push(if stats.contrast > 1. {
                 stats.gradient / stats.contrast
             } else {
@@ -161,7 +175,9 @@ impl Samples {
                 );
             }
         }
-        scores[..=offset].rotate_left(1);
+        if mapped {
+            scores[..=offset].rotate_left(1);
+        }
         widths.sort_unstable_by(f64::total_cmp);
         let minimum = widths.get(widths.len() / 20).copied().unwrap_or(0.);
         Ok(Measurement {

@@ -2,7 +2,7 @@ package.preload["Yutils"] = package.preload["Yutils"] or function() return requi
 
 local DependencyControl = require("l0.DependencyControl")
 local depctrl = DependencyControl({
-    name="kite.MotionEngine", moduleName="kite.MotionEngine", version="3.9.3", author="Kiterow",
+    name="kite.MotionEngine", moduleName="kite.MotionEngine", version="3.9.4", author="Kiterow",
     description="Shared motion engine for Moka Motion and AutoMotion", url="https://github.com/Kiterowx/Kite-Aegisub-Scripts", feed="https://raw.githubusercontent.com/Kiterowx/Kite-Aegisub-Scripts/main/DependencyControl.json",
     {
         {"tstools.Yutils", version = "1.0.0", feed = "https://raw.githubusercontent.com/TypesettingTools/Yutils/master/DependencyControl.json"},
@@ -13,16 +13,16 @@ local depctrl = DependencyControl({
         {"arch.Perspective",version="1.2.1",feed="https://raw.githubusercontent.com/TypesettingTools/arch1t3cht-Aegisub-Scripts/main/DependencyControl.json"},
         {"arch.Util",version="0.1.0",feed="https://raw.githubusercontent.com/TypesettingTools/arch1t3cht-Aegisub-Scripts/main/DependencyControl.json"},
         {"ZF.main",version="2.3.0",feed="https://raw.githubusercontent.com/TypesettingTools/zeref-Aegisub-Scripts/main/DependencyControl.json"},
-        {"kite.Core",version="2.1.0",feed="https://raw.githubusercontent.com/Kiterowx/Kite-Aegisub-Scripts/main/DependencyControl.json"},
-        {"kite.UI",version="2.0.5",feed="https://raw.githubusercontent.com/Kiterowx/Kite-Aegisub-Scripts/main/DependencyControl.json"},
-        {"kite.PyBridge",version="2.0.5",feed="https://raw.githubusercontent.com/Kiterowx/Kite-Aegisub-Scripts/main/DependencyControl.json"},
-        {"kite.AssContext",version="2.1.0",feed="https://raw.githubusercontent.com/Kiterowx/Kite-Aegisub-Scripts/main/DependencyControl.json"},
-        {"kite.ShapeOptimizer",version="2.0.2",feed="https://raw.githubusercontent.com/Kiterowx/Kite-Aegisub-Scripts/main/DependencyControl.json"}
+        {"kite.Core",version="2.1.2",feed="https://raw.githubusercontent.com/Kiterowx/Kite-Aegisub-Scripts/main/DependencyControl.json"},
+        {"kite.UI",version="2.0.6",feed="https://raw.githubusercontent.com/Kiterowx/Kite-Aegisub-Scripts/main/DependencyControl.json"},
+        {"kite.PyBridge",version="2.0.6",feed="https://raw.githubusercontent.com/Kiterowx/Kite-Aegisub-Scripts/main/DependencyControl.json"},
+        {"kite.AssContext",version="2.1.1",feed="https://raw.githubusercontent.com/Kiterowx/Kite-Aegisub-Scripts/main/DependencyControl.json"},
+        {"kite.ShapeOptimizer",version="2.0.3",feed="https://raw.githubusercontent.com/Kiterowx/Kite-Aegisub-Scripts/main/DependencyControl.json"}
     }
 })
 local LineCollection, Tags, ASS, AMath, APersp, ArchUtil, ZF, KiteCore, KiteUI, PyBridge, AssContext, ShapeOptimizer = select(2, depctrl:requireModules())
 local script_name = "Moka Motion"
-local script_version = "3.9.3"
+local script_version = "3.9.4"
 local script_namespace = "kite.MokaMotion"
 local LineOps, Media = KiteCore.LineOps, PyBridge.Media
 local clipboard = require("aegisub.clipboard")
@@ -7172,9 +7172,9 @@ Core.DetectAuthoredPeriod = DetectAuthoredPeriod
 Core.ApplyRefinery = ApplyRefinery
 local PathParts
 PathParts = function(path)
-  local directory, name = tostring(path or ""):match("^(.*)[\\/]([^\\/]+)$")
-  directory = directory or "."
-  name = name or tostring(path or "")
+  path = tostring(path or "")
+  local directory = PyBridge.parentPath(path) or "."
+  local name = path:match(PyBridge.isWindows and "([^/\\]+)$" or "([^/]+)$") or path
   local stem = name:gsub("%.[^%.]+$", "")
   return directory, stem
 end
@@ -7264,7 +7264,7 @@ TrimSettingsMain = function()
       controls[3].value = values.x264
       controls[5].value = values.ffmpeg
       if button == "x264..." or button == "FFmpeg..." then
-        local chosen = aegisub.dialog.open("Choose " .. tostring(button == 'x264...' and 'x264' or 'FFmpeg'), "", "", "Executable (*.exe)|*.exe|All files (*.*)|*.*", false, true)
+        local chosen = aegisub.dialog.open("Choose " .. tostring(button == 'x264...' and 'x264' or 'FFmpeg'), "", "", PyBridge.isWindows and "Executable (*.exe)|*.exe|All files (*.*)|*.*" or "All files (*)|*", false, true)
         if chosen then
           if button == "x264..." then
             controls[3].value = chosen
@@ -7347,7 +7347,7 @@ BuildTrimCommands = function(source, window, paths, settings)
   if not (fps) then
     return nil, "The selected frames do not provide a usable frame rate."
   end
-  local start_seconds = string.format("%.6f", startMs / 1000):gsub("0+$", ""):gsub("%.$", "")
+  local start_seconds = string.format("%.6f", startMs / 1000):gsub(",", "."):gsub("0+$", ""):gsub("%.$", "")
   local count = tostring(window.frame_count)
   local timingFilter = "setpts=N/((" .. tostring(fps) .. ")*TB)"
   local ffmpeg = EncoderCommand(settings.ffmpeg, "ffmpeg")
@@ -7801,7 +7801,7 @@ ExactPNGMain = function(subs, sel, active)
     ShowMessage(script_name, "The start time for frame " .. tostring(window.start_frame) .. " is unavailable.")
     return sel
   end
-  local start_seconds = string.format("%.6f", startMs / 1000):gsub("0+$", ""):gsub("%.$", "")
+  local start_seconds = string.format("%.6f", startMs / 1000):gsub(",", "."):gsub("0+$", ""):gsub("%.$", "")
   local destination = aegisub.dialog.save("Choose a name for the PNG sequence", "", "moka_sequence.png", "PNG (*.png)|*.png", false)
   if not (destination and destination ~= "") then
     return sel
@@ -7840,7 +7840,7 @@ ExactPNGMain = function(subs, sel, active)
     tostring(window.start_frame),
     "-compression_level",
     "3",
-    output
+    PyBridge.Media.imageSequencePattern(output)
   }
   aegisub.progress.task("Decoding " .. tostring(window.frame_count) .. " exact frames...")
   local ok, diagnostic, exit_code = RunHiddenCommand({

@@ -10,7 +10,7 @@ use std::{
     collections::BTreeMap,
     ffi::OsString,
     fmt::Write as _,
-    fs::{File, OpenOptions},
+    fs::File,
     io::{BufRead, BufReader, Read, Write},
     path::{Path, PathBuf},
     sync::{
@@ -607,19 +607,10 @@ pub fn run(args: &[OsString]) -> Result<(), String> {
     let [flag, path] = args else {
         return Err(USAGE.into());
     };
-    let token = path
-        .to_str()
-        .and_then(|v| v.strip_prefix(r"\\.\pipe\hephaestus-"));
-    if flag != "--session"
-        || !token.is_some_and(|v| v.len() == 32 && v.bytes().all(|c| c.is_ascii_hexdigit()))
-    {
-        return Err("Invalid Motion session pipe.".into());
+    if flag != "--session" {
+        return Err("Expected --session.".into());
     }
-    let mut file = OpenOptions::new()
-        .read(true)
-        .write(true)
-        .open(path)
-        .map_err(|e| e.to_string())?;
+    let mut file = hephaestus_platform::session(path)?;
     match process(&mut file) {
         Ok(value) => file
             .write_all(value.to_string().as_bytes())

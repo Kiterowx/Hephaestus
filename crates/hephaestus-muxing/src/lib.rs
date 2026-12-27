@@ -4,6 +4,7 @@ mod session;
 mod tagged;
 pub use session::{Composer, Row, session};
 
+use hephaestus_platform::CommandWindow;
 use serde::Deserialize;
 use serde_json::Value;
 use std::{
@@ -109,12 +110,8 @@ fn media_command(name: &str) -> Result<Command, String> {
         .parent()
         .and_then(Path::parent)
         .ok_or("Invalid installation folder")?;
-    let program = base
-        .join("tools/bin")
-        .join(format!("{name}{}", env::consts::EXE_SUFFIX));
-    if !program.is_file() {
-        return Err(format!("{name} is missing. Install Muxing in Hephaestus."));
-    }
+    let program = hephaestus_platform::find_tool(base, name)
+        .ok_or_else(|| format!("{name} is missing. Install MKVToolNix or the Muxing resources."))?;
     Ok(Command::new(
         program.canonicalize().map_err(|e| e.to_string())?,
     ))
@@ -128,11 +125,7 @@ fn execute_with_warnings(
     command: &mut Command,
     warning: Option<&mut String>,
 ) -> Result<Vec<u8>, String> {
-    #[cfg(windows)]
-    {
-        use std::os::windows::process::CommandExt;
-        command.creation_flags(0x08000000);
-    }
+    command.hidden();
     let name = command.get_program().to_string_lossy().into_owned();
     session::check_cancel()?;
     let mut child = command
@@ -565,9 +558,10 @@ fn package_request(
     )
     .map_err(|e| e.to_string())?;
     let mut warning = String::new();
+    let language = if cfg!(windows) { "en" } else { "en_US" };
     execute_with_warnings(
         media_command("mkvmerge")?
-            .args(["--ui-language", "en", "--gui-mode"])
+            .args(["--ui-language", language, "--gui-mode"])
             .arg(format!("@{}", options.display())),
         Some(&mut warning),
     )?;

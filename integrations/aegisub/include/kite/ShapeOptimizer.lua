@@ -1,16 +1,16 @@
 local DependencyControl = require("l0.DependencyControl")
 local depctrl = DependencyControl({
     name = "kite.ShapeOptimizer",
-    version = "2.0.2",
+    version = "2.0.3",
     description = "Shared ASS drawing validation and vector-shape optimization",
     author = "Kiterow",
     url = "https://github.com/Kiterowx/Kite-Aegisub-Scripts",
     moduleName = "kite.ShapeOptimizer",
     feed = "https://raw.githubusercontent.com/Kiterowx/Kite-Aegisub-Scripts/main/DependencyControl.json",
     {
-        {"kite.Core", version = "2.1.0", feed= "https://raw.githubusercontent.com/Kiterowx/Kite-Aegisub-Scripts/main/DependencyControl.json"},
-        {"kite.AssContext", version = "2.1.0", feed= "https://raw.githubusercontent.com/Kiterowx/Kite-Aegisub-Scripts/main/DependencyControl.json"},
-        {"kite.UI", version = "2.0.5", feed= "https://raw.githubusercontent.com/Kiterowx/Kite-Aegisub-Scripts/main/DependencyControl.json"},
+        {"kite.Core", version = "2.1.2", feed= "https://raw.githubusercontent.com/Kiterowx/Kite-Aegisub-Scripts/main/DependencyControl.json"},
+        {"kite.AssContext", version = "2.1.1", feed= "https://raw.githubusercontent.com/Kiterowx/Kite-Aegisub-Scripts/main/DependencyControl.json"},
+        {"kite.UI", version = "2.0.6", feed= "https://raw.githubusercontent.com/Kiterowx/Kite-Aegisub-Scripts/main/DependencyControl.json"},
     },
 })
 local Core, AssContext, KiteUI = depctrl:requireModules()
@@ -258,7 +258,7 @@ return AssDrawing
 end)()
 
 local ShapeOptimizer = (function()
-local moduleVersion = "2.0.2"
+local moduleVersion = "2.0.3"
 local ShapeOptimizer = { VERSION = moduleVersion, version = moduleVersion }
 
 

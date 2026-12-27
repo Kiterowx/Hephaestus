@@ -7,7 +7,7 @@ use serde_json::{Value, json};
 use std::{
     cell::RefCell,
     ffi::OsStr,
-    fs::{File, OpenOptions},
+    fs::File,
     io::{BufRead, BufReader, Read, Write},
     rc::Rc,
 };
@@ -167,7 +167,7 @@ fn choose(tracks: Vec<String>) -> Result<Value, String> {
             *outcome.borrow_mut() = Err(e.to_string());
             cx.quit();
         } else {
-            cx.activate(true);
+            hephaestus_frame::activate(cx);
         }
     });
     result.replace(Ok(Value::Null))
@@ -197,18 +197,7 @@ fn read_tracks(stream: &File) -> Result<Vec<String>, String> {
 }
 
 pub fn session(path: &OsStr) -> Result<(), String> {
-    if !path
-        .to_str()
-        .and_then(|s| s.strip_prefix(r"\\.\pipe\hephaestus-"))
-        .is_some_and(|token| token.len() == 32 && token.bytes().all(|b| b.is_ascii_hexdigit()))
-    {
-        return Err("Invalid history session name.".into());
-    }
-    let mut stream = OpenOptions::new()
-        .read(true)
-        .write(true)
-        .open(path)
-        .map_err(|e| e.to_string())?;
+    let mut stream = hephaestus_platform::session(path)?;
     match read_tracks(&stream).and_then(choose) {
         Ok(value) => stream
             .write_all(value.to_string().as_bytes())

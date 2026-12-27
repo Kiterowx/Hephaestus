@@ -22,11 +22,12 @@ pub(super) fn vocals(
     if n == 0 {
         return Ok(());
     }
-    let peak = mix
-        .iter()
-        .fold(0f32, |m, s| m.max(s[0].abs()).max(s[1].abs()));
-    if !peak.is_finite() {
-        return Err("non-finite input".into());
+    let mut peak = 0f32;
+    for &sample in mix.iter().flatten() {
+        if !sample.is_finite() {
+            return Err("non-finite input".into());
+        }
+        peak = peak.max(sample.abs());
     }
     if peak == 0.0 {
         return Ok(());
@@ -65,15 +66,8 @@ pub(super) fn vocals(
 
     let mut seg = vec![[0f32; 2]; PADW];
     let mut tensor = vec![0f32; 4 * PLANE];
-    let mut acc = vec![[0f32; 3]; n];
-
-    let src = |p: usize| -> [f32; 2] {
-        match p.checked_sub(TRIM) {
-            Some(o) if o < n => [mix[o][0] / peak, mix[o][1] / peak],
-            _ => [0.0; 2],
-        }
-    };
-
+    let mut acc = vec![[0f32; 3]; n.min(WIN)];
+    let mut mx = 0f32;
     let mut idx = 0;
     let mut i = 0;
     while i < TRIM + n {
@@ -89,7 +83,10 @@ pub(super) fn vocals(
             } else {
                 q
             }) as usize;
-            *s = src(i + c);
+            *s = match (i + c).checked_sub(TRIM) {
+                Some(o) if o < n => [mix[o][0] / peak, mix[o][1] / peak],
+                _ => [0.0; 2],
+            };
         }
 
         for t0 in (0..DIMT).step_by(BLK) {
@@ -173,25 +170,23 @@ pub(super) fn vocals(
             };
             let y = seg[s + HALF];
             let e = inv_env[s + HALF];
-            let a = &mut acc[i + s - TRIM];
+            let a = &mut acc[(i + s - TRIM) % WIN];
             a[0] += ((y[0] * e) as f64 * w) as f32;
             a[1] += ((y[1] * e) as f64 * w) as f32;
             a[2] += w as f32;
         }
 
+        for pos in i.saturating_sub(TRIM)..(i + STEP - TRIM).min(n) {
+            let a = std::mem::take(&mut acc[pos % WIN]);
+            for c in 0..2 {
+                let inst = if a[2] > 0.0 { a[c] / a[2] } else { 0.0 };
+                let v = (mix[pos][c] / peak - 1.01 * inst) * peak;
+                mix[pos][c] = v;
+                mx = mx.max(v.abs());
+            }
+        }
         idx += 1;
         i += STEP;
-    }
-
-    let mut mx = 0f32;
-    for (s, a) in mix.iter_mut().zip(&acc) {
-        let d = a[2];
-        for c in 0..2 {
-            let inst = if d > 0.0 { a[c] / d } else { 0.0 };
-            let v = (s[c] / peak - 1.01 * inst) * peak;
-            s[c] = v;
-            mx = mx.max(v.abs());
-        }
     }
     if mx > 1.0 {
         let g = 1.0 / mx;

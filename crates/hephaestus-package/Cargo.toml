@@ -7,10 +7,10 @@ authors.workspace = true
 license.workspace = true
 
 [dependencies]
+hephaestus-platform.workspace = true
 blake3 = { version = "1.8", features = ["pure"] }
 flate2 = "1"
 hex = "0.4"
-libloading = "0.9"
 memchr = "2"
 ring = "0.17"
 serde = { version = "1", features = ["derive"] }
@@ -20,3 +20,6 @@ tempfile = "3"
 [target.'cfg(windows)'.dependencies]
 windows-registry = "0.5"
 windows-sys = { version = "0.61", features = ["Win32_Storage_FileSystem", "Win32_System_SystemInformation", "Win32_System_SystemServices", "Win32_System_Threading"] }
+
+[target.'cfg(unix)'.dependencies]
+libc = "0.2"

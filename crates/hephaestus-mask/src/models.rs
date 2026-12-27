@@ -19,10 +19,15 @@ fn auto() -> String {
     "auto".into()
 }
 
+struct LoadedModel {
+    session: Session,
+    provider: &'static str,
+}
+
 pub struct Models {
     settings: Settings,
-    sam: Option<Session>,
-    lama: Option<Session>,
+    sam: Option<LoadedModel>,
+    lama: Option<LoadedModel>,
     runtime: Option<hephaestus_ort::Runtime>,
 }
 
@@ -36,11 +41,19 @@ impl Models {
         }
     }
 
-    pub fn providers(home: &std::path::Path, gpu: bool) -> Result<Vec<String>, String> {
-        let runtime = hephaestus_ort::Runtime::load(home, gpu)?;
+    fn runtime(&mut self) -> Result<&hephaestus_ort::Runtime, String> {
+        if self.runtime.is_none() {
+            self.runtime = Some(hephaestus_ort::Runtime::load(
+                &self.settings.home,
+                &self.settings.device,
+            )?);
+        }
+        Ok(self.runtime.as_ref().unwrap())
+    }
+
+    pub fn providers(&mut self) -> Result<Vec<String>, String> {
         let mut names = vec!["CPU".to_owned()];
-        if gpu
-            && runtime.has_cuda_provider
+        if self.runtime()?.has_cuda_provider
             && ep::CUDA::default()
                 .is_available()
                 .map_err(|e| e.to_string())?
@@ -54,19 +67,16 @@ impl Models {
         self.load(segment, false).map(|_| ())
     }
 
-    fn load(&mut self, sam: bool, cpu: bool) -> Result<&mut Session, String> {
-        if self.runtime.is_none() {
-            self.runtime = Some(hephaestus_ort::Runtime::load(
-                &self.settings.home,
-                self.settings.device != "cpu",
-            )?);
-        }
-        if self.settings.device != "cpu" {
-            if sam {
-                self.lama.take();
-            } else {
-                self.sam.take();
-            }
+    pub fn check_provider(&mut self, segment: bool) -> Result<&'static str, String> {
+        self.load(segment, false).map(|model| model.provider)
+    }
+
+    fn load(&mut self, sam: bool, cpu: bool) -> Result<&mut LoadedModel, String> {
+        let cuda = self.runtime()?.has_cuda_provider;
+        if sam {
+            self.lama.take();
+        } else {
+            self.sam.take();
         }
         let target = if sam { &mut self.sam } else { &mut self.lama };
         if target.is_none() {
@@ -100,15 +110,21 @@ impl Models {
                 self.settings.device.as_str()
             };
             let devices: &[&str] = match requested {
-                "auto" if self.runtime.as_ref().unwrap().has_cuda_provider => &["cuda", "cpu"],
+                "auto" if cuda => &["cuda", "cpu"],
                 "auto" | "cpu" => &["cpu"],
-                "cuda" => &["cuda"],
+                "cuda" if cuda => &["cuda"],
+                "cuda" => return Err("Import the CUDA provider for Mask or select Auto.".into()),
                 _ => return Err(format!("Unknown compute device: {requested}")),
             };
             let mut errors = Vec::new();
             for &name in devices {
                 let result = (|| -> Result<Session, String> {
-                    let builder = Session::builder().map_err(|e| e.to_string())?;
+                    let builder = Session::builder()
+                        .map_err(|e| e.to_string())?
+                        .with_intra_threads(hephaestus_ort::inference_threads())
+                        .map_err(|e| e.to_string())?
+                        .with_intra_op_spinning(false)
+                        .map_err(|e| e.to_string())?;
                     let builder = if name == "cuda" && !sam {
                         builder.with_quant_qdq(false).map_err(|e| e.to_string())?
                     } else {
@@ -140,7 +156,10 @@ impl Models {
                 })();
                 match result {
                     Ok(s) => {
-                        *target = Some(s);
+                        *target = Some(LoadedModel {
+                            session: s,
+                            provider: if name == "cuda" { "CUDA" } else { "CPU" },
+                        });
                         break;
                     }
                     Err(e) => errors.push(format!("{name}: {e}")),
@@ -167,14 +186,14 @@ impl Models {
                 .map(|outputs| outputs.into_iter().map(|(_, v)| v).collect())
                 .map_err(|e| e.to_string())
         };
-        match run(self.load(sam, false)?) {
+        match run(&mut self.load(sam, false)?.session) {
             Err(e) if self.settings.device == "auto" => {
                 if sam {
                     self.sam.take();
                 } else {
                     self.lama.take();
                 }
-                run(self.load(sam, true)?).map_err(|cpu| format!("{e}\nCPU: {cpu}"))
+                run(&mut self.load(sam, true)?.session).map_err(|cpu| format!("{e}\nCPU: {cpu}"))
             }
             result => result,
         }

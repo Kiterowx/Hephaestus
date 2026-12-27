@@ -7,12 +7,20 @@ authors.workspace = true
 license.workspace = true
 
 [features]
-gpui = ["dep:gpui","dep:image"]
+gpui = ["dep:gpui", "dep:image", "dep:x11rb"]
 
 [dependencies]
+hephaestus-platform.workspace = true
 gpui = { workspace = true, optional = true }
 image = { version = "0.25", default-features = false, optional = true }
 serde = { version = "1", features = ["derive"] }
 
 [target.'cfg(windows)'.dependencies]
 windows-sys = { version = "0.61", features = ["Win32_Foundation", "Win32_System_Memory"] }
+
+[target.'cfg(target_os = "linux")'.dependencies]
+gpui = { workspace = true, optional = true, features = ["x11", "wayland"] }
+x11rb = { version = "0.13", optional = true, features = ["allow-unsafe-code"] }
+
+[target.'cfg(target_os = "macos")'.dependencies]
+gpui = { workspace = true, optional = true, features = ["runtime_shaders", "font-kit"] }

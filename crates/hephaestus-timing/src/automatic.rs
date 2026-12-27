@@ -1548,7 +1548,7 @@ fn show(mut data: Value, view: View) -> Result<Value, String> {
             *saved.borrow_mut() = json!({"error": e.to_string()});
             cx.quit();
         } else {
-            cx.activate(true);
+            hephaestus_frame::activate(cx);
         }
     });
     Ok(out.take())

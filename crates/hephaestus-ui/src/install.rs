@@ -1,3 +1,7 @@
+mod import;
+#[cfg(target_os = "linux")]
+mod x11;
+
 use gpui::{
     App, Application, Bounds, Context, PathPromptOptions, Window, WindowBounds, WindowOptions, div,
     prelude::*, px, relative, rgb, size,
@@ -46,6 +50,21 @@ fn module_name(id: &str) -> &'static str {
         .map_or("All modules", |&(_, label)| label)
 }
 
+fn picker_error(error: impl std::fmt::Display) -> String {
+    let message = error.to_string();
+    #[cfg(target_os = "linux")]
+    if message.to_ascii_lowercase().contains("portal") {
+        return "File chooser unavailable. Check xdg-desktop-portal or merge the portable folders manually.".into();
+    }
+    message
+}
+
+#[derive(Clone, Copy, PartialEq)]
+enum ImportStage {
+    Choosing,
+    Copying,
+}
+
 #[derive(Default)]
 struct Installer {
     tab: Tab,
@@ -60,8 +79,6 @@ struct Installer {
     generation: u64,
     home: PathBuf,
     profile: PathBuf,
-    portable: Option<PathBuf>,
-    host: &'static str,
     modules: BTreeSet<String>,
     installed: BTreeSet<String>,
     vocals: BTreeSet<String>,
@@ -72,6 +89,7 @@ struct Installer {
     revision: u64,
     status: String,
     busy: bool,
+    importing: Option<ImportStage>,
     completed: bool,
 }
 
@@ -86,17 +104,16 @@ impl Installer {
     fn estimate(&mut self, cx: &mut Context<Self>) {
         self.revision += 1;
         let revision = self.revision;
-        let (home, profile, mut modules, host) = (
+        let (home, profile, mut modules) = (
             self.home.clone(),
             self.profile.clone(),
             self.modules.clone(),
-            self.host,
         );
         let device = self.settings.device.as_str();
         let all = modules.is_empty();
         let vocals = if all {
             modules.extend(MODULES.iter().map(|&(id, _)| id.to_owned()));
-            hephaestus_package::VOCAL_PROFILES.map(str::to_owned).into()
+            hephaestus_package::packaged_profiles()
         } else if modules.contains("timing") {
             self.vocals.clone()
         } else {
@@ -104,10 +121,12 @@ impl Installer {
         };
         self.estimate = "Calculating space…".into();
         let calculation = cx.background_executor().spawn(async move {
-            let target = hephaestus_package::host::resolve(host, &profile, &home);
+            let target = hephaestus_package::host::resolve("existing", &profile, &home);
             let missing_host = target.is_err();
             let estimate = target.and_then(|managed| {
-                hephaestus_package::install_size(&home, &profile, &modules, &vocals, managed, device)
+                hephaestus_package::install_size(
+                    &home, &profile, &modules, &vocals, managed, device,
+                )
             });
             (estimate, missing_host)
         });
@@ -118,9 +137,7 @@ impl Installer {
                     view.missing_host = missing_host;
                     view.estimate = match result {
                         Ok(size) => format!(
-                            "{}: {:.1} MB   ·   Space needed: {:.1} MB   ·   Available: {:.1} MB",
-                            if all { "Full download" } else { "Download" },
-                            size.download as f64 / 1e6,
+                            "Offline   ·   Space needed: {:.1} MB   ·   Available: {:.1} MB",
                             size.required as f64 / 1e6,
                             size.available as f64 / 1e6
                         ),
@@ -141,28 +158,33 @@ impl Installer {
             prompt: Some("Choose folder".into()),
         });
         cx.spawn(async move |view, cx| {
-            let result = dialog.await;
+            let result = dialog
+                .await
+                .map_err(picker_error)
+                .and_then(|paths| paths.map_err(picker_error));
             let _ = view.update(cx, |view, cx| {
                 match result {
-                    Ok(Ok(Some(paths))) => {
+                    Ok(Some(paths)) => {
                         let Some(path) = paths.into_iter().next() else {
                             return;
                         };
                         match target {
+                            Target::Separator | Target::Models => view.settings_status.clear(),
+                            Target::Home | Target::Profile => view.status.clear(),
+                        }
+                        match target {
                             Target::Separator => view.settings.separator = Some(path),
                             Target::Models => view.settings.separator_models = Some(path),
                             Target::Home | Target::Profile => {
-                                if matches!(target, Target::Profile) {
-                                    view.host = "auto";
-                                    view.portable = None;
-                                }
                                 view.relocate(target, path, cx);
                             }
                         }
                     }
-                    Ok(Err(error)) => view.status = error.to_string(),
-                    Err(error) => view.status = error.to_string(),
-                    _ => {}
+                    Err(error) => match target {
+                        Target::Separator | Target::Models => view.settings_status = error,
+                        Target::Home | Target::Profile => view.status = error,
+                    },
+                    Ok(None) => {}
                 }
                 cx.notify();
             });
@@ -173,20 +195,28 @@ impl Installer {
     fn relocate(&mut self, target: Target, path: PathBuf, cx: &mut Context<Self>) {
         let previous_home = self.home.clone();
         if matches!(target, Target::Profile) {
-            if hephaestus_package::default_home(&self.profile).ok().as_ref() == Some(&self.home) {
-                if let Ok(home) = hephaestus_package::default_home(&path) {
-                    self.home = home;
+            if hephaestus_package::default_home(&self.profile)
+                .ok()
+                .as_ref()
+                == Some(&self.home)
+            {
+                match hephaestus_package::default_home(&path) {
+                    Ok(home) => self.home = home,
+                    Err(error) => {
+                        self.status = error.to_string();
+                        return;
+                    }
                 }
             }
             self.profile = path;
-            if let Some(services) = self.services {
-                self.settings = (services.load_settings)(&self.profile, &self.home);
-                self.settings_status.clear();
-            }
         } else {
             self.home = path;
         }
         if self.home != previous_home || matches!(target, Target::Profile) {
+            if let Some(services) = self.services {
+                self.settings = (services.load_settings)(&self.profile, &self.home);
+                self.settings_status.clear();
+            }
             self.modules.clear();
             self.vocals.clear();
             self.load_modules();
@@ -208,22 +238,31 @@ impl Installer {
             return;
         }
         if all {
-            self.vocals
-                .extend(hephaestus_package::VOCAL_PROFILES.map(str::to_owned));
+            self.vocals.extend(hephaestus_package::packaged_profiles());
             self.modules
                 .extend(MODULES.iter().map(|&(id, _)| id.to_owned()));
             self.estimate(cx);
         }
         let modules = self.modules.iter().cloned().collect::<Vec<_>>().join(",");
+        let device = if self.settings.device == Device::Cuda
+            && !self.installed.is_empty()
+            && self.services.is_some_and(|services| {
+                (services.load_settings)(&self.profile, &self.home).device == Device::Cuda
+            })
+        {
+            "installed"
+        } else {
+            self.settings.device.as_str()
+        };
         let args = vec![
             OsString::from("--home"),
             self.home.clone().into_os_string(),
             "--aegisub".into(),
             self.profile.clone().into_os_string(),
             "--host".into(),
-            self.host.into(),
+            "existing".into(),
             "--device".into(),
-            self.settings.device.as_str().into(),
+            device.into(),
             "--modules".into(),
             modules.into(),
             "--vocals".into(),
@@ -250,6 +289,7 @@ impl Installer {
         self.busy = true;
         self.status = "Verifying and installing selected resources…".into();
         self.progress = Arc::default();
+        let migrating = hephaestus_package::legacy_install(&self.home);
         let progress = self.progress.clone();
         cx.spawn(async move |view, cx| {
             loop {
@@ -284,7 +324,16 @@ impl Installer {
                 }
                 view.completed = result.is_ok();
                 view.status = result.err().unwrap_or_else(|| {
-                    if view.embedded {
+                    if migrating {
+                        let mut status = String::from("Updated from 2.2. Previous files were kept. Import the new CUDA provider if needed.");
+                        if view.vocals.contains("quality")
+                            && !hephaestus_package::packaged_profiles().contains("quality")
+                            && !view.home.join(hephaestus_package::QUALITY_MODEL).is_file()
+                        {
+                            status.push_str(" Import a valid model to enable Quality.");
+                        }
+                        status
+                    } else if view.embedded {
                         "Installation complete. Reload Automation scripts in Aegisub.".into()
                     } else {
                         "Installation complete.".into()
@@ -373,26 +422,25 @@ impl Installer {
             self.settings.device,
         );
         cx.spawn(async move |view, cx| {
-            for module in modules {
-                let (home, profile) = (home.clone(), profile.clone());
-                let result = cx
-                    .background_executor()
-                    .spawn(async move { (services.doctor)(&home, &profile, module, device) })
-                    .await;
-                let current = view.update(cx, |v, cx| {
-                    let current = v.generation == generation;
-                    if current {
-                        v.results.push((module, result));
-                        cx.notify();
-                    }
-                    current
-                });
-                if !matches!(current, Ok(true)) {
-                    return;
-                }
-            }
+            let (modules, result) = cx
+                .background_executor()
+                .spawn(async move {
+                    let result = (services.doctor)(&home, &profile, &modules, device);
+                    (modules, result)
+                })
+                .await;
             let _ = view.update(cx, |v, cx| {
                 if v.generation == generation {
+                    v.results = match result {
+                        Ok(reports) => modules
+                            .into_iter()
+                            .zip(reports.into_iter().map(Ok))
+                            .collect(),
+                        Err(error) => modules
+                            .into_iter()
+                            .map(|id| (id, Err(error.clone())))
+                            .collect(),
+                    };
                     v.checking = false;
                     cx.notify();
                 }
@@ -512,12 +560,14 @@ impl Installer {
         }
         let done = self.results.len();
         let summary = if self.checking {
-            format!(
-                "Checking {} of {}: {}…",
-                done + 1,
-                self.check_total,
-                self.home.display()
-            )
+            if self.check_total > 1 {
+                format!(
+                    "Checking {} installed tools and shared resources…",
+                    self.check_total
+                )
+            } else {
+                "Checking the installation…".into()
+            }
         } else if self.results.is_empty() {
             if installed.is_empty() {
                 "No modules are installed in this folder. Check everything runs every diagnostic."
@@ -607,16 +657,6 @@ impl Installer {
         }
         view.child(actions)
             .child(summary)
-            .when(self.checking, |d| {
-                d.child(
-                    div().h(px(5.)).w_full().bg(rgb(0x404449)).child(
-                        div()
-                            .h_full()
-                            .w(relative(done as f32 / self.check_total.max(1) as f32))
-                            .bg(rgb(0xd08a45)),
-                    ),
-                )
-            })
             .child(results)
             .child(div().flex_1())
             .child(
@@ -671,17 +711,40 @@ impl Installer {
             .child(if self.probing {
                 "Detecting compute devices…".to_string()
             } else {
-                self.settings
-                    .adapter
-                    .clone()
-                    .unwrap_or_else(|| "No CUDA adapter detected.".into())
+                self.settings.adapter.clone().unwrap_or_else(|| {
+                    if cfg!(target_os = "macos") {
+                        "CPU inference. Metal renders the interface.".into()
+                    } else {
+                        "No CUDA adapter detected.".into()
+                    }
+                })
             })
-            .child("Vocal separator")
+            .when(!self.checking && !self.installed.is_empty(), |d| {
+                d.child(
+                    div()
+                        .flex()
+                        .flex_wrap()
+                        .gap_2()
+                        .when(self.installed.contains("timing"), |row| {
+                            row.child(super::button("Import model", false).on_click(cx.listener(
+                                |view, _, _, cx| view.import(import::Resource::Model, cx),
+                            )))
+                        })
+                        .when(!cfg!(target_os = "macos"), |row| {
+                            row.child(super::button("Import CUDA folder", false).on_click(
+                                cx.listener(|view, _, _, cx| {
+                                    view.import(import::Resource::Cuda, cx)
+                                }),
+                            ))
+                        }),
+                )
+            })
+            .child("Vocal separation · Local models run without Python")
             .child(self.path_row(
                 Target::Separator,
-                "Choose runtime",
-                "Reset runtime",
-                "Automatic runtime",
+                "Legacy models",
+                "Clear path",
+                "Optional folder containing models/fast or models/quality",
                 self.settings.separator.as_ref(),
                 cx,
             ))
@@ -689,7 +752,7 @@ impl Installer {
                 Target::Models,
                 "Choose models",
                 "Reset models",
-                "Automatic models",
+                "Installed or imported models",
                 self.settings.separator_models.as_ref(),
                 cx,
             ))
@@ -740,6 +803,16 @@ impl Render for Installer {
                     .text_color(rgb(0xa9a49b))
                     .child("by Kiterow · github.com/Kiterowx/Hephaestus"),
             );
+        if let Some(stage) = self.importing {
+            return view.child(match stage {
+                ImportStage::Choosing => {
+                    "Select a local file or folder, or cancel to return to Settings."
+                }
+                ImportStage::Copying => {
+                    "Importing local files. The original files will stay in place."
+                }
+            });
+        }
         if self.busy {
             let (stage, fraction) = self.progress.snapshot();
             return view
@@ -799,8 +872,8 @@ impl Render for Installer {
             ),
             (
                 Target::Profile,
-                "Aegisub profile",
-                "Choose Aegisub profile",
+                "Aegisub folder",
+                "Choose Aegisub folder",
                 &self.profile,
             ),
         ] {
@@ -823,45 +896,9 @@ impl Render for Installer {
                 });
             view = view.child(label).child(row);
         }
-        let standard =
-            std::env::var_os("APPDATA").map(|appdata| PathBuf::from(appdata).join("Aegisub"));
-        let mut hosts = div().flex().flex_wrap().gap_2();
-        for (mode, label) in [
-            ("auto", "Detect automatically"),
-            ("managed", "Download Aegisub"),
-            ("existing", "Use existing copy"),
-        ] {
-            let standard = standard.clone();
-            hosts = hosts.child(super::button(label, self.host == mode).when(
-                !self.busy && !self.completed && (mode != "managed" || standard.is_some()),
-                |button| {
-                    button.on_click(cx.listener(move |view, _, _, cx| {
-                        view.host = mode;
-                        let path = if mode == "managed" {
-                            let path = standard.clone().filter(|path| *path != view.profile);
-                            if path.is_some() {
-                                view.portable = Some(view.profile.clone());
-                            }
-                            path
-                        } else {
-                            view.portable.take()
-                        };
-                        match path {
-                            Some(path) => view.relocate(Target::Profile, path, cx),
-                            None => view.estimate(cx),
-                        }
-                        cx.notify();
-                    }))
-                },
-            ));
+        if self.missing_host {
+            view = view.child("Choose the Aegisub folder or an existing Automation profile.");
         }
-        view = view
-            .child(if self.missing_host {
-                "This profile requires 64-bit Aegisub with LuaJIT and video frame access."
-            } else {
-                "Aegisub"
-            })
-            .child(hosts);
         let mut tools = div().flex().flex_wrap().gap_2();
         for (module, label) in MODULES {
             let active = self.modules.contains(module);
@@ -881,14 +918,17 @@ impl Render for Installer {
             );
         }
         let timing = self.modules.contains("timing");
-        let full = self.modules.len() == MODULES.len()
-            && self.vocals.len() == hephaestus_package::VOCAL_PROFILES.len();
+        let packaged = hephaestus_package::packaged_profiles();
+        let full = self.modules.len() == MODULES.len() && packaged.is_subset(&self.vocals);
         let mut profiles = div()
             .flex()
             .gap_2()
             .items_center()
             .child("Vocal separation");
         for (profile, label) in [("fast", "Fast"), ("quality", "Quality")] {
+            if !hephaestus_package::packaged_profiles().contains(profile) {
+                continue;
+            }
             let installed = self.installed_vocals.contains(profile);
             profiles = profiles.child(
                 super::button(label, self.vocals.contains(profile))
@@ -944,7 +984,7 @@ impl Render for Installer {
                             super::button(
                                 if full {
                                     if self.installed.len() == MODULES.len()
-                                        && self.installed_vocals.len() == 2
+                                        && packaged.is_subset(&self.installed_vocals)
                                     {
                                         "Update all"
                                     } else {
@@ -963,12 +1003,15 @@ impl Render for Installer {
                         )
                     },
                 )
-                .when(!self.busy && !self.completed && !self.missing_host && !full, |d| {
-                    d.child(
-                        super::button("Install all", self.modules.is_empty())
-                            .on_click(cx.listener(|v, _, _, cx| v.start(true, cx))),
-                    )
-                }),
+                .when(
+                    !self.busy && !self.completed && !self.missing_host && !full,
+                    |d| {
+                        d.child(
+                            super::button("Install all", self.modules.is_empty())
+                                .on_click(cx.listener(|v, _, _, cx| v.start(true, cx))),
+                        )
+                    },
+                ),
         )
     }
 }
@@ -1016,10 +1059,11 @@ pub fn open(mode: InstallWindow) -> Result<(), String> {
             if let Err(error) = cx.open_window(options, move |w, cx| {
                 w.set_window_title(TITLE);
                 let installer = cx.new(|cx| {
-                    let mut installer = Installer {
-                        host: "auto",
-                        ..Default::default()
-                    };
+                    let mut installer = Installer::default();
+                    #[cfg(target_os = "linux")]
+                    if cx.compositor_name() == "X11" {
+                        x11::watch_display(cx);
+                    }
                     match mode {
                         InstallWindow::Setup {
                             profile,
@@ -1049,7 +1093,7 @@ pub fn open(mode: InstallWindow) -> Result<(), String> {
                         if view.busy {
                             view.progress.cancel();
                         }
-                        !view.busy
+                        !view.busy && view.importing.is_none()
                     })
                 });
                 installer
@@ -1057,7 +1101,7 @@ pub fn open(mode: InstallWindow) -> Result<(), String> {
                 *copy.borrow_mut() = Err(error.to_string());
                 cx.quit();
             } else {
-                cx.activate(true);
+                hephaestus_frame::activate(cx);
             }
         });
     result.replace(Ok(()))

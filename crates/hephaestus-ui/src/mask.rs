@@ -916,7 +916,7 @@ pub fn edit(data: Editor) -> Result<Option<Value>, String> {
             *outcome.borrow_mut() = Err(e.to_string());
             cx.quit();
         } else {
-            cx.activate(true);
+            hephaestus_frame::activate(cx);
         }
     });
     output.replace(Ok(None))

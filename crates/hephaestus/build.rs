@@ -11,10 +11,10 @@ fn main() {
         && std::env::var("PROFILE").as_deref() == Ok("release")
     {
         for library in ["msvcrt", "vcruntime", "libucrt"] {
-            println!("cargo:rustc-link-arg-bin=hephaestus=/NODEFAULTLIB:{library}.lib");
+            println!("cargo:rustc-link-arg-bins=/NODEFAULTLIB:{library}.lib");
         }
         for library in ["libcmt", "libvcruntime", "ucrt"] {
-            println!("cargo:rustc-link-arg-bin=hephaestus=/DEFAULTLIB:{library}.lib");
+            println!("cargo:rustc-link-arg-bins=/DEFAULTLIB:{library}.lib");
         }
     }
 }

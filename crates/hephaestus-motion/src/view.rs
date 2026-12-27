@@ -989,7 +989,7 @@ pub(super) fn edit(session: Arc<Session>, frame: Arc<RenderImage>) -> Result<Val
             })
         });
         match opened {
-            Ok(_) => cx.activate(true),
+            Ok(_) => hephaestus_frame::activate(cx),
             Err(e) => {
                 *output.borrow_mut() = Err(e.to_string());
                 cx.quit();

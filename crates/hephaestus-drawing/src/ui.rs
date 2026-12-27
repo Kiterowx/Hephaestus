@@ -633,7 +633,7 @@ pub(super) fn edit(request: Request) -> Result<Value, String> {
             *copy.borrow_mut() = Err(error.to_string());
             cx.quit();
         } else {
-            cx.activate(true);
+            hephaestus_frame::activate(cx);
         }
     });
     value.replace(Ok(Value::Null))

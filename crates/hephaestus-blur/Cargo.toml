@@ -7,6 +7,7 @@ authors.workspace = true
 license.workspace = true
 
 [dependencies]
+hephaestus-platform.workspace = true
 gpui.workspace = true
 hephaestus-frame = { path = "../hephaestus-frame", features = ["gpui"] }
 hephaestus-ass = { path = "../hephaestus-ass", features = ["gpui"] }

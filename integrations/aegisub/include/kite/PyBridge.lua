@@ -1,21 +1,21 @@
 local DependencyControl = require("l0.DependencyControl")
 local depctrl = DependencyControl({
     name = "kite.PyBridge",
-    version = "2.0.5",
+    version = "2.0.6",
     description = "Shared process, filesystem and project-media utilities for Kite macros",
     author = "Kiterow",
     url = "https://github.com/Kiterowx/Kite-Aegisub-Scripts",
     moduleName = "kite.PyBridge",
     feed = "https://raw.githubusercontent.com/Kiterowx/Kite-Aegisub-Scripts/main/DependencyControl.json",
     {
-        {"kite.Core", version = "2.1.0", feed= "https://raw.githubusercontent.com/Kiterowx/Kite-Aegisub-Scripts/main/DependencyControl.json"},
+        {"kite.Core", version = "2.1.2", feed= "https://raw.githubusercontent.com/Kiterowx/Kite-Aegisub-Scripts/main/DependencyControl.json"},
         {"aka.command", version = "1.0.2", feed= "https://raw.githubusercontent.com/Akatmks/Akatsumekusa-Aegisub-Scripts/master/DependencyControl.json"},
     },
 })
 local Core, command = depctrl:requireModules()
 
 local PyBridge = (function()
-local moduleVersion = "2.0.5"
+local moduleVersion = "2.0.6"
 local PyBridge = { VERSION = moduleVersion, version = moduleVersion }
 local unpack = table.unpack or unpack
 
@@ -75,25 +75,24 @@ end
 
 local trim = Core.trim
 
-local function decodedPath(specification)
-    if not aegisub or type(aegisub.decode_path) ~= "function" then return nil end
-    local ok, value = pcall(aegisub.decode_path, specification)
-    if not ok or type(value) ~= "string" or value == "" or value == specification then return nil end
+local decodedPath = Core.LineOps.decodedPath
+local joinPath = Core.LineOps.joinPath
+local parentPath = Core.LineOps.parentPath
+
+if ffi and not PyBridge.isWindows then
+    ffi.cdef[[
+        char *kite_realpath(const char *, char *) __asm__("realpath");
+        void kite_free(void *) __asm__("free");
+    ]]
+end
+
+function PyBridge.realPath(path)
+    if PyBridge.isWindows or not ffi or type(path)~="string" or path:find("\0",1,true) then return end
+    local canonical = ffi.C.kite_realpath(path, nil)
+    if canonical == nil then return end
+    local value = ffi.string(canonical)
+    ffi.C.kite_free(canonical)
     return value
-end
-
-local function joinPath(left, right)
-    left = tostring(left or "")
-    right = tostring(right or "")
-    if left == "" then return right end
-    if right == "" then return left end
-    if left:sub(-1) == "/" or left:sub(-1) == "\\" then return left .. right end
-    return left .. PyBridge.separator .. right
-end
-
-local function parentPath(path)
-    path = tostring(path or ""):gsub("[/\\]+$", "")
-    return path:match("^(.*)[/\\][^/\\]+$")
 end
 
 local function fileExists(path)
@@ -162,10 +161,11 @@ local function ensureDir(path)
     if directoryExists(path) then return true end
     if not lfs then return false, "lfs is required to create directories" end
     local wasUnc = PyBridge.isWindows and path:match("^[/\\][/\\]") ~= nil
-    local normalized = path:gsub("[/\\]+", PyBridge.separator)
+    local separators = PyBridge.isWindows and "[/\\]+" or "/+"
+    local normalized = path:gsub(separators, PyBridge.separator)
     local isWindowsRoot = PyBridge.isWindows and normalized:match("^[A-Za-z]:\\$") ~= nil
     if normalized ~= "/" and normalized ~= "\\" and not isWindowsRoot then
-        normalized = normalized:gsub("[/\\]+$", "")
+        normalized = normalized:gsub(separators .. "$", "")
     end
     if wasUnc and normalized:sub(1, 2) ~= "\\\\" then normalized = "\\" .. normalized end
     local root = ""
@@ -197,7 +197,7 @@ local function ensureDir(path)
         remainder = normalized:sub(2)
     end
     local current = root
-    for part in remainder:gmatch("[^/\\]+") do
+    for part in remainder:gmatch(PyBridge.isWindows and "[^/\\]+" or "[^/]+") do
         if part ~= "." and part ~= "" then
             if part == ".." then return false, "parent traversal is not allowed" end
             current = current == "" and part or joinPath(current, part)
@@ -215,6 +215,7 @@ local function replaceFile(source, target)
     if type(source) ~= "string" or type(target) ~= "string" or trim(source) == "" or trim(target) == "" then
         return false, "source and target are required"
     end
+    if not PyBridge.isWindows then return os.rename(source, target) end
     local backup = target .. ".backup." .. uniqueSuffix()
     local hadTarget = fileExists(target)
     if hadTarget then
@@ -696,10 +697,286 @@ local function waitForProcess(pid, paths)
     return cancellationWritten
 end
 
+local function windowsRunner()
+    if not ffi or ffi.os ~= "Windows" then return nil end
+    if not pcall(ffi.typeof, "KiteMediaStartup") then
+        ffi.cdef[[
+            typedef struct {uint32_t size; void *descriptor; int inherit;} KiteMediaSecurity;
+            typedef struct {
+                uint32_t size; wchar_t *reserved, *desktop, *title;
+                uint32_t x,y,width,height,columns,rows,fill,flags;
+                uint16_t show,reservedSize; uint8_t *reservedData;
+                void *input,*output,*errors,*attributes;
+            } KiteMediaStartup;
+            typedef struct {void *process,*thread; uint32_t pid,tid;} KiteMediaChild;
+            typedef struct {
+                int64_t processTime,jobTime; uint32_t flags; size_t workingMin,workingMax;
+                uint32_t processLimit; uintptr_t affinity; uint32_t priority,scheduling;
+            } KiteMediaLimits;
+            typedef struct {KiteMediaLimits basic; uint64_t io[6]; size_t memory[4];} KiteMediaJob;
+            uint32_t KmError(void) __asm__("GetLastError");
+            int KmWide(uint32_t,uint32_t,const char *,int,wchar_t *,int) __asm__("MultiByteToWideChar");
+            uint32_t KmEnv(const wchar_t *,wchar_t *,uint32_t) __asm__("GetEnvironmentVariableW");
+            uint32_t KmSearch(const wchar_t *,const wchar_t *,const wchar_t *,uint32_t,wchar_t *,wchar_t **) __asm__("SearchPathW");
+            void *KmJob(KiteMediaSecurity *,const wchar_t *) __asm__("CreateJobObjectW");
+            int KmJobInfo(void *,int,void *,uint32_t) __asm__("SetInformationJobObject");
+            int KmPipe(void **,void **,KiteMediaSecurity *,uint32_t) __asm__("CreatePipe");
+            int KmAttributes(void *,uint32_t,uint32_t,size_t *) __asm__("InitializeProcThreadAttributeList");
+            int KmSet(void *,uint32_t,uintptr_t,void *,size_t,void *,size_t *) __asm__("UpdateProcThreadAttribute");
+            void KmClear(void *) __asm__("DeleteProcThreadAttributeList");
+            int KmStart(const wchar_t *,wchar_t *,void *,void *,int,uint32_t,void *,const wchar_t *,KiteMediaStartup *,KiteMediaChild *) __asm__("CreateProcessW");
+            int KmPeek(void *,void *,uint32_t,uint32_t *,uint32_t *,uint32_t *) __asm__("PeekNamedPipe");
+            int KmRead(void *,void *,uint32_t,uint32_t *,void *) __asm__("ReadFile");
+            uint32_t KmWait(void *,uint32_t) __asm__("WaitForSingleObject");
+            int KmExit(void *,uint32_t *) __asm__("GetExitCodeProcess");
+            int KmClose(void *) __asm__("CloseHandle");
+        ]]
+    end
+    local k = ffi.load("kernel32")
+    local function check(ok, label)
+        if not ok then error(label .. " (Windows " .. tostring(k.KmError()) .. ")", 0) end
+    end
+    local function wide(text)
+        assert(not text:find("\0", 1, true), "Invalid Windows argument.")
+        local n = k.KmWide(65001, 8, text, -1, nil, 0)
+        assert(n > 0 and n <= 32767, "Invalid UTF-8 or oversized Windows argument.")
+        local out = ffi.new("wchar_t[?]", n)
+        check(k.KmWide(65001, 8, text, -1, out, n) == n, "UTF-16")
+        return out
+    end
+    local function resolve(exe)
+        if exe:find('[/\\]') then
+            if not fileExists(exe) and fileExists(exe .. ".exe") then exe = exe .. ".exe" end
+            return wide(exe)
+        end
+        local dirs, dest = ffi.new("wchar_t[32768]"), ffi.new("wchar_t[32768]")
+        local n = k.KmEnv(wide("PATH"), dirs, 32768)
+        if n == 0 or n >= 32768 then return end
+        n = k.KmSearch(dirs, wide(exe), wide(".exe"), 32768, dest, nil)
+        if n > 0 and n < 32768 then return dest end
+    end
+    return function(spec)
+        local input, output = ffi.new("void *[2]"), ffi.new("void *[2]")
+        local job, child = ffi.new("void *[1]"), ffi.new("KiteMediaChild")
+        local attributes
+        local function close(pair, i)
+            if pair[i] ~= nil then k.KmClose(pair[i]); pair[i] = nil end
+        end
+        local ok, result, diagnostic, code = pcall(function()
+            local program = resolve(spec.executable)
+            if not program then return false, "Executable not found: " .. spec.executable, 127 end
+            local parts = {quoteProcessArgument(spec.executable)}
+            for _, value in ipairs(spec.args or {}) do
+                assert(type(value) == "string" or type(value) == "number", "Invalid argument.")
+                parts[#parts+1] = quoteProcessArgument(value)
+            end
+            local line = wide(table.concat(parts, " "))
+            local security = ffi.new("KiteMediaSecurity")
+            security.size, security.inherit = ffi.sizeof(security), 1
+            check(k.KmPipe(input, input+1, security, 0) ~= 0, "Open input")
+            close(input, 1)
+            check(k.KmPipe(output, output+1, security, 65536) ~= 0, "Open output")
+            local handles = ffi.new("void *[2]", input[0], output[1])
+            job[0] = k.KmJob(nil, nil)
+            check(job[0] ~= nil, "Create job")
+            local limits = ffi.new("KiteMediaJob")
+            limits.basic.flags = 0x2000
+            check(k.KmJobInfo(job[0], 9, limits, ffi.sizeof(limits)) ~= 0, "Set job limits")
+            local size = ffi.new("size_t[1]")
+            k.KmAttributes(nil, 2, 0, size)
+            check(size[0] > 0, "Measure attributes")
+            local attrs = ffi.new("uint8_t[?]", size[0])
+            check(k.KmAttributes(attrs, 2, 0, size) ~= 0, "Create attributes")
+            attributes = attrs
+            check(k.KmSet(attrs, 0, 0x20002, handles, ffi.sizeof(handles), nil, nil) ~= 0, "Inherit streams")
+            check(k.KmSet(attrs, 0, 0x2000D, job, ffi.sizeof(job), nil, nil) ~= 0, "Attach job")
+            local startup = ffi.new("KiteMediaStartup")
+            startup.size, startup.attributes, startup.flags = ffi.sizeof(startup), attrs, 0x100
+            startup.input, startup.output, startup.errors = input[0], output[1], output[1]
+            local dir = spec.executable:gsub("/", "\\"):match("^(.*\\tools\\bin)\\[^\\]+$")
+            local cwd = dir and dir:find(";", 1, true) and wide(dir) or nil
+            check(k.KmStart(program, line, nil, nil, 1, 0x08080000, nil, cwd, startup, child) ~= 0, "Create process")
+            k.KmClose(child.thread)
+            close(input, 0)
+            close(output, 1)
+            local buf, count = ffi.new("char[16384]"), ffi.new("uint32_t[1]")
+            local chunks, bytes, finished = {}, 0, false
+            while true do
+                if not finished and processCancelled() then return false, "Cancelled.", cancelledExitCode end
+                local ready = k.KmPeek(output[0], nil, 0, nil, count, nil) ~= 0
+                if not ready then check(k.KmError() == 109, "Inspect output") end
+                local n = ready and math.min(16384, tonumber(count[0])) or 0
+                if n > 0 then
+                    check(k.KmRead(output[0], buf, n, count, nil) ~= 0, "Read output")
+                    local keep = math.min(processOutputLimit - bytes, tonumber(count[0]))
+                    if keep > 0 then
+                        chunks[#chunks+1] = ffi.string(buf, keep)
+                        bytes = bytes + keep
+                    end
+                elseif finished then break end
+                local wait = k.KmWait(child.process, n > 0 and 0 or 15)
+                check(wait == 0 or wait == 258, "Wait for process")
+                finished = wait == 0
+            end
+            check(k.KmExit(child.process, count) ~= 0, "Read exit code")
+            return count[0] == 0, table.concat(chunks), tonumber(count[0])
+        end)
+        if attributes then k.KmClear(attributes) end
+        close(job, 0)
+        if child.process ~= nil then
+            k.KmWait(child.process, 3000)
+            k.KmClose(child.process)
+        end
+        for i=0,1 do close(input,i); close(output,i) end
+        if not ok then return false, tostring(result) end
+        return result, diagnostic, code
+    end
+end
+local windowsLoaded, runWindows = pcall(windowsRunner)
+
+local function posixRunner()
+    if not ffi or (ffi.os ~= "Linux" and ffi.os ~= "OSX") then return nil end
+    if not pcall(function() return ffi.C.kite_spawn end) then
+        ffi.cdef[[
+            int kite_spawn(int *, const char *, const void *, const void *, const char *const *, char **) __asm__("posix_spawn");
+            int kite_actions_init(void *) __asm__("posix_spawn_file_actions_init");
+            int kite_actions_destroy(void *) __asm__("posix_spawn_file_actions_destroy");
+            int kite_actions_open(void *, int, const char *, int, unsigned int) __asm__("posix_spawn_file_actions_addopen");
+            int kite_actions_close(void *, int) __asm__("posix_spawn_file_actions_addclose");
+            int kite_actions_dup(void *, int, int) __asm__("posix_spawn_file_actions_adddup2");
+            int kite_attrs_init(void *) __asm__("posix_spawnattr_init");
+            int kite_attrs_destroy(void *) __asm__("posix_spawnattr_destroy");
+            int kite_attrs_flags(void *, short) __asm__("posix_spawnattr_setflags");
+            int kite_attrs_group(void *, int) __asm__("posix_spawnattr_setpgroup");
+            int kite_pipe(int *) __asm__("pipe");
+            int kite_fcntl(int, int, ...) __asm__("fcntl");
+            int kite_close(int) __asm__("close");
+            int kite_wait(int, int *, int) __asm__("waitpid");
+            int kite_kill(int, int) __asm__("kill");
+            long kite_read(int, void *, size_t) __asm__("read");
+            int kite_poll(void *, unsigned long, int) __asm__("poll");
+            int kite_access(const char *, int) __asm__("access");
+            const char *kite_strerror(int) __asm__("strerror");
+            extern char **kite_env __asm__("environ");
+            char ***kite_nsenv(void) __asm__("_NSGetEnviron");
+        ]]
+    end
+    local C = ffi.C
+    local function message(code) return ffi.string(C.kite_strerror(code)) end
+    local function resolve(exe)
+        if exe:find("/", 1, true) then return exe end
+        local path = (os.getenv("PATH") or "") .. ":/opt/homebrew/bin:/usr/local/bin:/usr/bin:/bin:/opt/local/bin"
+        for dir in path:gmatch("[^:]+") do
+            local candidate = joinPath(dir, exe)
+            if dir:sub(1, 1) == "/" and C.kite_access(candidate, 1) == 0 and fileExists(candidate) then
+                return candidate
+            end
+        end
+    end
+    return function(spec)
+        if spec.executable:find("\0", 1, true) then return false, "Invalid executable." end
+        local exe = resolve(spec.executable)
+        if not exe then return false, "Executable not found: " .. spec.executable, 127 end
+        local values = {exe}
+        for _, value in ipairs(spec.args or {}) do
+            if type(value) ~= "string" and type(value) ~= "number" then return false, "Invalid argument." end
+            local arg = tostring(value)
+            if arg:find("\0", 1, true) then return false, "Invalid argument." end
+            values[#values+1] = arg
+        end
+        local argv = ffi.new("const char *[?]", #values + 1)
+        for i, value in ipairs(values) do argv[i-1] = value end
+        local env = ffi.os == "OSX" and C.kite_nsenv()[0] or C.kite_env
+        local actions, attr = ffi.new("uint64_t[128]"), ffi.new("uint64_t[128]")
+        local pid, fds = ffi.new("int[1]"), ffi.new("int[2]")
+        local poll = ffi.new("struct {int fd; short events; short revents;}[1]")
+        local buf, status = ffi.new("char[16384]"), ffi.new("int[1]")
+        if C.kite_pipe(fds) ~= 0 then return false, message(ffi.errno()) end
+        for i=0,1 do
+            if fds[i] < 3 then
+                local fd = C.kite_fcntl(fds[i], 0, ffi.new("int", 3))
+                if fd < 0 then
+                    local reason = message(ffi.errno())
+                    C.kite_close(fds[0]); C.kite_close(fds[1])
+                    return false, reason
+                end
+                C.kite_close(fds[i])
+                fds[i] = fd
+            end
+        end
+        local err = C.kite_actions_init(actions)
+        local hasActions = err == 0
+        if hasActions then err = C.kite_attrs_init(attr) end
+        local hasAttrs = err == 0
+        if err == 0 then err = C.kite_attrs_flags(attr, 2) end
+        if err == 0 then err = C.kite_attrs_group(attr, 0) end
+        if err == 0 then err = C.kite_actions_open(actions, 0, "/dev/null", 0, 0) end
+        if err == 0 then err = C.kite_actions_close(actions, fds[0]) end
+        if err == 0 then err = C.kite_actions_dup(actions, fds[1], 1) end
+        if err == 0 then err = C.kite_actions_dup(actions, fds[1], 2) end
+        if err == 0 then err = C.kite_actions_close(actions, fds[1]) end
+        if err == 0 then err = C.kite_spawn(pid, values[1], actions, attr, argv, env) end
+        if hasAttrs then C.kite_attrs_destroy(attr) end
+        if hasActions then C.kite_actions_destroy(actions) end
+        C.kite_close(fds[1])
+        if err ~= 0 then C.kite_close(fds[0]); return false, message(err), 127 end
+        local chunks, size, finished, cancelled = {}, 0, false, false
+        poll[0].fd, poll[0].events = fds[0], 1
+        while true do
+            if not finished then
+                local rc = C.kite_wait(pid[0], status, 1)
+                if rc < 0 and ffi.errno() ~= 4 then
+                    local reason = message(ffi.errno())
+                    C.kite_close(fds[0])
+                    return false, reason
+                end
+                finished = rc > 0
+                if not finished and not cancelled and processCancelled() then
+                    cancelled = true
+                    C.kite_kill(-pid[0], 9)
+                end
+            end
+            local ready = C.kite_poll(poll, 1, finished and 0 or processPollMs)
+            if ready > 0 then
+                local n = tonumber(C.kite_read(fds[0], buf, 16384))
+                if n > 0 and size < processOutputLimit then
+                    local count = math.min(processOutputLimit - size, n)
+                    chunks[#chunks+1] = ffi.string(buf, count)
+                    size = size + count
+                elseif n == 0 or (n < 0 and ffi.errno() ~= 4) then
+                    poll[0].fd = -1
+                end
+            elseif ready < 0 and ffi.errno() ~= 4 then
+                local reason = message(ffi.errno())
+                if not finished then
+                    C.kite_kill(-pid[0], 9)
+                    while C.kite_wait(pid[0], status, 0) < 0 and ffi.errno() == 4 do end
+                end
+                C.kite_close(fds[0])
+                return false, reason
+            elseif finished and ready == 0 then break end
+        end
+        C.kite_close(fds[0])
+        if cancelled then return false, "Cancelled.", cancelledExitCode end
+        local signal = status[0] % 128
+        local code = signal == 0 and math.floor(status[0] / 256) % 256 or 128 + signal
+        return code == 0, table.concat(chunks), code
+    end
+end
+local posixLoaded, runPosix = pcall(posixRunner)
+
 local function runProcess(commandSpec)
-    if type(commandSpec) ~= "table" or trim(commandSpec.executable) == "" then return false, "The command is invalid." end
+    if type(commandSpec) ~= "table" or type(commandSpec.executable) ~= "string" or trim(commandSpec.executable) == "" or (commandSpec.args ~= nil and type(commandSpec.args) ~= "table") then return false, "The command is invalid." end
     if processCancelled() then return false, "Cancelled.", cancelledExitCode end
-    if not PyBridge.isWindows then return PyBridge.run(PyBridge.commandLine(commandSpec.executable, commandSpec.args)) end
+    if not PyBridge.isWindows then
+        if posixLoaded and runPosix then return runPosix(commandSpec) end
+        if not posixLoaded then return false, tostring(runPosix) end
+        return PyBridge.run(PyBridge.commandLine(commandSpec.executable, commandSpec.args))
+    end
+    if not commandSpec.cooperativeCancel then
+        if windowsLoaded and runWindows then return runWindows(commandSpec) end
+        if not windowsLoaded then return false, tostring(runWindows) end
+    end
     local paths, pathError = PyBridge.tempPaths("kite_process", {
         script = ".ps1", stdout = ".stdout.txt", stderr = ".stderr.txt", exit = ".exit.txt", cancel = ".cancel",
     })
@@ -1056,7 +1333,17 @@ Media.constantFrameRate = constantFrameRate
 Media.frameRateArgument = frameRateArgument
 Media.fileSize = fileSize
 Media.verifyPng = verifyPng
+function Media.imageSequencePattern(path)
+    local prefix, suffix = path:match("^(.*)(%%0[1-9]%d*d%.png)$")
+    assert(prefix, "Expected a numbered PNG pattern.")
+    return prefix:gsub("%%", "%%%%") .. suffix
+end
 Media.filterPath = filterPath
+function Media.filterFileName(path)
+    local value = tostring(path or "")
+    if PyBridge.isWindows then value = value:gsub("\\", "/") end
+    return filterPath(filterPath(value))
+end
 
 return Media
 end)(PyBridge)

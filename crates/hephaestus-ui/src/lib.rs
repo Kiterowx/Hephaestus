@@ -58,8 +58,9 @@ pub struct Report {
 }
 
 pub struct Services {
+    pub import_model: fn(&Path, &Path) -> Result<PathBuf, String>,
     pub load_settings: fn(&Path, &Path) -> Settings,
-    pub doctor: fn(&Path, &Path, &str, Device) -> Result<Report, String>,
+    pub doctor: fn(&Path, &Path, &[&str], Device) -> Result<Vec<Report>, String>,
     pub devices: fn() -> (Vec<Device>, Option<String>),
     pub save: fn(&Path, &Settings) -> Result<(), String>,
 }

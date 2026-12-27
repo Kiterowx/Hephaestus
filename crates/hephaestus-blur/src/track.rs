@@ -39,7 +39,6 @@ impl Track {
             (data, 0)
         };
         let mut size = dims.map(f64::from);
-        // Position, scale, rotation and the four corners in clockwise order.
         let mut rows: [Vec<(i64, Point)>; 7] = std::array::from_fn(|_| Vec::new());
         let mut section: Option<usize> = None;
         for line in text.lines() {

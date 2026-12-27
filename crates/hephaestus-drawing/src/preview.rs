@@ -1,6 +1,7 @@
 use super::{Request, ResultLines, Source};
 use base64::{Engine, engine::general_purpose::STANDARD};
 use gpui::RenderImage;
+use hephaestus_platform::CommandWindow;
 use image::{Frame, RgbaImage};
 use std::{
     io::Write as _,
@@ -96,14 +97,10 @@ pub(super) fn rendered(
     );
     let executable = request
         .ffmpeg
-        .as_deref()
-        .unwrap_or_else(|| std::path::Path::new("ffmpeg"));
+        .clone()
+        .unwrap_or_else(|| hephaestus_platform::tool("ffmpeg"));
     let mut command = Command::new(executable);
-    #[cfg(windows)]
-    {
-        use std::os::windows::process::CommandExt;
-        command.creation_flags(0x08000000);
-    }
+    command.hidden();
     let mut child = command
         .args([
             "-hide_banner",

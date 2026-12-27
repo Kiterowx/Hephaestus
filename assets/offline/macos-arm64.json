@@ -1,0 +1,211 @@
+[
+  {
+    "modules": [],
+    "sha256": {
+      "automation/include/SubInspector/Inspector.lua": "8e2eedf7c0f79e158ddf5f33833ae5f179f58d24c9df2d0ccea8761ff00d8a7e",
+      "automation/include/SubInspector/Inspector/libSubInspector.dylib": "e9eb79330ccb83625f64411acfc86beaf1eb055e5584fa416607b2eabc27c589",
+      "automation/include/ZF/main.lua": "1afb5ebffb7e01047c752118f1b287de2a6ca7b1a4c3e6a6ac7e21064e12f356",
+      "automation/include/ZF/main/2D/clipper.lua": "ad41a8396de7c5ecf4e46e4ac0443e996c35e8787b2bae5def94ef874cf6b98a",
+      "automation/include/ZF/main/2D/path.lua": "810fbbc7d50c70237368585fcec70a5b84d408837877ba3cce3f076088526c4c",
+      "automation/include/ZF/main/2D/paths.lua": "1cdc37d4f584236f857fc31030a35aecf656086d6fad8efdb2dfb902ba853c08",
+      "automation/include/ZF/main/2D/point.lua": "3d5da9bf96e1ac410c9e05038df7235be51d08175cbfd69e1ef3f696fd48600b",
+      "automation/include/ZF/main/2D/segment.lua": "56c0ffa01e5fe5e9579b7b0095b83a64aa51dcee5002c7bcb1dc9c8860bba66e",
+      "automation/include/ZF/main/2D/shape.lua": "6f44ae84861afc5939e5c030a97c5fef319eb7924acdb8a830802139ed00fbfe",
+      "automation/include/ZF/main/ass/dialog.lua": "d7fbd95ec2edf90930bdf8d439b66af63557a33393e75a1a3342fa054078f7d1",
+      "automation/include/ZF/main/ass/fbf.lua": "e793107d9d3d25f96b83293f20f8ff0a6e40defd1287ed53c2d9106f9af2344c",
+      "automation/include/ZF/main/ass/font.lua": "c45f2e9780b274eb158b9c9dc3d04db9c6f63761eadedf177d893aaa7b60df32",
+      "automation/include/ZF/main/ass/line.lua": "1969409a3a69b301318e32021cc9e54b62e831877d7c491ae1927730432fe32a",
+      "automation/include/ZF/main/ass/tags/layer.lua": "03ea900bf5094e9f133a170992bb6c8361a08c687299cb84aea229c07ab584fb",
+      "automation/include/ZF/main/ass/tags/tags.lua": "11fe2fa7ba7c53a49e269adccb3be9221317c4db34369f6efbae6b043e9c1568",
+      "automation/include/ZF/main/img/img.lua": "4fb86cefce7af99d7b60ab7816623de2b458e611c9767adf1271d1160477af36",
+      "automation/include/ZF/main/img/potrace.lua": "4d1df8b8b03a8b10b63c0bd78f35c839d81da24e3ddda91f817ccc1de9e0521e",
+      "automation/include/ZF/main/util/config.lua": "cbd1fb598d427ab7a8423e6718148a6a4e64d6a14836767925b44a53f5c31ca3",
+      "automation/include/ZF/main/util/math.lua": "ed3f4677079ba68ba7c3f3c7dff54c8e72ced18eaf6318fec02735944a60abd2",
+      "automation/include/ZF/main/util/table.lua": "811cc234942222a650039896a29f2888bd7670a9604e3c58160a50da5fbeee16",
+      "automation/include/ZF/main/util/util.lua": "f7c71c50ae1f433b3ba1da676e5dcd9f783d261b8ab6822b624613d56d6565f5",
+      "automation/include/a-mo/DataHandler.lua": "e1545d7d2db0cdd406d06703fa3c90ed241de791ef31a077fe6cddb0fbb3e109",
+      "automation/include/a-mo/DataWrapper.lua": "81b248093e2cd33944b3b31150348affc49cf8a694b3137a151af6b3594d26be",
+      "automation/include/a-mo/Line.lua": "8b70e3c3354fd4669f7804c3dde85eeaaaff9f53a79b0d50078dc4a126146d5a",
+      "automation/include/a-mo/LineCollection.lua": "0a173674ea0e3d4963be7648d38c1d3dbc40590a16783139c6beb734189dc9d6",
+      "automation/include/a-mo/Log.lua": "2defd119be06bd41315fa13ec0d496af5e2661afc1c938e10b25574b0b55a9a9",
+      "automation/include/a-mo/Math.lua": "7bf2da2356c5c8f60e004500183d3307fab2f131b3c76019c9a80a8c5c6edc5b",
+      "automation/include/a-mo/ShakeShapeHandler.lua": "eb52adf25dcad9754868e0845b5a216cf2b28591348a5d3663e6880863cedabf",
+      "automation/include/a-mo/Tags.lua": "d1ad5d1159ae1b62ab0cbc854eaf1b43b57c65ee2e5c99f65917af4569da4985",
+      "automation/include/a-mo/Transform.lua": "33099cb0c80e59b580f7a78f50eab60f99a78b067386a12c04376d55eb41af3e",
+      "automation/include/aka/command/init.lua": "1cef9d5ec960c5a3e527b1b7237e1b917fc5a58b62e676611f3a6469fd8d37bf",
+      "automation/include/arch/Math.lua": "15e0f252d13a9958591d58c0f8fe6b91858288405eb1ad29f27511d97e97f601",
+      "automation/include/arch/Perspective.lua": "29562a795d002ff986e8f0bffbf7c3db2d8769d586bf255e5b8446ca94662b80",
+      "automation/include/arch/Util.lua": "b9882fd41638889f25ea1d5eef9fc9b4b8c76313de0658d989d474471d773446",
+      "automation/include/l0/ASSFoundation.lua": "0991159619150277f0f2e67e77cc88054447e9319b0e99119fa8b1a554d6dc31",
+      "automation/include/l0/ASSFoundation/Base.lua": "851cb02cf7b6e241b4ce1c327526a889be3cebe78fa5d702af37604cc58ed7c1",
+      "automation/include/l0/ASSFoundation/ClassFactory.lua": "385833e42d2f44ed1cc578296bacc4a6e106307a23d2fc08db601639ce14e6d1",
+      "automation/include/l0/ASSFoundation/Draw/Bezier.lua": "0597cf87e83ac7da91b075dfc73f3de8d1874e5088adc66148cc4e6325c52430",
+      "automation/include/l0/ASSFoundation/Draw/Close.lua": "0afb2fdb9909d332307ff2848ec2fc5b4c7ed7646a983309a376c91bd9f1ce44",
+      "automation/include/l0/ASSFoundation/Draw/CommandBase.lua": "e4c2c8e0fcbaef35cfc93894c31d28aa7e521738d28a3ecd430a40f7e28d8412",
+      "automation/include/l0/ASSFoundation/Draw/Contour.lua": "69ec9cb22b66e6fbef48a015d32e825dd813002b9a5e8b926729ad7dcc3bcb40",
+      "automation/include/l0/ASSFoundation/Draw/DrawingBase.lua": "7c023285f3eed7ba668911fef41f7f7890de7ad5fda15cc9dcf351acdd5385bb",
+      "automation/include/l0/ASSFoundation/Draw/Line.lua": "b2e237bbb35ca7aa6630b3bb7041e24425089da2be5c3976596d4810217d5a46",
+      "automation/include/l0/ASSFoundation/Draw/Move.lua": "c6cadaa5db3b7a37c7bd91b8cd619bd7d84cdc6f719ba60955fa5d111f69c232",
+      "automation/include/l0/ASSFoundation/Draw/MoveNc.lua": "bd273c8006f04551d2f853799f9f8c7482a572420ba0f0343c57d8d561615c77",
+      "automation/include/l0/ASSFoundation/FoundationMethods.lua": "e97fe5915b1cae9ac605426878b03457d9ee086b3a2b17e54b666be2567341cb",
+      "automation/include/l0/ASSFoundation/LineBounds.lua": "6d0bf7cbd8bbb9eba5c27a16f5178709cb22e48f95f4e31e347372c6ae83f8e1",
+      "automation/include/l0/ASSFoundation/LineBoundsBatch.lua": "3fc760021649a51de8c36e8e8a375f1a4b8a680ba656024731d725d2cee3d153",
+      "automation/include/l0/ASSFoundation/LineContents.lua": "d4b07b5379f0282829b090870ce5b00471bdc8d2976f5c3298a6089450f49467",
+      "automation/include/l0/ASSFoundation/Parser/Drawing.lua": "5cc68867c793fb53e2fdb0015b76e6f9e79bb0a512fc34b3fb76dc7bf1d83706",
+      "automation/include/l0/ASSFoundation/Parser/LineText.lua": "f600348309b54147030ab1fbef10264c734a1cf34e7049117018b102c6b8e5f2",
+      "automation/include/l0/ASSFoundation/Parser/Sections.lua": "0b52483711b7b195442a4ed46f4fdfc40566cb8d67b0cd9c1f2301ca1bd3867a",
+      "automation/include/l0/ASSFoundation/Primitive/Number.lua": "f74d9695342c4462404520d38015bef9333a05b7484f7f67643f0ae6bb28ff62",
+      "automation/include/l0/ASSFoundation/Primitive/Point.lua": "4f8f0fbaf4af901c89a36dd420ef354acedb47f8def3263b7afb7adaac807bfd",
+      "automation/include/l0/ASSFoundation/Primitive/String.lua": "0f2ca2ed2df00b013861b3f268fbe699214fefcffb632855a8e4493986d6bec0",
+      "automation/include/l0/ASSFoundation/Primitive/Time.lua": "e869189d17c47608dbcd6b205a9148798e955ecf3dc81a52a14ab8b8c0323ee6",
+      "automation/include/l0/ASSFoundation/Section/Comment.lua": "840101526bec83244cbea01b98db8b6a42d3eb5c2841156dcf931af7951da6b7",
+      "automation/include/l0/ASSFoundation/Section/Drawing.lua": "5e1d2d3ee003696ac508eb050f03c057cd77effffc4ed9ddf4e5ca37209d44db",
+      "automation/include/l0/ASSFoundation/Section/Tag.lua": "3f8a1bbfc82b25f28f4a48c8fb3b7b0657c8c7350af70be22440b0f165849f7a",
+      "automation/include/l0/ASSFoundation/Section/Text.lua": "c0f2f87ab638e15d99b5e38788b7f1ba2df9d2726b6eb89db1e8accd80ae16a9",
+      "automation/include/l0/ASSFoundation/Tag/Align.lua": "0c369f649bfb498329f5e117808b37e26db9e2cc183d610b2ceaefdfb8862814",
+      "automation/include/l0/ASSFoundation/Tag/Base.lua": "c131ada3d732613fe8e0ccc29655478314051c5065097a0a09569e4338bf01a4",
+      "automation/include/l0/ASSFoundation/Tag/ClipRect.lua": "b06812b25009de88a959c318b22b1779b2e7c6041d1ea5d22b316d74b5eadb52",
+      "automation/include/l0/ASSFoundation/Tag/ClipVect.lua": "9bf886bb1e33541ec1ec984150b4c94567672fec5dab1596ae72e9f672d39d3d",
+      "automation/include/l0/ASSFoundation/Tag/Color.lua": "230b5c153fa45e72fb40a3b69b3f8a041fdd9e886b612168cd5e1679ae69f716",
+      "automation/include/l0/ASSFoundation/Tag/Fade.lua": "9fa10a58830d4a09ee5a11fedd7399d22d2be95321cfe5528ae209d37d0ea4e8",
+      "automation/include/l0/ASSFoundation/Tag/Indexed.lua": "63503b968a739f109d8a0ba4d7acfa064d20ae77b46928190760721c624d548a",
+      "automation/include/l0/ASSFoundation/Tag/Move.lua": "a7f157f7f7c7bbd9402fd962ee748d36930280825848eb93f1f4070de7683b66",
+      "automation/include/l0/ASSFoundation/Tag/String.lua": "87c7784901e6f8194e7fbc74cd0cb787466e2461da8652e63b35068577c02553",
+      "automation/include/l0/ASSFoundation/Tag/Toggle.lua": "f85643853fe7a1e6c7c817e0f9afe83b7a8d51f29c02a47f1f76c68aa58b1aa4",
+      "automation/include/l0/ASSFoundation/Tag/Transform.lua": "3f5c19db471a4a1d327be7dc5ea59c47b209e976c7ee87dc2b4f758d25fc3654",
+      "automation/include/l0/ASSFoundation/Tag/Unknown.lua": "9c73ebb1e479f9d4573ac5bb61a936f27c89af017f549d65a294906fb16b150b",
+      "automation/include/l0/ASSFoundation/Tag/Weight.lua": "feb6c3995d4a665b4bacc13e22fcafc3bb1edc5cade0245095f8b3e0083d8e2e",
+      "automation/include/l0/ASSFoundation/TagList.lua": "974a3132e35e2ae78e870bc08211ba4df39c370a46204f5808a6704fe7cad310",
+      "automation/include/l0/DependencyControl/utils.lua": "502bbdae358d54a3727a0bda558fd65f0a5d0d953fb4125f53755c7d8161c9e7",
+      "automation/include/l0/Functional.lua": "77e2e098f39079b6abb674e85d8c03350dd041c782c1bd2eaa2ef7c5fd57fa06",
+      "automation/include/l0/dkjson.lua": "e7d86f48ddba78eb7ac05b130198b926123361f5b0e39df7459be2fa3e6d44cb",
+      "automation/include/l0/dkjson/vendor/dkjson.lua": "52f30be905216796ccb1e97da6135f3f5cfaaf6359544e66046e40f516a36b94",
+      "automation/include/petzku/util.lua": "b3e833e40e4bff9b28273754364d8baf7ecb04fdfe7374a7157db5e02edf06d3",
+      "automation/include/requireffi/requireffi.lua": "b485a5818f9be9b5cd5860dfcec681dcdf22e322a79ea4276de5817e43f9a36b",
+      "automation/include/tstools/Yutils.lua": "e70f4cfaf23012dd5d491283803567a567068bfd2f49ebc0824a8515304fda37",
+      "automation/include/zimg/main.lua": "8a4f746cc73678cb508bb80b241cb1afcfcaac169495cfda57aa12f6f58f592d",
+      "automation/include/zimg/main/bitmap/bitmap.lua": "33623a2405e699b581e9d965f42805035002b40df4f5ce3bee6e24194430bcb4",
+      "automation/include/zimg/main/buffer/buffer.lua": "a93715d83d71e7725b4f4f3d5840a963c18067db0868c574ddae448c77396a85",
+      "automation/include/zimg/main/giflib/giflib.lua": "b565da3df91d8ccf83eb5895111df422e4a2b1ae9b6882b38896d0ebde6d6d7c",
+      "automation/include/zimg/main/giflib/giflib/libgiflib.dylib": "956ae68f4553638322060d3261bdc388586750500a1535ea18004739c7e53b04",
+      "automation/include/zimg/main/lodepng/lodepng.lua": "56e01ae2a46308b054eda1e14b5c2c8153ee6e3c2abc1505a79c27e9959faf47",
+      "automation/include/zimg/main/lodepng/lodepng/liblodepng.dylib": "2280688aaae6899596efb88b86cf9d094b9ffc1cc3536022077ebac449d096c6",
+      "automation/include/zimg/main/turbojpeg/turbojpeg.lua": "70b5631cdb9a88e7a8699397ba4fa1f2b56b7a98f7fbbf25e61baf918c794a50",
+      "automation/include/zimg/main/turbojpeg/turbojpeg/libturbojpeg.dylib": "cbd0fe37faa77a0633840a884210eac674377c6e4e73b3d174d963b712b87c6d",
+      "automation/include/zpolyclipping/polyclipping.lua": "c7f3c35f9be7f6a81778acfa2cd0e0a2fb32ea8aaeaaa1734ff3d9b68a3c6f3c",
+      "automation/include/zpolyclipping/polyclipping/libpolyclipping.dylib": "5f2fb81c5cd01ba0ec1aafae36885477fd1537a5dba722afe02e8ae568a8d67e",
+      "licenses/ASSFoundation.txt": "f21f633c596509e89b2baedfd657c8f1b8018954b06576590971684b210e91f8",
+      "licenses/Aegisub-Motion.txt": "3851357f8f7336c7a4a75eec2fec4c14bd3b2dc68e9e50fc569da70cadbfca87",
+      "licenses/Akatsumekusa-Aegisub-Scripts.txt": "c71d239df91726fc519c6eb72d318ec65820627232b2f796219e87dcf35d0ab4",
+      "licenses/Automation/Boost-1.0.txt": "c9bff75738922193e67fa726fa225535870d2aa1059f91452c411736284ad566",
+      "licenses/Automation/giflib.txt": "0c9b7990ecdca88b676db232c226548ac408b279f550d424d996f0d83591dd8e",
+      "licenses/Automation/libjpeg-turbo.txt": "ee1eaf194d5924b6360af8a6ba6a4e1554037091f7505943300cdeec65f1aebb",
+      "licenses/Automation/lodepng.txt": "bdafa318b8e637d600ca1b60545e894881977a16a16b74809c95e805701621e3",
+      "licenses/DependencyControl.txt": "f21f633c596509e89b2baedfd657c8f1b8018954b06576590971684b210e91f8",
+      "licenses/Functional.txt": "2a50d5b85df79a0ad844670b1c93fbbbfa2d243e23109ab04c3b273950efa329",
+      "licenses/GPUI/LICENSE-APACHE": "752daf2fb234ca4a1fa372c073fe127f44b7b90fd2529ae44273a64f9d53da7a",
+      "licenses/Kite-Aegisub-Scripts.txt": "70073d26e8fae53e53f9b3005ee02beb5452d0a876daf421ce8134ec21a47165",
+      "licenses/LuaJSON.txt": "0a3bb649d53bb96e2b5690cfbd0492fbc62b8eba95ba594a89bb476ec9e5ecd7",
+      "licenses/Myaamori-Aegisub-Scripts.txt": "c759e772fadde34b21ca55546ec6a3f882ac18371d23329b25c71768995f2454",
+      "licenses/Rust/StandardLibrary.html": "af70aaabed1b73e872f14f9130db37e09f3f4d73a5f7c598b9173697a5d2729f",
+      "licenses/Rust/ThirdPartyNotices.txt": "c8603d1d48563cc4921b99a5518a71e18ba257a683a722361e06bbaf7c2a3177",
+      "licenses/SubInspector.txt": "89807acf2309bd285f033404ee78581602f3cd9b819a16ac2f0e5f60ff4a473e",
+      "licenses/Yutils.txt": "814262582ec61fc58bb0ab8f52506f7d42a875817eda4e30b3d6b5e509940a93",
+      "licenses/arch1t3cht-Aegisub-Scripts.txt": "9cf74fb6a4c1ccb27a9e3ef1593733c25c5f86d4427fa7e2a464c5c9ca9854cd",
+      "licenses/ffi-experiments.txt": "d7e025baafe5507257ce3cbf451675fb98af6f2a30e078a0fafe9455f3a5b03d",
+      "licenses/zeref-Aegisub-Scripts.txt": "c2d3c8e03c4492fe549b109a44b5b4c7a583853aa7a3fb9d1e12eb0b5f310499"
+    }
+  },
+  {
+    "modules": [
+      "blur",
+      "drawing",
+      "mask",
+      "warp"
+    ],
+    "sha256": {
+      "libs/libass.9.dylib": "8e81ca4e626de87cec09cf48fc763b0738bee89a22b9b5cbcf029be93356b844",
+      "licenses/libass/COPYING": "f7e30699d02798351e7f839e3d3bfeb29ce65e44efa7735c225464c4fd7dfe9c",
+      "licenses/libass/freetype-2.14.3.txt": "5a5ee54c5001bbad1cdc1a57cc3dd4c42199b2da09d39c7ee41fab002d02967f",
+      "licenses/libass/fribidi-1.0.16.txt": "32434afcc8666ba060e111d715bfdb6c2d5dd8a35fa4d3ab8ad67d8f850d2f2b",
+      "licenses/libass/harfbuzz-14.4.0.txt": "ba8f810f2455c2f08e2d56bb49b72f37fcf68f1f4fade38977cfd7372050ad64",
+      "licenses/libass/libpng-1.6.58.txt": "bdb0a645ea18c60507d0368379b1ac5474b92255fcc2d115e07486a7672ba526"
+    }
+  },
+  {
+    "modules": [
+      "blur",
+      "drawing",
+      "mask",
+      "motion",
+      "timing",
+      "warp"
+    ],
+    "sha256": {
+      "licenses/FFmpeg/COPYING.LGPLv2.1": "246041b6ecf9bc32d718a62c57877c78b5eb397b6467e74ed7ae2626ab189c30",
+      "licenses/FFmpeg/LICENSE.md": "2e1d16c72fd74e12063776371da757322f8b77589386532f4fd8634bde7de1af",
+      "licenses/FFmpeg/Opus.txt": "01e1167d54a096d123cf6dfbbeb19587278845c6481d2d66d545669846079551",
+      "licenses/FFmpeg/dav1d.txt": "dd92c3c2247c5651606fc23a5e2d6a1ebc5ace9a3e49cbde0e12f05ad1cb1ee5",
+      "licenses/FFmpeg/zlib.txt": "845efc77857d485d91fb3e0b884aaa929368c717ae8186b66fe1ed2495753243",
+      "tools/bin/ffmpeg": "ab8b9da62b0a4439970d73c981384e36aa7c2d4607d2da4c3c4f9ce0d9561c28",
+      "tools/bin/ffprobe": "d9b30115b81fd91e481dd681ab0503185ce6314358bca2275d4c036d942a114b",
+      "tools/bin/libavcodec.62.dylib": "4e4f2789d0ed8f687f65d2772481ef5836babd65c00c7d8fb9a82ce03a4429a4",
+      "tools/bin/libavdevice.62.dylib": "d53a12bc98addb282055f15b499cedc24e7c1db0be5742c3ed43a230d7b2c868",
+      "tools/bin/libavfilter.11.dylib": "3e331ac29a90cf0e40b6abe33f3c186975a7ab529b28d9657f462914d91ab4e8",
+      "tools/bin/libavformat.62.dylib": "3cb60cb33b524ed0b8fd3d1a49f419eabc0626293ac01c520f852c210dbfa5e8",
+      "tools/bin/libavutil.60.dylib": "eecb90d675b3de02641c0c7d0914a7dae6649b6ad377ea515cef7416d6e398a9",
+      "tools/bin/libswresample.6.dylib": "003f7d9f8fd14b989b13a5b62b50bfefffb7ac913a461616e6d07d80b9bb36cf",
+      "tools/bin/libswscale.9.dylib": "ca37c92bed1c942ba200f8800c7455d60f8da0be2395e06032495a5fbad327b5"
+    }
+  },
+  {
+    "modules": [
+      "mask"
+    ],
+    "sha256": {
+      "licenses/image_segmentation_efficientsam/LICENSE": "c71d239df91726fc519c6eb72d318ec65820627232b2f796219e87dcf35d0ab4",
+      "licenses/inpainting_lama/LICENSE": "0d02d0f518d1b068f383b33e5ee100b7e3609e5022b666f827a64135e9ad7a89",
+      "models/image_segmentation_efficientsam_ti_2025april_int8.onnx": "5ecc8d59a2802c32246e68553e1cf8ce74cf74ba707b84f206eb9181ff774b4e",
+      "models/inpainting_lama_2025jan.onnx": "7df918ac3921d3daf0aae1d219776cf0dc4e4935f035af81841b40adcf74fdf2"
+    }
+  },
+  {
+    "modules": [
+      "mask",
+      "timing"
+    ],
+    "sha256": {
+      "libs/libonnxruntime.dylib": "872533f130f1839a5bc01788ddb4f75c83a189763441ba1178788ed965449289",
+      "licenses/ONNX Runtime/LICENSE": "2f07c72751aed99790b8a4869cf2311df85a860b22ded05fa22803587a48922c",
+      "licenses/ONNX Runtime/ThirdPartyNotices.txt": "0e07b95f3a8d6230037707c5c4a2b554d12c4cb67369669ac255635528ffcee2"
+    }
+  },
+  {
+    "modules": [
+      "muxing"
+    ],
+    "sha256": {
+      "licenses/MKVToolNix/Boost-1.0.txt": "c9bff75738922193e67fa726fa225535870d2aa1059f91452c411736284ad566",
+      "licenses/MKVToolNix/CC-BY-3.0.txt": "e6bc9e9c474700b708f568bac9e5a8a9bcb2b1dad53442f5ba449fcb848b8e76",
+      "licenses/MKVToolNix/COPYING.txt": "8177f97513213526df2cf6184d8ff986c675afb514d4e68a404010521b880643",
+      "licenses/MKVToolNix/LGPL-2.1.txt": "dc626520dcd53a22f727af3ee42c770e56c97a64fe3adb063799d8ab032fe551",
+      "licenses/MKVToolNix/LGPL-3.0.txt": "da7eabb7bafdf7d3ae5e9f223aa5bdc1eece45ac569dc21b3b037520b4464768",
+      "licenses/MKVToolNix/QtWaitingSpinner-MIT.txt": "8068e9fe38aed477c935df18d6b0d234b8e938e530ea182fb262e970e8824f6c",
+      "licenses/MKVToolNix/nlohmann-json-MIT.txt": "50be9457e5c9faaba5e60d9c73f8eabe9e0737a2d9c3e58357d856661862c18e",
+      "licenses/MKVToolNix/pugixml-MIT.txt": "ee495f34aeff0c578a99f3350a2050d4e5860d27b2004c03c384a594fa2b0a7a",
+      "tools/bin/libs/libQt6Core.6.dylib": "92e05fa5e41afaad2cf3cc3b81b200f4027ff27a266447ed2a0c0043773ff716",
+      "tools/bin/mkvextract": "86eb1cc688b0c0116e8069fc0be399144860cc822519e5c6c5306ee58f69258e",
+      "tools/bin/mkvmerge": "63f4c066bf83c7593697d86dfa049e4d9a534a972a5025ae9c9ac2081253fe59"
+    }
+  },
+  {
+    "modules": [
+      "timing"
+    ],
+    "sha256": {
+      "licenses/Silero/LICENSE": "2e63e9a38b6e8fc0c7bc37ce174caca1862870856c6daf5697cfb785e925520b",
+      "models/silero_vad.onnx": "1a153a22f4509e292a94e67d6f9b85e8deb25b4988682b7e174c65279d8788e3",
+      "providers/separator/models/fast/mdx-net.onnx": "811cb24095d865763752310848b7ec86aeede0626cb05749ab35350e46897000"
+    }
+  }
+]

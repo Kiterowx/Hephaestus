@@ -513,7 +513,7 @@ fn show(mut request: Export, background: Option<File>) -> (Result<Option<Export>
             *saved.borrow_mut() = Err(e.to_string());
             cx.quit();
         } else {
-            cx.activate(true);
+            hephaestus_frame::activate(cx);
         }
     });
     (result.replace(Ok(None)), reply.take())

@@ -1,10 +1,12 @@
-mod loud;
-mod mdx;
 mod automatic;
 mod export;
+mod loud;
+mod mdx;
 mod monitor;
 mod progress;
+mod roformer;
 mod signals;
+use hephaestus_platform::CommandWindow;
 use rustfft::{FftPlanner, num_complex::Complex32};
 use serde::{Deserialize, Serialize};
 use std::{
@@ -18,6 +20,28 @@ use std::{
 
 mod ui;
 mod vad;
+
+fn audio_cache() -> std::io::Result<PathBuf> {
+    let Some(cache) = hephaestus_platform::cache_dir() else {
+        return Ok(std::env::temp_dir());
+    };
+    match std::fs::create_dir(&cache) {
+        Ok(()) => (),
+        Err(e) if e.kind() == std::io::ErrorKind::AlreadyExists => (),
+        Err(e) => return Err(e),
+    }
+    let info = cache.symlink_metadata()?;
+    #[cfg(windows)]
+    let redirected = std::os::windows::fs::MetadataExt::file_attributes(&info) & 0x400 != 0;
+    #[cfg(unix)]
+    let redirected = info.is_symlink();
+    if redirected || !info.is_dir() {
+        return Err(std::io::Error::other(
+            "Expected a local Hephaestus cache directory.",
+        ));
+    }
+    Ok(cache)
+}
 
 #[derive(Clone, Deserialize)]
 pub struct Line {
@@ -74,11 +98,7 @@ fn audible(
     stream: u32,
 ) -> Result<Vec<i16>, String> {
     let mut command = Command::new(export::tool(ffmpeg, "ffmpeg"));
-    #[cfg(windows)]
-    {
-        use std::os::windows::process::CommandExt;
-        command.creation_flags(0x08000000);
-    }
+    command.hidden();
     let result = command
         .args([
             "-nostdin",
@@ -337,7 +357,10 @@ pub fn check_voice(home: &Path) -> Result<(), String> {
     vad::Voice::load(home).map(|_| ())
 }
 
-pub use export::check_vocal_profile;
+pub use export::{
+    check_vocal_profile,
+    models::{import_model, local_profile},
+};
 
 pub fn run(args: &[OsString]) -> Result<(), String> {
     let usage = "hephaestus timing --request INPUT --output OUTPUT [--progress]\nThe report path must be new. Fields: audio, lines [{id,start_ms,end_ms,text}], keyframes (ms), optional stream, ffmpeg, vocals and home (Silero VAD installation).\nExports use operation (waveform, keyframes, signals, isolate or all), source and output.\nFor vocals select profile (quality or fast), format (wav or opus), device, and optional separator and model_dir folders. Keyframes use adaptive cut detection and Aegisub keyframe format v1. Set video_stream to the zero-based video track index or use the default track. Use device=cpu to disable CUDA decoding. Add --progress to write export progress to stderr.";
@@ -346,13 +369,23 @@ pub fn run(args: &[OsString]) -> Result<(), String> {
             println!("{usage}");
             Ok(())
         }
-        [f, p, g, o, options @ ..] if f == "--request" && g == "--output" && (options.is_empty() || matches!(options, [flag] if flag == "--progress")) => {
-            use std::os::windows::fs::OpenOptionsExt;
-            use windows_sys::Win32::Storage::FileSystem::FILE_SHARE_READ;
+        [f, p, g, o, options @ ..]
+            if f == "--request"
+                && g == "--output"
+                && (options.is_empty() || matches!(options, [flag] if flag == "--progress")) =>
+        {
             let p = Path::new(p);
-            let request = File::options().read(true).share_mode(FILE_SHARE_READ)
-                .open(p).map_err(|e| e.to_string())?;
-            let raw: serde_json::Value = serde_json::from_reader(&request).map_err(|e| e.to_string())?;
+            let mut request_options = File::options();
+            request_options.read(true);
+            #[cfg(windows)]
+            {
+                use std::os::windows::fs::OpenOptionsExt;
+                request_options
+                    .share_mode(windows_sys::Win32::Storage::FileSystem::FILE_SHARE_READ);
+            }
+            let request = request_options.open(p).map_err(|e| e.to_string())?;
+            let raw: serde_json::Value =
+                serde_json::from_reader(&request).map_err(|e| e.to_string())?;
             let report = hephaestus_frame::Output::reserve(Path::new(o))?;
             if raw.get("operation").is_some() {
                 let mut progress = if !options.is_empty() {
@@ -380,17 +413,7 @@ pub fn run(args: &[OsString]) -> Result<(), String> {
             report.write(serde_json::json!({"lines":result}).to_string().as_bytes())
         }
         [f, p] if f == "--session" => {
-            let name = p
-                .to_str()
-                .and_then(|s| s.strip_prefix(r"\\.\pipe\hephaestus-"));
-            if !name.is_some_and(|s| s.len() == 32 && s.bytes().all(|b| b.is_ascii_hexdigit())) {
-                return Err("Invalid timing session.".into());
-            }
-            let mut file = File::options()
-                .read(true)
-                .write(true)
-                .open(p)
-                .map_err(|e| e.to_string())?;
+            let mut file = hephaestus_platform::session(p)?;
             let mut progress = progress::Progress::default();
             let result = (|| {
                 let mut buf = Vec::new();
@@ -404,10 +427,11 @@ pub fn run(args: &[OsString]) -> Result<(), String> {
                 let raw:serde_json::Value=serde_json::from_slice(&buf).map_err(|e|e.to_string())?;
                 if raw.get("operation").is_some() {
                     let background = if raw["interactive"].as_bool() == Some(true) {
-                        File::options().read(true).write(true).open(format!("{}-background", p.to_string_lossy())).ok()
+                        hephaestus_platform::background_session(p, &file).ok()
                     } else {
                         None
                     };
+                    #[cfg(windows)]
                     if background.is_none()
                         && let Ok(pipe) = File::options().write(true).open(format!("{}-progress", p.to_string_lossy()))
                     {
@@ -417,11 +441,7 @@ pub fn run(args: &[OsString]) -> Result<(), String> {
                 }
                 if raw["automatic"] == true {
                     if automatic::is_tools(&raw)? {
-                        let pipe = File::options()
-                            .read(true)
-                            .write(true)
-                            .open(format!("{}-background", p.to_string_lossy()))
-                            .map_err(|e| e.to_string())?;
+                        let pipe = hephaestus_platform::background_session(p, &file)?;
                         return automatic::background(raw, pipe);
                     }
                     return automatic::open(raw);

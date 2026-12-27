@@ -1,4 +1,7 @@
 use super::tracker::{Image, Point, Track, finish_refinement};
+#[cfg(unix)]
+use libloading::Library;
+#[cfg(windows)]
 use libloading::os::windows::Library;
 use std::{
     ffi::{CStr, CString, c_char, c_int, c_uint, c_void},
@@ -67,6 +70,14 @@ impl Drop for Cuda {
 impl Cuda {
     pub fn new([width, height]: [u32; 2]) -> Result<Self, String> {
         unsafe {
+            #[cfg(unix)]
+            let lib = {
+                if cfg!(target_os = "macos") {
+                    return Err("CUDA is unavailable on macOS. Select CPU or Auto.".into());
+                }
+                Library::new("libcuda.so.1").map_err(|e| e.to_string())?
+            };
+            #[cfg(windows)]
             let lib =
                 Library::load_with_flags("nvcuda.dll", 0x00000800).map_err(|e| e.to_string())?;
             macro_rules! symbol {

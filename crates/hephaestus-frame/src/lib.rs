@@ -1,10 +1,61 @@
 pub mod geometry;
+mod video;
+pub use video::Frames;
 #[cfg(feature = "gpui")]
 mod image;
 #[cfg(feature = "gpui")]
 pub mod number;
 #[cfg(feature = "gpui")]
 pub use image::image_from_bgra;
+
+#[cfg(feature = "gpui")]
+pub fn activate(cx: &mut gpui::App) {
+    #[cfg(target_os = "linux")]
+    if cx.compositor_name() == "X11" {
+        use gpui::AppContext;
+        if let Some(handle) = cx.windows().first().copied() {
+            let _ = handle.update(cx, |_, window, cx| {
+                window.activate_window();
+                let wake = cx.background_spawn(async {
+                    gpui::Timer::after(std::time::Duration::from_millis(250)).await;
+                    let _ = expose_own_window();
+                });
+                window.on_next_frame(move |_, _| drop(wake));
+            });
+        }
+        return;
+    }
+    cx.activate(true);
+}
+
+#[cfg(all(feature = "gpui", target_os = "linux"))]
+fn expose_own_window() -> Result<(), Box<dyn std::error::Error>> {
+    use x11rb::{
+        protocol::xproto::{AtomEnum, ConnectionExt, EXPOSE_EVENT, EventMask, ExposeEvent},
+        xcb_ffi::XCBConnection,
+    };
+    let (conn, _) = XCBConnection::connect(None)?;
+    let window = conn.get_input_focus()?.reply()?.focus;
+    if window <= 1 {
+        return Ok(());
+    }
+    let pid = conn.intern_atom(true, b"_NET_WM_PID")?.reply()?.atom;
+    let owner = conn
+        .get_property(false, window, pid, AtomEnum::CARDINAL, 0, 1)?
+        .reply()?;
+    if owner.value32().and_then(|mut v| v.next()) == Some(std::process::id()) {
+        let event = ExposeEvent {
+            response_type: EXPOSE_EVENT,
+            window,
+            width: 1,
+            height: 1,
+            ..Default::default()
+        };
+        conn.send_event(false, window, EventMask::EXPOSURE, event)?
+            .check()?;
+    }
+    Ok(())
+}
 
 use serde::Deserialize;
 use std::fs::{File, OpenOptions};
@@ -59,7 +110,9 @@ impl Drop for Output {
 
 #[derive(Deserialize)]
 pub struct SharedFrame {
+    #[serde(default)]
     mapping: String,
+    video: Option<video::VideoFrame>,
     pub width: u32,
     pub height: u32,
     pub pitch: usize,
@@ -68,7 +121,7 @@ pub struct SharedFrame {
 
 #[cfg(windows)]
 impl SharedFrame {
-    pub fn with_bytes<T>(&self, read: impl FnOnce(&[u8]) -> T) -> Result<T, String> {
+    fn mapped_bytes<T>(&self, read: impl FnOnce(&[u8]) -> T) -> Result<T, String> {
         use windows_sys::Win32::{
             Foundation::CloseHandle,
             System::Memory::{
@@ -118,9 +171,21 @@ impl SharedFrame {
     }
 }
 
-#[cfg(not(windows))]
+#[cfg(unix)]
 impl SharedFrame {
-    pub fn with_bytes<T>(&self, _read: impl FnOnce(&[u8]) -> T) -> Result<T, String> {
-        Err("Shared video frames require Windows.".into())
+    fn mapped_bytes<T>(&self, read: impl FnOnce(&[u8]) -> T) -> Result<T, String> {
+        let row = (self.width as usize)
+            .checked_mul(4)
+            .ok_or("Invalid width.")?;
+        let len = self
+            .pitch
+            .checked_mul(self.height as usize)
+            .ok_or("Invalid frame size.")?;
+        if row == 0 || self.pitch < row || len == 0 || len > hephaestus_platform::pixels::MAX_FRAME
+        {
+            return Err("Invalid shared BGRA frame.".into());
+        }
+        hephaestus_platform::pixels::read_frame(&self.mapping, len, read)
+            .map_err(|e| format!("Cannot open the shared frame: {e}"))
     }
 }

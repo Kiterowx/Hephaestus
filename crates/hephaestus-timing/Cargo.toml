@@ -7,6 +7,7 @@ authors.workspace = true
 license.workspace = true
 
 [dependencies]
+hephaestus-platform.workspace = true
 gpui.workspace = true
 hephaestus-frame = { path = "../hephaestus-frame", features = ["gpui"] }
 hephaestus-ort = { path = "../hephaestus-ort" }
@@ -15,9 +16,13 @@ ort = { version = "=2.0.0-rc.12", default-features = false, features = ["load-dy
 rustfft = "6"
 tempfile = "3"
 memmap2 = "0.9"
+bytemuck = "1"
 serde = { version = "1", features = ["derive"] }
 serde_json.workspace = true
 sha2 = "0.10"
 
 [target.'cfg(windows)'.dependencies]
 windows-sys = { version = "0.61", features = ["Win32_Media_Audio", "Win32_Storage_FileSystem"] }
+
+[target.'cfg(unix)'.dependencies]
+libc = "0.2"

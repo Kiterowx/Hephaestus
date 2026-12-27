@@ -705,7 +705,7 @@ pub(super) fn edit(mut pipe: File, mut curve: Curve, input: Input) -> Result<Val
             })
         });
         match opened {
-            Ok(_) => cx.activate(true),
+            Ok(_) => hephaestus_frame::activate(cx),
             Err(e) => {
                 *output.borrow_mut() = Err(e.to_string());
                 cx.quit();

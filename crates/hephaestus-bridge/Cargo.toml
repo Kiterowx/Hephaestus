@@ -1,0 +1,15 @@
+[package]
+name = "hephaestus-bridge"
+version.workspace = true
+edition = "2024"
+publish = false
+authors.workspace = true
+license.workspace = true
+
+[lib]
+crate-type = ["cdylib"]
+
+[target.'cfg(unix)'.dependencies]
+libc = "0.2"
+serde_json.workspace = true
+hephaestus-platform.workspace = true

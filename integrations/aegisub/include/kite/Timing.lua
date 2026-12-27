@@ -1,22 +1,22 @@
 local DependencyControl = require("l0.DependencyControl")
 local depctrl = DependencyControl({
     name = "kite.Timing",
-    version = "1.5.4",
+    version = "1.5.5",
     description = "Voice activity detection, waveform analysis and subtitle reconstruction",
     author = "Kiterow",
     url = "https://github.com/Kiterowx/Kite-Aegisub-Scripts",
     moduleName = "kite.Timing",
     feed = "https://raw.githubusercontent.com/Kiterowx/Kite-Aegisub-Scripts/main/DependencyControl.json",
     {
-        {"kite.Core", version = "2.1.0", feed= "https://raw.githubusercontent.com/Kiterowx/Kite-Aegisub-Scripts/main/DependencyControl.json"},
-        {"kite.PyBridge", version = "2.0.5", feed= "https://raw.githubusercontent.com/Kiterowx/Kite-Aegisub-Scripts/main/DependencyControl.json"},
-        {"kite.UI", version = "2.0.5", feed= "https://raw.githubusercontent.com/Kiterowx/Kite-Aegisub-Scripts/main/DependencyControl.json"},
-        {"kite.AssContext", version = "2.1.0", feed= "https://raw.githubusercontent.com/Kiterowx/Kite-Aegisub-Scripts/main/DependencyControl.json"},
+        {"kite.Core", version = "2.1.2", feed= "https://raw.githubusercontent.com/Kiterowx/Kite-Aegisub-Scripts/main/DependencyControl.json"},
+        {"kite.PyBridge", version = "2.0.6", feed= "https://raw.githubusercontent.com/Kiterowx/Kite-Aegisub-Scripts/main/DependencyControl.json"},
+        {"kite.UI", version = "2.0.6", feed= "https://raw.githubusercontent.com/Kiterowx/Kite-Aegisub-Scripts/main/DependencyControl.json"},
+        {"kite.AssContext", version = "2.1.1", feed= "https://raw.githubusercontent.com/Kiterowx/Kite-Aegisub-Scripts/main/DependencyControl.json"},
     },
 })
 local Core, PyBridge, KiteUI, Context = depctrl:requireModules()
 
-local moduleVersion = "1.5.4"
+local moduleVersion = "1.5.5"
 local LineOps, Media = Core.LineOps, PyBridge.Media
 
 
@@ -124,23 +124,52 @@ local function isSpoken(line, cfg)
     return true
 end
 
+local function textLines(file)
+    local first, row, start = true, nil, 1
+    return function()
+        if not row then
+            row = file:read("*l")
+            if row == nil then return nil end
+            if first then row, first = row:gsub("^\239\187\191", ""), false end
+            start = 1
+        end
+        local stop = row:find("\r", start, true)
+        local value = row:sub(start, stop and stop - 1 or #row)
+        if stop and stop < #row then start = stop + 1 else row = nil end
+        return value
+    end
+end
+
 local function splitFields(line)
     local fields = {}
     line = tostring(line or "")
-    if line:find("\t", 1, true) then
-        for f in line:gmatch("[^\t]+") do fields[#fields + 1] = trim(f) end
-    elseif line:find(",", 1, true) then
-        for f in line:gmatch("[^,]+") do fields[#fields + 1] = trim(f) end
+    if not line:find("%S") then return fields end
+    local delimiter = line:find("\t", 1, true) and "\t"
+        or line:match("^%s*[+-]?%d*[.,]?%d+%s*;") and ";"
+        or line:find(",", 1, true) and "," or line:find(";", 1, true) and ";"
+    if delimiter then
+        for field in (line .. delimiter):gmatch("(.-)" .. delimiter) do
+            field = trim(field)
+            if delimiter ~= "," and field:match("^[+-]?%d+,%d+$") then field = field:gsub(",", ".") end
+            fields[#fields + 1] = field
+        end
     else
-        for f in line:gmatch("%S+") do fields[#fields + 1] = trim(f) end
+        for field in line:gmatch("%S+") do fields[#fields + 1] = field end
     end
     return fields
 end
 
+local function silenceTime(line, key)
+    local token = line:match(key .. ":%s*([^%s|]+)")
+    local value = token and finiteNumber((token:gsub(",", ".")))
+    return value and finiteNumber(value * 1000)
+end
+
 local function detectTimeScale(header, values)
     header = tostring(header or ""):lower()
-    if header:match("%f[%a]ms%f[%A]") or header:find("millisecond", 1, true) then return 1 end
-    if header:find("sec", 1, true) or header:find("time_s", 1, true) then return 1000 end
+    if header:match("%f[%a]ms%f[%A]") or header:find("millisecond", 1, true)
+        or header:match("startms%f[%A]") or header:match("endms%f[%A]") or header:match("timems%f[%A]") then return 1 end
+    if header:find("sec", 1, true) or header:match("_s%f[%A]") then return 1000 end
     local maxAbs, n, fractional = 0, 0, false
     for _, v in ipairs(values) do
         local x = finiteNumber(v)
@@ -174,16 +203,16 @@ end
 
 local function parseIntervalRows(path)
     local rows, nums, header = {}, {}, nil
-    local f = io.open(path, "r")
+    local f = io.open(path, "rb")
     if not f then return rows end
     local first = true
-    for line in f:lines() do
+    for line in textLines(f) do
         local fields = splitFields(line)
-        local s, e = tonumber(fields[1]), tonumber(fields[2])
-        if first then
+        local s, e = finiteNumber(fields[1]), finiteNumber(fields[2])
+        if first and #fields > 0 then
             first = false
             header = line
-            if s and e then rows[#rows + 1] = { b = s, e = e }; nums[#nums + 1] = s; nums[#nums + 1] = e end
+            if s and e and e > s then rows[#rows + 1] = { b = s, e = e }; nums[#nums + 1] = s; nums[#nums + 1] = e end
         elseif s and e and e > s then
             rows[#rows + 1] = { b = s, e = e }; nums[#nums + 1] = s; nums[#nums + 1] = e
         end
@@ -197,15 +226,15 @@ end
 local function parseSilenceFile(path)
     if not path or path == "" then return {} end
     local out = {}
-    local f = io.open(path, "r")
+    local f = io.open(path, "rb")
     if not f then return out end
     local cur = nil
-    for line in f:lines() do
-        local ss = line:match("silence_start:%s*(-?[%d%.]+)")
-        if ss then cur = tonumber(ss) and tonumber(ss) * 1000 or nil end
-        local se = line:match("silence_end:%s*(-?[%d%.]+)")
-        if se and cur and tonumber(se) * 1000 > cur then
-            local e = tonumber(se) * 1000
+    for line in textLines(f) do
+        local ss = silenceTime(line, "silence_start")
+        if ss then cur = ss end
+        local se = silenceTime(line, "silence_end")
+        if se and cur and se > cur then
+            local e = se
             if e > cur then out[#out + 1] = { b = cur, e = e } end
             cur = nil
         end
@@ -227,13 +256,13 @@ local function parseFluxFile(path)
     local on, off = {}, {}
     if not path or path == "" then return on, off end
     local rows, nums, header = {}, {}, nil
-    local f = io.open(path, "r")
+    local f = io.open(path, "rb")
     if not f then return on, off end
     local first = true
-    for line in f:lines() do
+    for line in textLines(f) do
         local fields = splitFields(line)
-        local t = tonumber(fields[1])
-        if first then
+        local t = finiteNumber(fields[1])
+        if first and #fields > 0 then
             first = false
             header = line
         end
@@ -254,13 +283,13 @@ end
 
 local function parseEnvFile(path)
     if not path or path == "" then return nil end
-    local f = io.open(path, "r")
+    local f = io.open(path, "rb")
     if not f then return nil end
     local rows, nums, header, first = {}, {}, nil, true
-    for line in f:lines() do
+    for line in textLines(f) do
         local fields = splitFields(line)
-        local t, v = tonumber(fields[1]), tonumber(fields[2])
-        if first then first = false; header = line end
+        local t, v = finiteNumber(fields[1]), finiteNumber(fields[2])
+        if first and #fields > 0 then first = false; header = line end
         if t and v then
             rows[#rows + 1] = { t = t, v = v }
             nums[#nums + 1] = t
@@ -341,10 +370,10 @@ end
 local function parseKeyframeFile(path, cfg)
     local rawLines = {}
     if not path or path == "" then return {} end
-    local f = io.open(path, "r")
+    local f = io.open(path, "rb")
     if not f then return {} end
     local hasFrameTokens = false
-    for line in f:lines() do
+    for line in textLines(f) do
         local raw = trim(line)
         if raw ~= "" and not raw:match("^#") then
             rawLines[#rawLines + 1] = raw
@@ -2918,6 +2947,7 @@ function M.read(path, progress, checkCancelled)
     local content = file:read("*a")
     file:close()
     if not content then error("Could not read the waveform JSON.", 0) end
+    if content:sub(1, 3) == "\239\187\191" then content = content:sub(4) end
     local arrays = {}
     local skeleton = content:gsub('("peaks"%s*:%s*)(%b[])', function(key, array)
         checkCancelled()

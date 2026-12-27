@@ -696,17 +696,7 @@ pub fn run(args: &[OsString]) -> Result<(), String> {
             })
         }
         [flag, pipe] if flag == "--session" => {
-            let name = pipe
-                .to_str()
-                .and_then(|s| s.strip_prefix(r"\\.\pipe\hephaestus-"));
-            if !name.is_some_and(|v| v.len() == 32 && v.bytes().all(|b| b.is_ascii_hexdigit())) {
-                return Err("Invalid drawing session.".into());
-            }
-            let mut stream = File::options()
-                .read(true)
-                .write(true)
-                .open(pipe)
-                .map_err(|e| e.to_string())?;
+            let mut stream = hephaestus_platform::session(pipe)?;
             let result = (|| {
                 let mut buf = Vec::new();
                 BufReader::new(&stream)
