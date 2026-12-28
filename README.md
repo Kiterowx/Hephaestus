@@ -24,7 +24,7 @@ Use the package for your operating system and a 64-bit Aegisub with LuaJIT and A
 | Linux x64 | `./Hephaestus` | glibc 2.35+, libstdc++, zlib, GMP, GLib, XCB, XKB, a UTF-8 locale, Vulkan and an X11 or Wayland session |
 | macOS arm64 | `Hephaestus.app` | Apple Silicon, macOS 14+, Metal and an arm64 editor |
 
-For text outlines on Unix, provide Pango with Cairo, FreeType and Fontconfig. Keep the executable permissions when extracting on Linux and macOS.
+For text outlines on Unix, provide Pango with Cairo, FreeType and Fontconfig. On Linux, the bundled libass also needs FriBidi and HarfBuzz. Keep the executable permissions when extracting on Linux and macOS.
 
 On Linux the file chooser uses `xdg-desktop-portal` and a desktop backend such as `xdg-desktop-portal-gtk`. If the chooser is unavailable, merge the portable folders or use the command line. The installer and model imports work offline with either method.
 
@@ -46,6 +46,18 @@ Aegisub/
 Use the folder containing `aegisub.exe` for a writable Windows installation, including a portable editor. For a protected installation, see the external folder option below. On Linux use the editor's Automation profile (often `~/.aegisub`) or the directory of a portable build that loads `automation/autoload` beside its executable. On macOS use the editor profile, usually `~/Library/Application Support/Aegisub`. Keep both application bundles intact. If you use a different profile, check `?user` in Aegisub.
 
 Hephaestus keeps settings, caches and optional models in its own folder. A normal Aegisub installation still manages its own user profile. Keep only one active `kite.Hephaestus.lua`. Install and update the launcher with the Hephaestus package. The [Kite scripts](https://github.com/Kiterowx/Kite-Aegisub-Scripts) keep their own shared modules.
+
+### Check a portable copy on Linux
+
+Extract the ZIP with `unzip` on a filesystem that allows execution. From the directory containing both `Hephaestus` and `automation`, run the following command.
+
+```sh
+./Hephaestus/Hephaestus doctor --device cpu --aegisub "$PWD"
+```
+
+Check the top-level `ready` value and the details under `checks`. If Aegisub is installed elsewhere and detection fails, set `HEPHAESTUS_AEGISUB` to the absolute path of its executable. Omit `--aegisub "$PWD"` to check the package alone.
+
+On a minimal Debian 13 system, install `libatomic1` if GLib cannot load `libatomic.so.1`. If MKVToolNix reports a locale error, use an installed UTF-8 locale listed by `locale -a`. After the checks pass, open the tools from Aegisub to confirm that the editor loads the same copy.
 
 ### Use a separate folder
 
